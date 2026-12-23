@@ -455,6 +455,66 @@ describe("restoreFromBackup", () => {
     expect(memfs.files.has("/appdata/orgs/k3f9a2/receipts/later.pdf")).toBe(false);
   });
 
+  it("restores a file whose name holds two dots in a row", async () => {
+    seedBackup();
+    setSelectHandler(restoreSelectHandler);
+    memfs.files.set(
+      "/bk/backup-X/manifest.json",
+      JSON.stringify({ filesDir: "files-k3f9a2", receipts: ["ACME Co., Ltd..pdf"], invoices: [] })
+    );
+    memfs.files.set("/bk/files-k3f9a2/receipts/ACME Co., Ltd..pdf", "r1");
+
+    const { warnings } = await restoreFromBackup("/bk/backup-X");
+
+    expect(fileText("/appdata/orgs/k3f9a2/receipts/ACME Co., Ltd..pdf")).toBe("r1");
+    expect(warnings).toEqual([]);
+  });
+
+  it("warns about each file it could not restore and never leaves the files folder", async () => {
+    seedBackup();
+    setSelectHandler(restoreSelectHandler);
+    memfs.files.set(
+      "/bk/backup-X/manifest.json",
+      JSON.stringify({ filesDir: "files-k3f9a2", receipts: ["gone.pdf", "..", "../../secret.pdf"], invoices: [] })
+    );
+    memfs.files.set("/bk/secret.pdf", "outside");
+
+    const { warnings } = await restoreFromBackup("/bk/backup-X");
+
+    expect(warnings).toEqual(["receipts: 3 files could not be restored (gone.pdf; ..; ../../secret.pdf)"]);
+    expect([...memfs.files.keys()].some((k) => k.startsWith("/appdata/") && k.includes("secret"))).toBe(false);
+  });
+
+  const seedTasks = (orgId: string) => {
+    memfs.files.set(
+      "/bk/backup-X/data/upkeep_items.csv",
+      "id,title,calendar_event_id,calendar_event_date\n1,Clean,REAL-EVENT,2026-12-30"
+    );
+    memfs.files.set("/bk/backup-X/data/projects.csv", "id,name,calendar_deadline_id\n1,Site,REAL-DEADLINE");
+    memfs.files.set(
+      "/bk/backup-X/manifest.json",
+      JSON.stringify({ orgId, filesDir: `files-${orgId}`, receipts: [], invoices: [] })
+    );
+  };
+  const inserted = (table: string) =>
+    executedStatements.find((s) => s.sql.startsWith(`INSERT INTO ${table} `))?.params;
+
+  it("drops calendar links when the backup comes from another organisation", async () => {
+    seedTasks("other1");
+    setSelectHandler(restoreSelectHandler);
+    await restoreFromBackup("/bk/backup-X");
+    expect(inserted("upkeep_items")).toEqual(["1", "Clean", null, null]);
+    expect(inserted("projects")).toEqual(["1", "Site", null]);
+  });
+
+  it("keeps calendar links when the backup is the organisation's own", async () => {
+    seedTasks("k3f9a2");
+    setSelectHandler(restoreSelectHandler);
+    await restoreFromBackup("/bk/backup-X");
+    expect(inserted("upkeep_items")).toEqual(["1", "Clean", "REAL-EVENT", "2026-12-30"]);
+    expect(inserted("projects")).toEqual(["1", "Site", "REAL-DEADLINE"]);
+  });
+
   it("restores receipts from an older backup's own folder", async () => {
     seedBackup();
     setSelectHandler(restoreSelectHandler);
