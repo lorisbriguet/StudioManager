@@ -284,7 +284,8 @@ export function SettingsPage() {
         t.restore_safety_created.replace("{name}", safetyBackup),
       ];
       notify.success(t.toast_restore_success, { description: details.filter(Boolean).join(" ") });
-      setTimeout(() => window.location.reload(), 1500);
+      // The reload clears the toasts: leave a warning its 8 s on screen.
+      setTimeout(() => window.location.reload(), warnings.length > 0 ? 8500 : 1500);
     } catch (e) {
       // Restore runs in a single transaction — on failure it rolled back
       // (the raw cause, e.g. RestoreError.detail, is in the log and behind "Details")

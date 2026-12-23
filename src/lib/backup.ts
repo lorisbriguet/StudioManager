@@ -134,17 +134,18 @@ function backupPrefix(): string {
   return id ? `backup-${id}-` : "backup-";
 }
 
-/** Sanitize a file name to prevent path traversal */
+/** Sanitize a file name to prevent path traversal. Without a separator only the
+ *  names "." and ".." can leave the folder; ".." inside a name ("Ltd..pdf") is
+ *  kept, or the file would not be found again. */
 function safeName(name: string): string | null {
   const cleaned = name
     .replace(/[/\\]/g, "")
-    .replace(/\.\./g, "")
     // eslint-disable-next-line no-control-regex -- intentional: strip null bytes for path-traversal safety
     .replace(/\x00/g, "")                        // null bytes
     .replace(/\u200b|\u200c|\u200d|\ufeff/g, "") // zero-width chars
     .normalize("NFC")
     .substring(0, 255);
-  return cleaned.length > 0 ? cleaned : null;
+  return cleaned === "" || cleaned === "." || cleaned === ".." ? null : cleaned;
 }
 
 /** Escape a single CSV field. null/undefined serializes as an unquoted empty
@@ -512,6 +513,8 @@ export function assertRestorableData(parsed: { rows: unknown[][] }[]): void {
 
 /** `manifest.json` written by src-tauri/src/backup.rs. */
 interface BackupManifest {
+  /** The organisation the backup was made from; null when not recorded. */
+  orgId: string | null;
   filesDir: string;
   receipts: string[];
   invoices: string[];
@@ -528,37 +531,63 @@ async function readManifest(backupPath: string): Promise<BackupManifest | null> 
     throw new Error("Backup manifest names an invalid files folder");
   }
   return {
+    orgId: typeof m.orgId === "string" && m.orgId ? m.orgId : null,
     filesDir: m.filesDir,
     receipts: Array.isArray(m.receipts) ? m.receipts : [],
     invoices: Array.isArray(m.invoices) ? m.invoices : [],
   };
 }
 
-/** Copy the named files from `from` into `to`. A missing file is logged and
- *  skipped: the database restore already succeeded. */
-async function copyListed(from: string, to: string, names: string[]): Promise<void> {
-  if (names.length === 0) return;
+/** Ids and dates of Apple Calendar events. They belong to the organisation the
+ *  backup was made from: kept in another one, the calendar sync there would
+ *  move or delete the first organisation's real events. */
+const CALENDAR_LINKS = new Set(["calendar_event_id", "calendar_event_date", "calendar_deadline_id"]);
+
+/** Names shown in a warning before the rest is only counted. */
+const MAX_NAMED_FILES = 5;
+
+function skippedFilesWarning(kind: string, skipped: string[]): string[] {
+  if (skipped.length === 0) return [];
+  const named = skipped.slice(0, MAX_NAMED_FILES).join("; ");
+  const more = skipped.length > MAX_NAMED_FILES ? `; and ${skipped.length - MAX_NAMED_FILES} more` : "";
+  const files = skipped.length === 1 ? "1 file" : `${skipped.length} files`;
+  return [`${kind}: ${files} could not be restored (${named}${more})`];
+}
+
+/** Copy the named files from `from` into `to`. A file that can't be copied is
+ *  logged and skipped (the database restore already succeeded); returns the
+ *  names skipped so the caller can warn. */
+async function copyListed(from: string, to: string, names: string[]): Promise<string[]> {
+  if (names.length === 0) return [];
+  const skipped: string[] = [];
   await mkdir(to, { recursive: true });
   for (const raw of names) {
     const name = safeName(raw);
-    if (!name) continue;
+    if (!name) {
+      logWarn("Restore: invalid file name:", raw);
+      skipped.push(raw);
+      continue;
+    }
     try {
       await copyFile(`${from}/${name}`, `${to}/${name}`);
     } catch (e) {
       logWarn(`Restore: could not copy ${name}:`, String(e));
+      skipped.push(raw);
     }
   }
+  return skipped;
 }
 
 /** Copy every file of an older backup's own `receipts/` or `invoices/` folder. */
-async function copyFolder(from: string, to: string): Promise<void> {
-  if (!(await exists(from))) return;
+async function copyFolder(from: string, to: string): Promise<string[]> {
+  if (!(await exists(from))) return [];
   try {
     const entries = await readDir(from);
     const names = entries.filter((e) => e.isFile && e.name).map((e) => e.name as string);
-    await copyListed(from, to, names);
+    return await copyListed(from, to, names);
   } catch (e) {
     logWarn(`Restore: could not read ${from}:`, String(e));
+    return [from];
   }
 }
 
@@ -595,6 +624,12 @@ export async function restoreFromBackup(
   // its manifest is unreadable.
   assertRestorableData(parsed);
   const manifest = await readManifest(backupPath);
+
+  if (manifest?.orgId && manifest.orgId !== useOrgStore.getState().activeId) {
+    for (const p of parsed) {
+      p.rows = p.rows.map((row) => row.map((v, i) => (CALENDAR_LINKS.has(p.columns[i]) ? null : v)));
+    }
+  }
 
   // Safety net: back up the active organisation into the normal backup
   // location before wiping anything, so even restoring the wrong backup can
@@ -704,12 +739,16 @@ export async function restoreFromBackup(
     // Current layout: the files sit in the shared files folder next to the
     // backups; the manifest lists the ones this backup had.
     const store = `${backupDir}/${manifest.filesDir}`;
-    await copyListed(`${store}/receipts`, receiptsDir, manifest.receipts);
-    await copyListed(`${store}/invoices`, invoicesDir, manifest.invoices);
+    warnings.push(
+      ...skippedFilesWarning("receipts", await copyListed(`${store}/receipts`, receiptsDir, manifest.receipts)),
+      ...skippedFilesWarning("invoices", await copyListed(`${store}/invoices`, invoicesDir, manifest.invoices))
+    );
   } else {
     // Older backups hold their own copies inside the backup folder.
-    await copyFolder(`${backupPath}/receipts`, receiptsDir);
-    await copyFolder(`${backupPath}/invoices`, invoicesDir);
+    warnings.push(
+      ...skippedFilesWarning("receipts", await copyFolder(`${backupPath}/receipts`, receiptsDir)),
+      ...skippedFilesWarning("invoices", await copyFolder(`${backupPath}/invoices`, invoicesDir))
+    );
   }
 
   if (valuesDefaulted > 0) {
