@@ -108,7 +108,7 @@ Status colours alias them, so a status pill and a tag of the same colour are the
 `--color-success`, `--color-warning`, `--color-danger` and `--color-info` are the solid fills (dots, the now line, the Sidebar timer pulse, the agent status dots: `bg-info` for a running agent); dark mode's danger is `#ef4444` and info `#60a5fa` (the dark tag blue, 3:1 as a dot on every dark theme's surface). Themes have no info colour of their own: `themeTokens` gives the one for their mode (`INFO_COLORS` in `lib/themeTokens.ts`). Status-coloured text (a StatTile value, an overdue date, a "paid" note) uses the `-text` token, never the solid. Calendar event kinds (`.fc-priority-high`, `.fc-deadline`, `.fc-invoice-overdue` → danger; `.fc-priority-medium`, `.fc-invoice-sent`, `.fc-quote-expiry` → warning; `.fc-done` → success) use the status tokens, so they follow dark mode and themes.
 
 ### Charts
-`useChartTheme()` returns CSS variable strings (Recharts passes them to SVG): grid `--color-border-divider`, ticks `--color-muted`, cursor `--color-overlay-hover`, tooltip `--color-surface` / `--color-text` / `--shadow-menu`. Series use `--color-chart-1…8`, or a tag colour (`getTagColor(name).text`) when the series is a category. A chart with two series or more has a legend: `dot`s with `text-xs text-muted` labels, in the card header's `action` (Finances), or under a pie. Tooltips name every amount.
+`useChartTheme()` returns CSS variable strings (Recharts passes them to SVG): grid `--color-border-divider`, ticks `tick={chart.tick}` (10px, `--color-muted`), a Recharts legend `wrapperStyle={chart.legendStyle}` (12px), cursor `--color-overlay-hover`, tooltip `--color-surface` / `--color-text` / `--shadow-menu`. Series use `--color-chart-1…8`, or a tag colour (`getTagColor(name).text`) when the series is a category. A chart with two series or more has a legend: `dot`s with `text-xs text-muted` labels, in the card header's `action` (Finances), or under a pie. Tooltips name every amount.
 
 ### PDF palette
 PDFs print on white and never follow the theme: `src/components/pdf/pdfPalette.ts` (`PDF.ink`, `muted`, `faint`, `rule`, `stripe`, status colours) is the one place their colours live. `documentStyles.ts`, `PdfDocumentLayout`, `InvoicesListPDF`, `ExpensesListPDF` and `PLPDF` all read it.
@@ -155,8 +155,9 @@ The two default themes mirror `src/index.css` value for value, except their acce
 | Element | Class | Pixels |
 |---------|-------|--------|
 | Cards, modals, dropdowns, panels | `rounded-xl` | 12px |
-| Inputs, buttons, selects | `rounded-lg` | 8px |
-| Buttons, fields, dropdown triggers (the 26px controls) | `rounded-md` | 6px |
+| Callouts, tracks that hold controls (SegmentedControl) | `rounded-lg` | 8px |
+| Buttons, fields, dropdown triggers (the 26px controls), menu and list rows | `rounded-md` | 6px |
+| Small text targets and chips inside a line (an editable title, `Kbd`) | `rounded` | 4px |
 | Badges, tags, pills | `rounded-full` | 99px |
 
 ---
@@ -275,6 +276,24 @@ Four shadows, as variables in `src/index.css` (`:root`, deeper in `.dark`), each
 In dark mode a dark shadow alone doesn't show on a dark page, so floating surfaces get a faint light edge.
 
 Cards have no shadow: they separate by their `--color-border` edge (see [Card](#card)).
+
+---
+
+## Layers and opacity
+
+What covers what, lowest first. Use the step of the thing you build, never a number in between.
+
+| Layer | `z-index` |
+|--|--|
+| Inside one component (a sticky header, a control over a card link) | 10 |
+| A panel beside the page (peek panel) | 20 |
+| A bar over the page (BulkActionBar) | 40 |
+| Modal | 50 |
+| A dragged row | 55 |
+| Popover, menus | 60 |
+| Tooltip | 70 |
+
+Opacity says a state, not a colour: 50 for disabled, on every control; 40 for the row left behind by a drag; 0 to 100 for reveal and fades. For quieter text use `text-muted`, not an opacity: contrast is checked on the tokens only.
 
 ---
 
@@ -443,7 +462,7 @@ Priorities use colored `dot` class, never text symbols:
 
 Always use shared components from `src/components/ui/`. Never write raw HTML equivalents with custom classes.
 
-Import them from the index, `src/components/ui/index.ts` (`from "../components/ui"`), never from a component file: it exports every component and the shared classes, including the menu row classes (`MENU_ITEM`, `MENU_DIVIDER`, `MENU_GROUP_LABEL`, `MENU_TONE`), `Labelled`, and `TabList` / `tabIds`. Files inside `src/components/ui/` import each other directly (`./Dropdown`), never through the index, so the index never imports itself in a loop. ESLint (`no-restricted-imports`) refuses a component file imported from anywhere else.
+Import them from the index, `src/components/ui/index.ts` (`from "../components/ui"`), never from a component file: it exports every component and the shared classes, including the menu row classes (`MENU_DIVIDER`, `MENU_GROUP_LABEL`, `MENU_TONE`; the row itself is `MenuItem`), `Labelled`, and `TabList` / `tabIds`. Files inside `src/components/ui/` import each other directly (`./Dropdown`), never through the index, so the index never imports itself in a loop. ESLint (`no-restricted-imports`) refuses a component file imported from anywhere else.
 
 ### Card
 ```tsx
@@ -496,6 +515,8 @@ import { Button } from "../components/ui";
 
 **`loading`:** a spinner replaces the icon, and the button stays focusable: it is `aria-disabled` and `aria-busy`, and clicks (also a form's Enter submit) are ignored. It is not `disabled`, which would drop the keyboard focus to `<body>`. `disabled` still disables.
 
+**`disabledReason`:** when the button is off for a reason the user can act on, pass the reason (`disabledReason={testMode ? t.demo_data_blocked_test : undefined}`). It is shown in a Tooltip and read as the button's description. The button is then `aria-disabled` and ignores clicks: a `disabled` one gets no hover and no focus, so nobody could read why.
+
 **States, the same on every control:** disabled is `opacity-50`, once (never on a wrapper and its content). Pressed is `active:bg-overlay-hover`, or `active:opacity-75` on a filled or text button.
 
 Deep dive, with the counts behind this choice: [StudioManager Button](https://claude.ai/artifact/1wWC1A5CxpM4qxsXjd6wbw). The IconButton one: [StudioManager IconButton](https://claude.ai/artifact/BMjCuNLsU3XthiC8Vjmewo).
@@ -534,7 +555,7 @@ Deep dive, with the counts behind this choice: [StudioManager Button](https://cl
 | `iconClassName` | string | Classes on the icon, e.g. a rotating expand chevron. The icon size can't be changed. |
 | `floating` | boolean | A round chip on a bordered surface, pinned over the top-right corner of its `relative` parent: remove a thumbnail (the agent composer's attached images). No positioning classes to add |
 
-At rest an IconButton is `text-muted`. Disabled is `opacity-30`, with clicks turned off.
+At rest an IconButton is `text-muted`. Disabled is `opacity-50`, with clicks turned off.
 
 Always-coloured buttons (a running timer, a confirm check) use `color`. A primary confirm with a label is a `Button`, not an IconButton. The × in a tag is `Tag onRemove`, and in a badge it's an `IconButton size="xs"`.
 
@@ -546,6 +567,19 @@ These patterns keep raw `<button>` elements — do not convert them to the share
 - **Banner action chips** — inverse-colored chips on mode banners (`MainLayout` test/presentation banners)
 - **Settings status chips** — the amber test-mode chip in `SettingsPage`. (The danger-outline chips are now `Button variant="danger"`.)
 - **Dashed dropzones** — full-width dashed add-affordances (`ProjectBlockLayout` add-block)
+- **Ruled 36px rows** — the wiki explorer and its side panel, and the agent list
+
+### List rows
+
+`ListRow` (`src/components/ui/ListRow.tsx`) is a row that opens or picks something in a list that is not a table: a project's invoices and quotes, linked articles, services, the organisation switcher.
+
+```tsx
+<ListRow icon={ICONS.wikiArticle} onClick={open}><span className="truncate">{title}</span></ListRow>
+<ListRow onClick={open} action={<IconButton size="xs" reveal … />}>…</ListRow>   // a second button, beside the row's own
+<ListRow fill icon={ICONS.invoice} onClick={create}>{label}</ListRow>             // a filled tile (Quick create)
+```
+
+32px, `rounded-md`, `hover-row` on hover, the focus ring; `selected` is the accent tint with `aria-current`. A row in a floating panel is a `MenuItem`, a data row a `Table.Row`.
 
 ### Link Button Conventions
 
@@ -716,6 +750,7 @@ import { Modal, Kbd } from "../components/ui";
 - **Rendering:** it renders on `<body>`, so a transformed panel (the side peek) can't trap it. Tests should query `document` or `screen`, not the render container.
 - **Position:** `position="top"` places the dialog 20% from the top.
 - **Built in:** backdrop click and Esc close the dialog (a press that starts in a field and ends on the backdrop never counts; only the topmost one closes, when a confirmation is open over a form; an Esc a child already handled with `preventDefault`, such as a suggestion list closing, doesn't close the dialog), focus is trapped while open (Tab skips `tabindex="-1"` elements such as calendar days, and hidden ones), and focus returns to where it was on close.
+- **The page under it is inert** (`useInertBehind`, `ui/inertBehind.ts`): no click, no Tab, not read out. Menus opened from the dialog and the toasts stay usable.
 - **Never build your own overlay** (`fixed inset-0 bg-black/…`).
 - **`Kbd`:** draws a key hint.
 
@@ -901,6 +936,9 @@ Every data table uses `Table` (`src/components/ui/Table.tsx`). Don't write `<tab
 - **Groups:** `Table.Group`, a collapsible row with a chevron, `SectionLabel`, a count and a total on the right.
 - No container border; the table scrolls sideways when it is too wide.
 
+- **Rows that are not a `Table`** but read as one (Tasks) are 40px too: `min-h-10`.
+- **Room for the selection bar:** `BulkActionBar` leaves 60px of space where it is rendered, so the last rows can scroll clear of it. Render it last inside the element that scrolls.
+
 Not tables: the projects card grid, notifications, dashboard widget lists and the P&L lines are lists with their own layout.
 
 ---
@@ -945,7 +983,8 @@ From `src/components/ui/Feedback.tsx` and `Tooltip.tsx`:
 ```
 
 - **Bars:** `ProgressBar` is the one thin bar (`h-1.5`, `--color-input-bg` track, rounded fill) for progress, shares, stock levels, drive age and plan limits. The value is clamped to 0–100 (a non-number shows empty); `className` sets the width and spacing (`w-[120px]`). `color` overrides `tone` for a bar coloured by category (revenue shares) or by threshold: plan limits (menu bar Usage tab) use `--color-warning` from 75% and `--color-danger` from 90%. Never rebuild the track and fill by hand.
-- **Hints:** never use the native `title` attribute for a hint on a button or link. Use `Tooltip`, or `IconButton`, which shows its `label` as a tooltip. A tooltip that only repeats the element's `aria-label` is not linked as its description (it would be read twice); one that adds something (a shortcut) is. `title` stays only on truncated plain text, where it reveals the full text.
+- **Hints:** never use the native `title` attribute for a hint on a button or link. Use `Tooltip`, or `IconButton`, which shows its `label` as a tooltip. A tooltip that only repeats the element's `aria-label` is not linked as its description (it would be read twice); one that adds something (a shortcut) is. Text that is cut (`truncate`, `line-clamp`) takes `<Tooltip content={text} whenCut>`, which shows only when it does not fit. A disabled `Button` says why with `disabledReason`. Only an `<iframe>` has a `title`: it is its name.
+- **A tooltip stays open under the pointer,** so a long one can be read and selected; a click on it does not reach the row behind.
 - **A failure shown in place:** `ErrorCallout` (`src/components/shared/ErrorCallout.tsx`) shows a translated message and keeps the raw error behind "Copy details". Never print the raw error on screen; log it with `logError`.
 - **Asking before an action:** see [Confirmations](#confirmations).
 - **Telling the user what happened:** see [Toasts](#toasts).
@@ -1274,7 +1313,7 @@ Every menu and select in the app uses `src/components/ui/Dropdown.tsx`. Never us
 
 **Names.** Every `Select` / `DropdownSelect` needs a name: inside `FormField` or `SettingRow` it gets one from the label; elsewhere (a toolbar, a table cell) pass `aria-label` (`t.status`, or `${t.status}: ${row.reference}` in a row). In development a select with no `aria-label`, `aria-labelledby` or `id` logs a warning. The open list and a `Dropdown`'s menu are labelled by their trigger (`aria-labelledby`); `Dropdown` and `ContextMenu` take an `aria-label` for a name of their own (ContextMenu defaults to `t.actions`).
 
-Item icons are components, drawn at 14px. A popover that holds more than commands (a preset list with delete buttons and a name field, a column header menu) builds its rows from `MenuItem` (`ui/MenuItem.tsx`: the same `MENU_ITEM` row, with `icon`, `selected` and `danger`), never raw `MENU_ITEM` buttons.
+Item icons are components, drawn at 14px. A popover that holds more than commands (a preset list with delete buttons and a name field, a column header menu) builds its rows from `MenuItem` (`ui/MenuItem.tsx`: the same `MENU_ITEM` row, with `icon`, `selected`, `danger`, `trailing` for a muted detail on the right, and `active` for the row the arrow keys are on while the focus stays in a field), never raw `MENU_ITEM` buttons.
 
 **Trigger.** One size, thin everywhere, forms included: `bg-[var(--color-input-bg)]`, no border, `px-2.5 py-1 text-xs rounded-md`, chevron 12 (the same 26px as `Button` secondary). Options:
 - `prefix="Status:"`: a muted label inside the trigger, for toolbars and page headers.
@@ -1283,7 +1322,7 @@ Item icons are components, drawn at 14px. A popover that holds more than command
 
 **Panel.** `bg-[var(--color-surface)] border-[var(--color-border)] rounded-xl shadow-menu p-1`, min 160px, max 320px wide, 288px tall then scrolls. It renders on `<body>`, 4px under the trigger, so tables, cards and modals never clip it. It flips up when there's no room below.
 
-**Rows.** Inset: `px-2 py-1 rounded-md text-sm`, hover `bg-[var(--color-hover-row)]`. Selected: `text-accent-text font-medium bg-accent-tint` plus a check 14 on the right. Danger: `text-[var(--color-danger-text)]` on `bg-[var(--color-danger-bg)]`, always last, after a divider. Divider: `my-1 border-t border-[var(--color-border-divider)]`. Group label: the 10px uppercase section label. For any custom popover use `Popover` (its surface is `POPOVER_SURFACE`) with `MenuItem` rows, or the `MENU_ITEM`, `MENU_TONE`, `MENU_DIVIDER` and `MENU_GROUP_LABEL` classes, all from the `ui` index. A list of picks in a panel (the quick timer's project suggestions and task list) is `MenuItem` rows, the current one `selected`, never hand-rolled rows with an `accent-light` hover.
+**Rows.** Inset: `px-2 py-1 rounded-md text-sm`, hover `bg-[var(--color-hover-row)]`. Selected: `text-accent-text font-medium bg-accent-tint` plus a check 14 on the right. Danger: `text-[var(--color-danger-text)]` on `bg-[var(--color-danger-bg)]`, always last, after a divider. Divider: `my-1 border-t border-[var(--color-border-divider)]`. Group label: the 10px uppercase section label. For any custom popover use `Popover` (its surface is `POPOVER_SURFACE`) with `MenuItem` rows, and the `MENU_TONE`, `MENU_DIVIDER` and `MENU_GROUP_LABEL` classes, all from the `ui` index. A list of picks in a panel (the quick timer's project suggestions and task list) is `MenuItem` rows, the current one `selected`, never hand-rolled rows with an `accent-light` hover.
 
 **Behaviour.**
 - Search turns on by itself above 10 options.
@@ -1292,7 +1331,7 @@ Item icons are components, drawn at 14px. A popover that holds more than command
 - **Lazy options:** `onOpen` on `Select` / `DropdownSelect` runs each time the list opens (click, arrow keys, `defaultOpen`): load or refresh the options there. Not `onFocus`: WebKit doesn't focus a clicked button.
 - `Select` sends no DOM `change` event. Inside a `FormModal`, a pick (in `Select`, `DropdownSelect`, or a `Dropdown` menu action) marks the form dirty by itself; any other form that tracks dirty state with `<div onChange>` must call `markDirty()` in each Select's `onChange`.
 - Tests: open with `pickOption(trigger, "Label")` from `src/__tests__/fixtures/dropdown.ts`.
-- A popup that opens at the text caret and keeps the focus in the editor (the wiki's slash menu and link picker) is a `Popover` with the `MENU_*` row look, `role="listbox"` with `role="option"` rows; `Popover` flips above the caret or slides left instead of leaving the window, and closes when the editor scrolls. A right-click menu is always `ContextMenu`, never hand-built, and never the only way in: WebKit sends no `contextmenu` event from the keyboard, so the same items also sit behind a "more" `IconButton` (`ICONS.more`, `reveal`, also shown while the row has focus: `group-focus-within:opacity-100`) opening a `Dropdown` (the wiki explorer's article rows).
+- A popup that opens at the text caret and keeps the focus in the editor (the wiki's slash menu and link picker) is a `Popover` with `role="listbox"` and `MenuItem role="option"` rows, `active` on the current one; `Popover` flips above the caret or slides left instead of leaving the window, and closes when the editor scrolls. A right-click menu is always `ContextMenu`, never hand-built, and never the only way in: WebKit sends no `contextmenu` event from the keyboard, so the same items also sit behind a "more" `IconButton` (`ICONS.more`, `reveal`, also shown while the row has focus: `group-focus-within:opacity-100`) opening a `Dropdown` (the wiki explorer's article rows).
 
 ---
 
@@ -1404,8 +1443,9 @@ Before merging any new UI work, verify:
 - [ ] Settings sections use `SettingsCard` / `SettingRow`
 - [ ] Navigation rows use `NavItem` / `navItemClass`
 - [ ] Dialogs use `Modal` (no hand-built overlay), key hints use `Kbd`
-- [ ] Hints use `Tooltip` (no `title` on buttons/links); progress, notices, confirms and drag grips use the Feedback components
+- [ ] Hints use `Tooltip` (no native `title`), cut text `whenCut`, a disabled button `disabledReason`; progress, notices, confirms and drag grips use the Feedback components
 - [ ] Forms use `FormLayout` / `FormGrid` / `FormField` / `FormActions` (no hand-written labels or button rows)
+- [ ] Clickable rows use `ListRow`, or `MenuItem` in a floating panel
 - [ ] Data tables use `Table` (no hand-styled `<th>`/`<td>`), row actions in `Table.Actions`
 - [ ] 2–4 way choices use `SegmentedControl`
 - [ ] Tag pills use `Tag`, filter pills use `FilterChip`, number pills use `CountBadge`
