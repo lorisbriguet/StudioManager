@@ -5,7 +5,7 @@ import { IconButton } from "../components/ui/IconButton";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { notify } from "../lib/notify";
 import { ICONS, Checkbox, Button, Input, PageHeader, EmptyState, QueryError, DetailSkeleton, ListSkeleton, Card, Select, SectionLabel, Badge, Textarea, FormField, FormGrid, FormActions, FormLayout, CARD_GAP, CARD_STACK } from "../components/ui";
-import { useTabStore } from "../stores/tab-store";
+import { useTabName } from "../hooks/useTabName";
 import {
   useClient,
   useUpdateClient,
@@ -41,7 +41,6 @@ export function ClientDetailPage() {
   const updateClient = useUpdateClient();
   const clientRemoval = useClientRemoval();
   const navigate = useNavigate();
-  const updateActiveTab = useTabStore((s) => s.updateActiveTab);
   const t = useT();
 
   const [form, setForm] = useState<Partial<Client>>({});
@@ -60,10 +59,7 @@ export function ClientDetailPage() {
     setForm((prev) => (dirtyRef.current ? { ...prev, archived_at: client.archived_at } : client));
   }, [client]);
 
-  // Update tab label with client name
-  useEffect(() => {
-    if (client?.name) updateActiveTab(`/clients/${id}`, client.name);
-  }, [client?.name, id, updateActiveTab]);
+  useTabName(client?.name);
 
   const saveField = (field: keyof Client, value: unknown) => {
     if (!id) return;

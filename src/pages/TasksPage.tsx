@@ -31,7 +31,7 @@ import { SavedFilterBar } from "../components/shared/SavedFilterBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useBulkDelete } from "../hooks/useBulkDelete";
 import { useListNavigation } from "../hooks/useListNavigation";
-import { useTabStore } from "../stores/tab-store";
+import { useOpenTab } from "../hooks/useOpenTab";
 import { useOrgStore } from "../stores/org-store";
 import { useDraftKeys } from "../stores/draft-store";
 import { useTimerActions } from "../hooks/useTimerActions";
@@ -53,7 +53,7 @@ export function TasksPage() {
   const t = useT();
   const { enabled: agentsOn, start: startAgentOn } = useStartAgentOn();
   const draftKey = useDraftKeys();
-  const openTab = useTabStore((s) => s.openTab);
+  const openTab = useOpenTab();
   // V1.11 C1: tasks of cancelled/completed projects are hidden, so their
   // project groups disappear entirely (groups are derived from the tasks).
   // EmptyState below reads this filtered source: if every task in the DB
@@ -629,7 +629,7 @@ export function TasksPage() {
           onClose={() => setCtxMenu(null)}
           items={[
             { label: ctxMenu.item.status === "done" ? t.todo : t.done, onClick: () => updateTask.mutate({ id: ctxMenu.item.id, data: { status: ctxMenu.item.status === "done" ? "todo" : "done" } }) },
-            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => openTab(`/projects/${ctxMenu.item.project_id}`, projectName(ctxMenu.item.project_id)) },
+            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => void openTab(`/projects/${ctxMenu.item.project_id}`, projectName(ctxMenu.item.project_id)) },
             ...agentMenuItems(agentsOn, startAgentOn, { kind: "task", id: ctxMenu.item.id }),
             { label: "", divider: true, onClick: () => {} },
             { label: t.delete, icon: ICONS.delete, danger: true, onClick: () => deleteWithUndo(deleteTask, ctxMenu.item.id, t.toast_task_deleted) },
@@ -655,7 +655,7 @@ export function TasksPage() {
           y={headerCtxMenu.y}
           onClose={() => setHeaderCtxMenu(null)}
           items={[
-            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => openTab(`/projects/${headerCtxMenu.item.projectId}`, headerCtxMenu.item.projectName) },
+            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => void openTab(`/projects/${headerCtxMenu.item.projectId}`, headerCtxMenu.item.projectName) },
             ...agentMenuItems(agentsOn, startAgentOn, { kind: "project", id: headerCtxMenu.item.projectId }),
           ]}
         />

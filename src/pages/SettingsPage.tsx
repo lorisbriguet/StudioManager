@@ -60,8 +60,6 @@ export function SettingsPage() {
   const setShowNetworkPage = useAppStore((s) => s.setShowNetworkPage);
   const showIncome = useAppStore((s) => s.showIncome);
   const setShowIncome = useAppStore((s) => s.setShowIncome);
-  const showTimeOverview = useAppStore((s) => s.showTimeOverview);
-  const setShowTimeOverview = useAppStore((s) => s.setShowTimeOverview);
   const themeId = useAppStore((s) => s.themeId);
   const setTheme = useAppStore((s) => s.setTheme);
   const reduceMotion = useAppStore((s) => s.reduceMotion);
@@ -346,6 +344,7 @@ export function SettingsPage() {
   // listener is too.
   useEffect(() => {
     const handleSettingsKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const tag = (e.target as HTMLElement).tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if ((e.target as HTMLElement).isContentEditable) return;
@@ -529,9 +528,6 @@ export function SettingsPage() {
               </SettingRow>
               <SettingRow label={t.show_network_page} desc={t.show_network_page_desc}>
                 <Toggle checked={showNetworkPage} onChange={setShowNetworkPage} ariaLabel={t.show_network_page} />
-              </SettingRow>
-              <SettingRow label={t.show_time_overview} desc={t.show_time_overview_desc}>
-                <Toggle checked={showTimeOverview} onChange={setShowTimeOverview} ariaLabel={t.show_time_overview} />
               </SettingRow>
               <SettingRow label={t.native_notifications} desc={t.native_notifications_desc}>
                 <Toggle checked={nativeNotifications} onChange={setNativeNotifications} ariaLabel={t.native_notifications} />

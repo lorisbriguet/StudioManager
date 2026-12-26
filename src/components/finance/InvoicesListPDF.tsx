@@ -136,6 +136,9 @@ const STATUS_LABEL: Record<string, keyof ExportLabels> = {
 
 export function InvoicesListPDF({ year, invoices, clientNames, profile, lang = "FR" }: Props) {
   const t = getExportLabels(lang);
+  const rows = [...invoices].sort(
+    (a, b) => a.invoice_date.localeCompare(b.invoice_date) || a.reference.localeCompare(b.reference, undefined, { numeric: true })
+  );
   // Totals in CHF by the P&L's rule, without cancelled invoices: the same
   // revenue figure as the P&L shipped in the same export.
   const counted = invoices.filter((i) => i.status !== "cancelled");
@@ -169,7 +172,7 @@ export function InvoicesListPDF({ year, invoices, clientNames, profile, lang = "
           <Text style={[s.thText, s.colTotal]}>{t.amount}</Text>
         </View>
 
-        {invoices.map((inv, i) => {
+        {rows.map((inv, i) => {
           const currency = inv.currency || "CHF";
           const cancelled = inv.status === "cancelled";
           const statusKey = STATUS_LABEL[inv.status];

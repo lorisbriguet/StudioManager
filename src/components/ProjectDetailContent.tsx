@@ -21,10 +21,10 @@ import type { ProjectStatus } from "../types/project";
 import { ContextMenu, type ContextMenuState } from "./ui/ContextMenu";
 import { useInvoices, useInvoicesByProject, useUpdateInvoice } from "../db/hooks/useInvoices";
 import { useQuotes, useQuotesByProject, useUpdateQuote } from "../db/hooks/useQuotes";
-import { Badge, Button, DatePicker, ICONS, PageHeader, Select, Textarea, EmptyState, QueryError, DetailSkeleton, ListSkeleton } from "./ui";
+import { Badge, Button, DatePicker, ICONS, InlineRename, PageHeader, Select, Textarea, EmptyState, QueryError, DetailSkeleton, ListSkeleton } from "./ui";
 import { ProgressBar } from "./ui/Feedback";
 import { invoiceStatusVariant, quoteStatusVariant } from "../lib/statusColors";
-import { useTabStore } from "../stores/tab-store";
+import { useOpenTab } from "../hooks/useOpenTab";
 import { open as openDirectory } from "@tauri-apps/plugin-dialog";
 import { revealPath } from "../lib/openExternal";
 import { useT } from "../i18n/useT";
@@ -57,8 +57,9 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
   const { data: allSubtasks } = useSubtasksByProject(projectId);
 
   const [status, setStatus] = useState<ProjectStatus>(project?.status ?? "active");
+  const [renaming, setRenaming] = useState(false);
   const [sectionCtxMenu, setSectionCtxMenu] = useState<ContextMenuState<string> | null>(null);
-  const openTab = useTabStore((s) => s.openTab);
+  const openTab = useOpenTab();
   const [editingColumn, setEditingColumn] = useState<{
     column: WorkloadColumn | null;
     index: number;
@@ -320,7 +321,21 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
       <div>
         <PageHeader
           as={compact ? "h2" : "h1"}
-          title={project.name}
+          title={renaming ? (
+            <InlineRename
+              value={project.name}
+              label={t.rename}
+              onSave={(name) => {
+                updateProject.mutate({ id: projectId, data: { name } });
+                setRenaming(false);
+              }}
+              onCancel={() => setRenaming(false)}
+            />
+          ) : (
+            <button type="button" title={t.rename} onClick={() => setRenaming(true)} className="block max-w-full truncate text-left cursor-text rounded focus-accent">
+              {project.name}
+            </button>
+          )}
           back={onBack}
           meta={client && (
             <Link to={`/clients/${client.id}`} className="hover:text-accent-text">
@@ -421,7 +436,7 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
             y={sectionCtxMenu.y}
             onClose={() => setSectionCtxMenu(null)}
             items={[
-              { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => openTab(`/projects/${projectId}`, project?.name ?? "") },
+              { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => void openTab(`/projects/${projectId}`, project?.name ?? "") },
             ]}
           />
         )}

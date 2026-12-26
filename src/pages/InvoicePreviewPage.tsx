@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ICONS, Button, PageHeader, EmptyState, QueryError, DetailSkeleton } from "../components/ui";
 import { confirmDraftExport } from "../lib/confirmDraftExport";
-import { isDraftDocument } from "../lib/draftDocument";
+import { useTabName } from "../hooks/useTabName";
+import { documentLabel, isDraftDocument } from "../lib/draftDocument";
 import { PDFViewer, pdf } from "@react-pdf/renderer";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { useInvoice, useInvoiceLineItems, useUpdateInvoice } from "../db/hooks/useInvoices";
@@ -50,6 +51,7 @@ export function InvoicePreviewPage() {
   const [exporting, setExporting] = useState(false);
   const updateInvoice = useUpdateInvoice();
   const t = useT();
+  useTabName(invoice && documentLabel(invoice, t));
 
   // Loading until the invoice and everything the PDF needs is in: "not found" must not flash while the client loads.
   // A failed query is not pending, so an error lands in the QueryError branch instead of a skeleton forever.
@@ -102,6 +104,7 @@ export function InvoicePreviewPage() {
       const rawBytes = new Uint8Array(await blob.arrayBuffer());
       const processed = await postProcessInvoicePdf(rawBytes, {
         isCancelled: invoice.status === "cancelled",
+        lang: invoice.language,
       });
       const processedBlob = new Blob([new Uint8Array(processed)], { type: "application/pdf" });
       url = URL.createObjectURL(processedBlob);
@@ -190,6 +193,7 @@ export function InvoicePreviewPage() {
       const rawBytes = new Uint8Array(await blob.arrayBuffer());
       const processed = await postProcessInvoicePdf(rawBytes, {
         isCancelled: inv.status === "cancelled",
+        lang: inv.language,
       });
       triggerDownload(new Blob([new Uint8Array(processed)], { type: "application/pdf" }), filename);
       notify.success(t.pdf_downloaded);
@@ -223,7 +227,7 @@ export function InvoicePreviewPage() {
     <div className="flex flex-col -m-8 h-screen">
       <PageHeader
         compact
-        title={`${invoice.reference} — ${client.name}`}
+        title={`${documentLabel(invoice, t)} — ${client.name}`}
         back={() => navigate(-1)}
         actions={
           <Button icon={ICONS.download} loading={exporting || updateInvoice.isPending} onClick={downloadPdf}>
@@ -235,13 +239,13 @@ export function InvoicePreviewPage() {
         {storedPdfUrl && storedPdfPath(invoice) ? (
           <iframe
             src={storedPdfUrl}
-            title={invoice.reference}
+            title={documentLabel(invoice, t)}
             className="w-full h-full border-0"
           />
         ) : postProcessedUrl ? (
           <iframe
             src={postProcessedUrl}
-            title={invoice.reference}
+            title={documentLabel(invoice, t)}
             className="w-full h-full border-0"
           />
         ) : (

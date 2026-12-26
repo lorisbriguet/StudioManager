@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ICONS, Button, PageHeader, EmptyState, QueryError, DetailSkeleton } from "../components/ui";
 import { confirmDraftExport } from "../lib/confirmDraftExport";
-import { isDraftDocument } from "../lib/draftDocument";
+import { useTabName } from "../hooks/useTabName";
+import { documentLabel, isDraftDocument } from "../lib/draftDocument";
 import { PDFViewer, pdf } from "@react-pdf/renderer";
 import { useQuote, useUpdateQuote } from "../db/hooks/useQuotes";
 import { getQuote } from "../db/queries/quotes";
@@ -41,6 +42,7 @@ export function QuotePreviewPage() {
   const [exporting, setExporting] = useState(false);
   const updateQuote = useUpdateQuote();
   const t = useT();
+  useTabName(quote && documentLabel(quote, t));
 
   // Loading until the quote and everything the PDF needs is in: "not found" must not flash while the client loads.
   // A failed query is not pending, so an error lands in the QueryError branch instead of a skeleton forever.
@@ -137,7 +139,7 @@ export function QuotePreviewPage() {
     <div className="flex flex-col -m-8 h-screen">
       <PageHeader
         compact
-        title={`${quote.reference.startsWith("DRAFT") ? t.draft : quote.reference} — ${client.name}`}
+        title={`${documentLabel(quote, t)} — ${client.name}`}
         back={() => navigate(-1)}
         actions={<>
           {quote.status === "accepted" && !quote.converted_to_project_id && (

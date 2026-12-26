@@ -30,13 +30,14 @@ function isQRIBAN(iban: string): boolean {
  * invoices with an IBAN configured and the template's show_qr_bill toggle on.
  * A missing currency defaults to CHF, matching the PDF's display behavior.
  * A QR-IBAN needs a QR reference, which a draft doesn't have yet: a draft
- * paid to a QR-IBAN gets no payment part.
+ * paid to a QR-IBAN gets no payment part. Neither does a cancelled invoice.
  */
 export function shouldRenderQrBill(
-  invoice: Pick<Invoice, "currency" | "reference">,
+  invoice: Pick<Invoice, "currency" | "reference"> & Partial<Pick<Invoice, "status">>,
   profile: Pick<BusinessProfile, "iban" | "qr_iban">,
   showQrBill: boolean
 ): boolean {
+  if (invoice.status === "cancelled") return false;
   if ((invoice.currency || "CHF") !== "CHF" || !profile.iban || !showQrBill) return false;
   return !(isDraft(invoice) && isQRIBAN(qrAccount(profile)));
 }

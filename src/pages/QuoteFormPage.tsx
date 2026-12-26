@@ -17,6 +17,8 @@ import { makeLineItem, useLineItemForm, toPersistedLineItems, unitShortLabel, ro
 import { LineItemsTable } from "../components/shared/LineItemsTable";
 import { GlobalRateControl, TemplateField } from "../components/shared/DocumentFields";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
+import { useTabName } from "../hooks/useTabName";
+import { documentLabel } from "../lib/draftDocument";
 import { confirmIfDirty } from "../lib/dirty-guard";
 import { pickableClients, type Client } from "../types/client";
 import { useKeepCurrent } from "../hooks/useKeepCurrent";
@@ -44,6 +46,7 @@ export function QuoteFormPage() {
 
   const t = useT();
   const { data: existingQuote } = useQuote(isEdit ? quoteId : 0);
+  useTabName(existingQuote && documentLabel(existingQuote, t));
   const { data: clients } = useClients();
   const { data: projects } = useProjects();
   const { data: activityList } = useActivities();
