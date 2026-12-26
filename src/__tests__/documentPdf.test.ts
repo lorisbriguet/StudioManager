@@ -74,7 +74,11 @@ vi.mock("../db/queries/invoiceTemplates", () => ({
 }));
 vi.mock("../db/queries/projects", () => ({ getProject: async () => ({ id: 9, name: "Rebrand" }) }));
 
-import { buildInvoicePdf, buildQuotePdf } from "../lib/documentPdf";
+const readFile = vi.fn();
+vi.mock("@tauri-apps/plugin-fs", () => ({ readFile: (p: string) => readFile(p) }));
+vi.mock("../lib/log", () => ({ logError: vi.fn(), logWarn: vi.fn(), logInfo: vi.fn(), logDebug: vi.fn() }));
+
+import { buildInvoicePdf, buildQuotePdf, exportInvoicePdf } from "../lib/documentPdf";
 
 beforeEach(() => {
   rendered.length = 0;
@@ -136,6 +140,39 @@ describe("buildInvoicePdf", () => {
   });
 });
 
+// The list's download, email and bulk export hand out the file the client got,
+// as the preview does, not a new drawing of the invoice.
+describe("exportInvoicePdf", () => {
+  const stored = new Uint8Array([9, 9]);
+  const issued = { ...invoice, reminder_count: 0, pdf_path: "/stored/2026-0001_ACME.pdf" };
+  beforeEach(() => { readFile.mockReset().mockResolvedValue(stored); });
+
+  it("copies the stored PDF of an issued invoice, under its usual name", async () => {
+    getInvoice.mockResolvedValue(issued);
+    const out = await exportInvoicePdf(1);
+    expect(readFile).toHaveBeenCalledWith("/stored/2026-0001_ACME.pdf");
+    expect(out?.bytes).toEqual(stored);
+    expect(out).toMatchObject({ fileStem: "2026-0001_ACME", reference: "2026-0001", client });
+    expect(rendered).toHaveLength(0);
+  });
+
+  it("draws an invoice with a reminder, so its banner shows", async () => {
+    getInvoice.mockResolvedValue({ ...issued, reminder_count: 1 });
+    await exportInvoicePdf(1);
+    expect(readFile).not.toHaveBeenCalled();
+    expect(rendered[0].props.reminderCount).toBe(1);
+  });
+
+  it("draws a draft, and an invoice whose stored file is gone", async () => {
+    getInvoice.mockResolvedValue({ ...issued, status: "draft", pdf_path: null });
+    await exportInvoicePdf(1);
+    getInvoice.mockResolvedValue(issued);
+    readFile.mockRejectedValue(new Error("No such file"));
+    await exportInvoicePdf(1);
+    expect(rendered).toHaveLength(2);
+  });
+});
+
 describe("buildQuotePdf", () => {
   it("renders with the quote's template and collapses draft references", async () => {
     const built = await buildQuotePdf(2);
@@ -156,6 +193,12 @@ describe("buildQuotePdf", () => {
 });
 
 describe("PDF entry points", () => {
+  it("the invoice list exports through exportInvoicePdf only", () => {
+    const source = readFileSync(join(__dirname, "..", "pages", "InvoicesPage.tsx"), "utf8");
+    expect(source).toContain("exportInvoicePdf");
+    expect(source).not.toContain("buildInvoicePdf");
+  });
+
   // Only the live preview pages may render the PDF components themselves;
   // every other page must go through lib/documentPdf.
   it("no list or export page renders InvoicePDF or QuotePDF directly", () => {

@@ -173,13 +173,16 @@ export async function getEquipmentDb(): Promise<Database> {
   return equipmentDb.promise;
 }
 
+/** Close this connection only: the plugin's close() with no name closes every open database. */
+const closeOne = (db: Database) => db.close(db.path);
+
 /** Drop the borrowed connection (organisation switch, or the setting changed). */
 export async function closeEquipmentDb(): Promise<void> {
   const current = equipmentDb;
   equipmentDb = null;
   if (!current) return;
   try {
-    await (await current.promise).close();
+    await closeOne(await current.promise);
   } catch { /* ignore close errors */ }
 }
 
@@ -227,7 +230,7 @@ export async function switchDb(dbName: string): Promise<void> {
   if (dbPromise) {
     try {
       const db = await dbPromise;
-      await db.close();
+      await closeOne(db);
     } catch { /* ignore close errors */ }
     dbPromise = null;
   }
@@ -247,7 +250,7 @@ export async function closeDb(): Promise<void> {
   if (!dbPromise) return;
   try {
     const db = await dbPromise;
-    await db.close();
+    await closeOne(db);
   } catch { /* ignore close errors */ }
   dbPromise = null;
 }

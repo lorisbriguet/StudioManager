@@ -41,8 +41,8 @@ import { applyFilterConditions, type ConditionLogic } from "../types/saved-filte
 import { PILL } from "../components/ui/tokens";
 
 // Dynamic import keeps @react-pdf out of the main chunk until a PDF is needed.
-const buildInvoicePdf = async (id: number) =>
-  (await import("../lib/documentPdf")).buildInvoicePdf(id);
+const exportInvoicePdf = async (id: number) =>
+  (await import("../lib/documentPdf")).exportInvoicePdf(id);
 
 const FREQUENCIES: RecurringFrequency[] = ["monthly", "quarterly", "biannual", "annual"];
 
@@ -232,7 +232,7 @@ export function InvoicesPage() {
     await notify.progress(
       t.generating_pdf,
       (async () => {
-        const result = await buildInvoicePdf(inv.id);
+        const result = await exportInvoicePdf(inv.id);
         if (!result) throw new Error(t.invoice_not_found);
         const processedBlob = new Blob([result.bytes], { type: "application/pdf" });
         const url = URL.createObjectURL(processedBlob);
@@ -261,7 +261,7 @@ export function InvoicesPage() {
     await notify.progress(
       t.generating_pdf,
       (async () => {
-        const result = await buildInvoicePdf(inv.id);
+        const result = await exportInvoicePdf(inv.id);
         if (!result) throw new Error(t.invoice_not_found);
         const { root } = await orgPaths();
         const tempPath = `${root}/temp_${pdfFileName(result.fileStem)}`;
@@ -285,7 +285,7 @@ export function InvoicesPage() {
       docs,
       busyIds: busyPdfIds.current,
       t,
-      generate: (d) => buildInvoicePdf(d.id),
+      generate: (d) => exportInvoicePdf(d.id),
       notFoundMessage: t.invoice_not_found,
       logLabel: "invoice",
       onDone: bulk.clearSelection,

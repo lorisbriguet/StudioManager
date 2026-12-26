@@ -7,6 +7,7 @@ import { PDFViewer, pdf } from "@react-pdf/renderer";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { useInvoice, useInvoiceLineItems, useUpdateInvoice } from "../db/hooks/useInvoices";
 import { getInvoice } from "../db/queries/invoices";
+import { storedPdfPath } from "../lib/documentPdf";
 import { documentPdfStem, pdfFileName } from "../lib/pdfFilename";
 import type { Invoice } from "../types/invoice";
 import { useClient, useClientContacts, useClientAddresses } from "../db/hooks/useClients";
@@ -17,11 +18,6 @@ import { useInvoiceTemplate } from "../db/hooks/useInvoiceTemplates";
 import { postProcessInvoicePdf } from "../lib/pdfPostProcess";
 import { notify } from "../lib/notify";
 import { useT } from "../i18n/useT";
-
-// The stored PDF is the invoice as the client first got it, with no reminder
-// banner. Once a reminder is generated, the preview and the download render
-// the invoice live so the banner shows; the stored file stays untouched.
-const hasReminder = (inv: Invoice) => (inv.reminder_count ?? 0) > 0;
 
 export function InvoicePreviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -179,9 +175,10 @@ export function InvoicePreviewPage() {
           client.name
         )
       );
-      if (inv.pdf_path && !hasReminder(inv)) {
+      const storedPath = storedPdfPath(inv);
+      if (storedPath) {
         try {
-          const bytes = await readFile(inv.pdf_path);
+          const bytes = await readFile(storedPath);
           triggerDownload(new Blob([bytes], { type: "application/pdf" }), filename);
           notify.success(t.pdf_downloaded);
           return;
@@ -235,7 +232,7 @@ export function InvoicePreviewPage() {
         }
       />
       <div className="flex-1 bg-[var(--color-bg)]">
-        {storedPdfUrl && !hasReminder(invoice) ? (
+        {storedPdfUrl && storedPdfPath(invoice) ? (
           <iframe
             src={storedPdfUrl}
             title={invoice.reference}

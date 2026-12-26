@@ -128,7 +128,7 @@ describe("syncItemEvent", () => {
     expect(calls("calendar_create_event")).toHaveLength(0);
   });
 
-  it("removes the event when archived, out of the calendar, undated or sync is off", async () => {
+  it("removes the event when archived, out of the calendar or undated", async () => {
     const withEvent = { calendar_event_id: "OLD", calendar_event_date: "2026-11-10" };
     for (const over of [{ archived: 1 }, { in_calendar: 0 }, { next_due_on: null }]) {
       clearInvokedCommands();
@@ -136,11 +136,22 @@ describe("syncItemEvent", () => {
       expect(ids).toEqual({ calendar_event_id: null, calendar_event_date: null });
       expect(calls("calendar_delete_event")).toHaveLength(1);
     }
-    clearInvokedCommands();
+  });
+
+  // Sync off: Calendar isn't touched (it would open, and macOS would ask).
+  // The stored ids stay for the purge that runs when sync is turned on.
+  it("with sync off, never calls Calendar and keeps the stored ids", async () => {
     useAppStore.setState({ calendarSync: false });
-    const ids = await syncItemEvent(item(withEvent), machine());
-    expect(ids).toEqual({ calendar_event_id: null, calendar_event_date: null });
-    expect(calls("calendar_create_event")).toHaveLength(0);
+    const withEvent = { calendar_event_id: "OLD", calendar_event_date: "2026-11-10" };
+    for (const over of [{}, { snooze_until: "2026-11-20" }, { archived: 1 }]) {
+      expect(await syncItemEvent(item({ ...withEvent, ...over }), machine())).toEqual(withEvent);
+    }
+    expect(await syncSubscriptionEvent(sub({ calendar_event_id: "S1" }), { force: true }))
+      .toEqual({ calendar_event_id: "S1" });
+    await removeItemEvents([item({ id: 301, ...withEvent })]);
+    await removeSubscriptionEvent(sub({ id: 302, calendar_event_id: "S1" }));
+    expect(invokedCommands).toHaveLength(0);
+    expect(notify.error).not.toHaveBeenCalled();
   });
 
   it("does nothing when there is no event to remove", async () => {
@@ -434,6 +445,19 @@ describe("turning calendar sync on", () => {
     const count = await syncAllUpkeepEvents();
     expect(count).toBe(2); // item 7 + the subscription; archived item 9 skipped
     expect(calls("calendar_create_event")).toHaveLength(2);
+  });
+
+  it("with sync off, the check after an agent's change leaves every row alone", async () => {
+    useAppStore.setState({ calendarSync: false });
+    setSelectHandler((sql) => {
+      if (sql.includes("FROM upkeep_items")) return [item({ calendar_event_id: "E7", calendar_event_date: "2026-11-10" })];
+      if (sql.includes("FROM machines")) return [machine()];
+      if (sql.includes("FROM subscriptions")) return [sub({ calendar_event_id: "S5" })];
+      return [];
+    });
+    expect(await syncAllUpkeepEvents()).toBe(0);
+    expect(invokedCommands).toHaveLength(0);
+    expect(executedStatements).toHaveLength(0);
   });
 
   it("changing the default alert recreates only the events that follow it", async () => {
