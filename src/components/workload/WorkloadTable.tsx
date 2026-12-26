@@ -3,6 +3,7 @@ import { Sigma } from "lucide-react";
 import {
   Button, DragHandle, Select, Popover, Input, FormModal, FormField, MenuItem, ICONS, ICON_SIZE, MENU_DIVIDER,
   IconButton, Table, MUTED_INTERACTIVE, TABLE_ROW_H, TABLE_TH, TABLE_X,
+  EditTrigger,
 } from "../ui";
 import { notify } from "../../lib/notify";
 import { saveFileAs } from "../../lib/saveFileAs";
@@ -891,12 +892,12 @@ function InlineTitle({ value, onChange }: { value: string; onChange: (v: string)
 
   if (!editing) {
     return (
-      <span
+      <EditTrigger
         className="text-sm cursor-text flex-1 min-w-0 break-words whitespace-pre-wrap"
-        onDoubleClick={() => { setDraft(value); setEditing(true); }}
+        onEdit={() => { setDraft(value); setEditing(true); }}
       >
         {value || <span className="text-muted italic">Untitled</span>}
-      </span>
+      </EditTrigger>
     );
   }
 
@@ -968,15 +969,15 @@ function InlineDuration({
   }
 
   return (
-    <span
+    <EditTrigger
       className={`text-sm text-right block cursor-text ${isTimerActive ? "text-[var(--color-danger-text)] font-medium" : ""}`}
-      onDoubleClick={() => {
+      onEdit={() => {
         setDraft(fmtMin(value) || "0");
         setEditing(true);
       }}
     >
       {fmtMin(displayMins) || <span className="text-muted">-</span>}
-    </span>
+    </EditTrigger>
   );
 }
 

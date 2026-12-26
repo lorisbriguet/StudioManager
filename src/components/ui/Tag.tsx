@@ -68,7 +68,7 @@ export function Tag({ name, color, children, size = "sm", onRemove, onClick, tit
           }}
           aria-label={`${t.remove_tag} ${name}`}
           title={`${t.remove_tag} ${name}`}
-          className="shrink-0 -mr-1 w-4 h-4 grid place-items-center rounded-full opacity-60 hover:opacity-100 hover:bg-overlay-hover focus-accent transition"
+          className="relative hit-area shrink-0 -mr-1 w-4 h-4 grid place-items-center rounded-full opacity-60 hover:opacity-100 hover:bg-overlay-hover focus-accent transition"
         >
           <ICONS.close size={SIZE[size].x} />
         </button>

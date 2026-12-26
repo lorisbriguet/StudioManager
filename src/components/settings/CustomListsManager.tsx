@@ -94,13 +94,18 @@ export function CustomListsManager() {
                   className="flex-1 text-xs"
                 />
               ) : (
-                <span
-                  className="flex-1 text-xs truncate"
-                  onClick={() => setSelectedId(list.id)}
-                  onDoubleClick={() => setRenamingId(list.id)}
-                >
-                  {list.name}
-                </span>
+                <>
+                  <button
+                    type="button"
+                    aria-current={selectedId === list.id ? "true" : undefined}
+                    className="flex-1 min-w-0 rounded text-left text-xs truncate focus-accent"
+                    onClick={() => setSelectedId(list.id)}
+                    onDoubleClick={() => setRenamingId(list.id)}
+                  >
+                    {list.name}
+                  </button>
+                  <IconButton icon={ICONS.edit} label={t.rename} size="xs" tone="accent" reveal onClick={() => setRenamingId(list.id)} />
+                </>
               )}
               <IconButton icon={ICONS.delete} label={t.delete} size="xs" tone="danger" reveal onClick={() => handleDeleteList(list.id)} />
             </div>

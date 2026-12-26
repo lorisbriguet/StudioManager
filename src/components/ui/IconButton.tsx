@@ -19,7 +19,8 @@ import { ICON_SIZE } from "./icons";
  *
  * Two sizes, each a fixed square with a fixed icon, so padding is never set
  * by hand: sm = 26px box (the height of every control) around a 14px icon;
- * xs = 20px box around a 12px icon, for table rows and lists.
+ * xs = 20px box around a 12px icon, for table rows and lists (its click
+ * area is 24px: `hit-area`).
  * `label` is required: it becomes the aria-label and the hover Tooltip
  * (pass `title` to show a different hint).
  * `reveal` hides the button until its row is hovered (the nearest `group`,
@@ -118,7 +119,7 @@ export function IconButton(allProps: IconButtonProps) {
   const active = activeProp || pressed === true;
   const cls = `inline-flex items-center justify-center shrink-0 transition-colors focus-accent disabled:opacity-30 disabled:pointer-events-none ${
         SIZE[size].box
-      } ${floating ? FLOATING : SIZE[size].radius} ${
+      } ${floating ? FLOATING : `relative ${SIZE[size].radius}`} ${size === "xs" ? "hit-area" : ""} ${
         active
           ? "text-[var(--color-text)] bg-[var(--color-hover-row)]"
           : color === "danger"

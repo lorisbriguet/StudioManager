@@ -98,7 +98,7 @@ export function SegmentedControl<V extends string>({
             tabIndex={i === tabStop ? 0 : -1}
             disabled={o.disabled}
             onClick={() => !on && onChange(o.value)}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors focus-accent disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`relative hit-area inline-flex items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors focus-accent disabled:opacity-40 disabled:cursor-not-allowed ${
               SIZE[size]
             } ${fullWidth ? "flex-1" : ""} ${
               on

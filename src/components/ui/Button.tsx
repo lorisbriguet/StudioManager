@@ -43,7 +43,7 @@ const variantClasses: Record<ButtonVariant, string> = {
 // 26px, the shared control box (tokens.ts), like the fields.
 const BOX = `${CONTROL_BOX} rounded-md`;
 // Link buttons are text: no padding, no box.
-const LINK_BOX = "p-0 text-xs leading-4 border-0";
+const LINK_BOX = "relative hit-area p-0 text-xs leading-4 border-0";
 
 export function Button({
   variant = "primary",

@@ -37,7 +37,7 @@ import { useDraftKeys } from "../stores/draft-store";
 import { useTimerActions } from "../hooks/useTimerActions";
 import { useT } from "../i18n/useT";
 import { plural } from "../i18n/plural";
-import { ICONS, ICON_SIZE, Checkbox, Button, Dropdown, PageHeader, SearchBar, EmptyState, QueryError, NoResults, ListSkeleton, Select, FilterChip, AddRow, InlineRename, DragHandle } from "../components/ui";
+import { ICONS, ICON_SIZE, Checkbox, Button, Dropdown, PageHeader, SearchBar, EmptyState, QueryError, NoResults, ListSkeleton, Select, FilterChip, AddRow, EditTrigger, InlineRename, DragHandle } from "../components/ui";
 import { taskStatusVariant, statusClasses } from "../lib/statusColors";
 import type { Task, Subtask, TaskStatus } from "../types/task";
 import type { SavedFilterData, FilterCondition, FilterableField } from "../types/saved-filter";
@@ -417,14 +417,14 @@ export function TasksPage() {
                           className="flex-1 text-sm"
                         />
                       ) : (
-                        <span
-                          onDoubleClick={() => setEditingTask(tk.id)}
+                        <EditTrigger
+                          onEdit={() => setEditingTask(tk.id)}
                           className={`flex-1 text-sm select-none ${
                             tk.status === "done" ? "line-through text-muted" : ""
                           }`}
                         >
                           {tk.title}
-                        </span>
+                        </EditTrigger>
                       )}
                       <StageChip kind="task" id={tk.id} stage={tk.stage} status={tk.status} />
                       {taskSubs.length > 0 && (
@@ -516,14 +516,14 @@ export function TasksPage() {
                                 className="flex-1 text-xs"
                               />
                             ) : (
-                              <span
-                                onDoubleClick={() => setEditingSubtask(s.id)}
+                              <EditTrigger
+                                onEdit={() => setEditingSubtask(s.id)}
                                 className={`flex-1 text-xs select-none ${
                                   s.status === "done" ? "line-through text-muted" : ""
                                 }`}
                               >
                                 {s.title}
-                              </span>
+                              </EditTrigger>
                             )}
                             <StageChip kind="subtask" id={s.id} stage={s.stage} status={s.status} onClick={() => toggleSubPanel(s.id)} />
                             <AgentResultButton id={s.id} stage={s.stage} status={s.status} result={s.result} onClick={() => toggleSubPanel(s.id)} />

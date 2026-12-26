@@ -30,7 +30,7 @@ import { useTimerActions } from "../../hooks/useTimerActions";
 import { useT } from "../../i18n/useT";
 import { PriorityBadge } from "./PriorityBadge";
 import { SortableSubtaskRow } from "./SortableSubtaskRow";
-import { AddRow, Checkbox, ICONS, IconButton, FilterChip, InlineRename, EmptyState } from "../ui";
+import { AddRow, Checkbox, ICONS, IconButton, FilterChip, EditTrigger, InlineRename, EmptyState } from "../ui";
 import { useDraftKeys } from "../../stores/draft-store";
 import { ContextMenu, type ContextMenuState } from "../ui/ContextMenu";
 import { useStartAgentOn } from "../../hooks/useStartAgentOn";
@@ -168,12 +168,12 @@ export function ProjectTasksSection({ projectId, project, tasks, allSubtasks }: 
                     className="flex-1 text-sm"
                   />
                 ) : (
-                  <span
-                    onDoubleClick={() => setEditingTask(tk.id)}
+                  <EditTrigger
+                    onEdit={() => setEditingTask(tk.id)}
                     className={`flex-1 text-sm cursor-text ${tk.status === "done" ? "line-through text-muted" : ""}`}
                   >
                     {tk.title}
-                  </span>
+                  </EditTrigger>
                 )}
                 <StageChip kind="task" id={tk.id} stage={tk.stage} status={tk.status} />
                 {subtasks.length > 0 && <span className="text-xs text-muted">{doneSubtasks}/{subtasks.length}</span>}
@@ -253,12 +253,12 @@ export function ProjectTasksSection({ projectId, project, tasks, allSubtasks }: 
                           className="flex-1 text-xs"
                         />
                       ) : (
-                        <span
-                          onDoubleClick={() => setEditingSubtask(s.id)}
+                        <EditTrigger
+                          onEdit={() => setEditingSubtask(s.id)}
                           className={`flex-1 text-xs cursor-text ${s.status === "done" ? "line-through text-muted" : ""}`}
                         >
                           {s.title}
-                        </span>
+                        </EditTrigger>
                       )}
                       <StageChip kind="subtask" id={s.id} stage={s.stage} status={s.status} onClick={() => toggleSubPanel(s.id)} />
                       <AgentResultButton id={s.id} stage={s.stage} status={s.status} result={s.result} onClick={() => toggleSubPanel(s.id)} />

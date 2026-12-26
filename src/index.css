@@ -72,7 +72,9 @@
   --color-accent-text: color-mix(in srgb, var(--color-accent) 60%, var(--color-text));
   /* Accent derivatives, so they follow the accent at runtime */
   --color-accent-border: color-mix(in srgb, var(--color-accent) 30%, transparent);
-  --color-focus-ring: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  /* The focus ring: solid, and dark enough (light mode) or light enough (dark)
+     to be 3:1 on every fill, whatever the accent. */
+  --color-focus-ring: var(--color-accent-text);
   /* Overlays */
   --color-scrim: rgba(0, 0, 0, 0.4);
   --color-overlay-hover: rgba(0, 0, 0, 0.1);
@@ -92,6 +94,26 @@
   --color-tag-orange-bg: #ffedd5;  --color-tag-orange-text: #c2410c;
   --color-tag-teal-bg: #ccfbf1;    --color-tag-teal-text: #0f766e;
   --color-tag-gray-bg: #f3f4f6;    --color-tag-gray-text: #5f6672;
+}
+
+/* ─── Targets ───
+   A control drawn under 24px keeps its look and grows what can be clicked:
+   a centred ::after of at least --hit-min each way. The element needs a
+   position (add `relative` unless it is already absolute), and 24px between
+   the centres of two neighbours. */
+:root {
+  --hit-min: 24px;
+}
+@utility hit-area {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--hit-min));
+    height: max(100%, var(--hit-min));
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* ─── Shadows, tints, focus ───

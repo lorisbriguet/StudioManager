@@ -347,6 +347,25 @@ describe("contrast", () => {
     }
   });
 
+  it("the focus ring is 3:1 against everything it is drawn on, in every theme and preset", () => {
+    const behind = [...surfaces, "--color-input-bg", "--color-sidebar", "--color-hover-row"];
+    for (const theme of THEMES) {
+      const env = themeEnv(theme);
+      env["--color-accent"] = theme.colors.accent;
+      for (const bg of behind) {
+        expect(ratio(env, "--color-focus-ring", bg), `${theme.id} ${bg}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+    for (const id of ["default-light", "default-dark"]) {
+      for (const p of ACCENT_PRESETS) {
+        const env = { ...themeEnv(getThemeById(id)!), "--color-accent": p.color };
+        for (const bg of behind) {
+          expect(ratio(env, "--color-focus-ring", bg), `${id} ${p.name} ${bg}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  });
+
   it("the checkbox border is 3:1 against bg, surface and its input-bg fill in every theme", () => {
     for (const theme of THEMES) {
       const env = themeEnv(theme);

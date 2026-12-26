@@ -84,8 +84,12 @@ export function getCurrentWebview() {
   };
 }
 export const windowTitles: string[] = [];
+export const windowThemes: (string | null)[] = [];
 export function getCurrentWindow() {
   return {
+    setTheme: async (theme: string | null) => {
+      windowThemes.push(theme);
+    },
     setTitle: async (t: string) => {
       windowTitles.push(t);
     },

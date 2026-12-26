@@ -13,6 +13,7 @@ export { StatTile } from "./StatTile";
 export type { StatTileProps } from "./StatTile";
 export { Input, Textarea, fieldClass, FIELD_WIDTH } from "./Input";
 export type { FieldVariant, FieldWidth } from "./Input";
+export { EditTrigger } from "./EditTrigger";
 export { InlineRename } from "./InlineRename";
 export { AddRow } from "./AddRow";
 export { Modal } from "./Modal";

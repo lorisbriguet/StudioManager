@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Button, Card, DragHandle, Dropdown, ICONS, ICON_SIZE, InlineRename } from "./ui";
+import { Button, Card, DragHandle, Dropdown, EditTrigger, ICONS, ICON_SIZE, InlineRename } from "./ui";
 import { TableCell } from "./named-table/TableCell";
 import { ColumnEditorPopover } from "./named-table/ColumnEditorPopover";
 import {
@@ -224,9 +224,9 @@ export function NamedTable({ table, projectId }: Props) {
             className="text-sm font-medium"
           />
         ) : (
-          <span className="cursor-pointer hover:text-accent-text" onDoubleClick={() => setEditingName(true)}>
+          <EditTrigger className="cursor-pointer hover:text-accent-text" onEdit={() => setEditingName(true)}>
             {table.name}
-          </span>
+          </EditTrigger>
         )}
       />
 

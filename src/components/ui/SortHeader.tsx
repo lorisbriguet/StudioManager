@@ -34,7 +34,7 @@ export function SortHeader<K extends string>({
             dir: active && current.dir === "asc" ? "desc" : "asc",
           })
         }
-        className={`focus-accent inline-flex items-center gap-1 rounded font-medium cursor-pointer transition-colors ${MUTED_INTERACTIVE}`}
+        className={`focus-accent relative hit-area inline-flex items-center gap-1 rounded font-medium cursor-pointer transition-colors ${MUTED_INTERACTIVE}`}
       >
         {label}
         {active ? (

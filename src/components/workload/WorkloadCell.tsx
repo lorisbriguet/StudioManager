@@ -4,7 +4,7 @@ import { SelectTagPicker } from "./SelectTagPicker";
 import { evaluateFormula } from "../../lib/formulaEval";
 import { Tag } from "../ui/Tag";
 
-import { Checkbox, Input } from "../ui";
+import { Checkbox, EditTrigger, Input } from "../ui";
 import { useChanged } from "../../hooks/useChanged";
 interface Props {
   column: WorkloadColumn;
@@ -43,6 +43,7 @@ export const WorkloadCell = memo(function WorkloadCell({
     case "multi_select":
       return (
         <SelectCell
+          label={column.name}
           multi={column.type === "multi_select"}
           options={column.options ?? []}
           value={normalizeSelectValue(value, column.type === "multi_select")}
@@ -63,6 +64,9 @@ function normalizeSelectValue(value: unknown, multi: boolean): string[] {
   if (!multi && value) return [String(value)];
   return [];
 }
+
+/** A cell's accessible name: its column, then its value. */
+const cellName = (column: string, value: string) => (value ? `${column}: ${value}` : column);
 
 // ── Text Cell ──────────────────────────────────────────────
 
@@ -110,12 +114,14 @@ function TextCell({
   }
 
   return (
-    <span
-      onClick={() => setEditing(true)}
+    <EditTrigger
+      on="click"
+      label={cellName(label, value)}
+      onEdit={() => setEditing(true)}
       className="block text-sm cursor-text min-h-[28px] leading-[20px] py-1 break-words whitespace-pre-wrap"
     >
       {value || <span className="text-muted">&nbsp;</span>}
-    </span>
+    </EditTrigger>
   );
 }
 
@@ -169,12 +175,14 @@ function NumberCell({
   }
 
   return (
-    <span
-      onClick={() => setEditing(true)}
+    <EditTrigger
+      on="click"
+      label={cellName(label, value ? String(value) : "")}
+      onEdit={() => setEditing(true)}
       className="block text-sm cursor-text text-right min-h-[28px] leading-[28px]"
     >
       {value !== undefined && value !== 0 ? value : <span className="text-muted">&nbsp;</span>}
-    </span>
+    </EditTrigger>
   );
 }
 
@@ -204,12 +212,14 @@ function CheckboxCell({
 // ── Select Cell ────────────────────────────────────────────
 
 function SelectCell({
+  label,
   multi,
   options,
   value,
   onChange,
   onOptionsChange,
 }: {
+  label: string;
   multi: boolean;
   options: SelectOption[];
   value: string[];
@@ -221,8 +231,12 @@ function SelectCell({
 
   return (
     <div ref={anchorRef} className="relative min-h-[28px] flex items-center flex-wrap gap-1">
-      <div
-        onClick={() => setOpen(!open)}
+      <EditTrigger
+        on="click"
+        label={cellName(label, value.join(", "))}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onEdit={() => setOpen(!open)}
         className="flex flex-wrap gap-1 cursor-pointer min-w-[20px] min-h-[20px] flex-1"
       >
         {value.length === 0 && <span className="text-muted text-sm">&nbsp;</span>}
@@ -230,7 +244,7 @@ function SelectCell({
           const opt = options.find((o) => o.value === v);
           return <Tag key={v} name={v} color={opt?.color ?? null} />;
         })}
-      </div>
+      </EditTrigger>
       {open && (
         <SelectTagPicker
           options={options}

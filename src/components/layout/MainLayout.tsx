@@ -2,6 +2,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { TabBar } from "./TabBar";
 import { useTabSync } from "../../hooks/useTabSync";
+import { useWindowTheme } from "../../hooks/useWindowTheme";
 import { useWindowTitle } from "../../hooks/useWindowTitle";
 import { useMenuBarNavigate } from "../../hooks/useMenuBarNavigate";
 import { useAppStore } from "../../stores/app-store";
@@ -25,6 +26,7 @@ export function MainLayout() {
   // Keeps document.title AND the native window title in sync — Tauri v2
   // does not mirror one onto the other.
   useWindowTitle(orgName);
+  useWindowTheme();
 
   const { exitMode, exiting } = useExitMode();
 
