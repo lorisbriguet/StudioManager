@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { formatMoney } from "../../lib/money";
 import {
   DndContext,
@@ -60,6 +61,21 @@ export function LineItemsTable({
 }: LineItemsTableProps) {
   const t = useT();
 
+  // Add line puts the focus in the new row's designation, ready to type.
+  const root = useRef<HTMLDivElement>(null);
+  const adding = useRef(false);
+  const lastId = items[items.length - 1]?._id;
+  useEffect(() => {
+    if (!adding.current) return;
+    adding.current = false;
+    const cells = root.current?.querySelectorAll("[data-designation]");
+    cells?.[cells.length - 1]?.querySelector<HTMLElement>("input, textarea")?.focus();
+  }, [lastId]);
+  const addLine = () => {
+    adding.current = true;
+    onAdd();
+  };
+
   /**
    * Move a row to a neighboring position via the same commit path as
    * drag-and-drop: synthesize a minimal DragEndEvent carrying the two row ids
@@ -78,13 +94,13 @@ export function LineItemsTable({
   };
 
   return (
-    <div>
+    <div ref={root}>
       <Card.Header
         title={t.line_items}
         action={
           <div className="flex items-center gap-3">
             {headerActions}
-            <Button variant="link" icon={ICONS.add} onClick={onAdd}>
+            <Button variant="link" icon={ICONS.add} onClick={addLine}>
               {t.add_line}
             </Button>
           </div>
@@ -117,7 +133,7 @@ export function LineItemsTable({
                       </div>
                     </div>
                   </Table.Td>
-                  <Table.Td>
+                  <Table.Td data-designation>
                     {renderDesignation ? (
                       renderDesignation(item, i)
                     ) : (

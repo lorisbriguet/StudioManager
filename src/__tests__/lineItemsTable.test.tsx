@@ -159,3 +159,22 @@ describe("LineItemsTable refuses negative numbers", () => {
     expect(input("Qty").value).toBe("0.50");
   });
 });
+
+describe("LineItemsTable Add line", () => {
+  beforeEach(() => {
+    useAppStore.setState({ language: "EN" });
+  });
+
+  it("puts the focus in the new row's designation", () => {
+    render(<Harness initial={makeItems()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add line" }));
+    const fields = screen.getAllByRole("textbox");
+    expect(fields).toHaveLength(4);
+    expect(fields[3]).toHaveFocus();
+  });
+
+  it("leaves the focus alone when it opens", () => {
+    render(<Harness initial={makeItems()} />);
+    for (const field of screen.getAllByRole("textbox")) expect(field).not.toHaveFocus();
+  });
+});
