@@ -14,6 +14,7 @@ permissions = [
   "allow-exit-presentation-mode",
   "allow-snapshot-db",
   "allow-create-backups",
+  "allow-keep-backup-folder",
   "allow-restore-snapshot",
   "allow-has-snapshot",
   "allow-get-active-db",

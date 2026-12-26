@@ -9,6 +9,7 @@ import * as v from "../lib/validate";
 import { notify } from "../lib/notify";
 import { isDraftDocument } from "../lib/draftDocument";
 import { addDays, format } from "date-fns";
+import { formatDisplayDate } from "../utils/formatDate";
 import { useT } from "../i18n/useT";
 import { useInvoice, useCreateInvoice, useUpdateInvoice, useDeleteInvoice } from "../db/hooks/useInvoices";
 import { useInvoiceTemplates, useDefaultTemplate } from "../db/hooks/useInvoiceTemplates";
@@ -25,7 +26,7 @@ import type { Activity } from "../types/activity";
 import { makeLineItem, useLineItemForm, toPersistedLineItems, unitShortLabel, round2, computeTotals } from "../lib/lineItems";
 import { LineItemsTable } from "../components/shared/LineItemsTable";
 import { GlobalRateControl, TemplateField } from "../components/shared/DocumentFields";
-import { currencies, getExchangeRate, toCHF, type Currency } from "../lib/exchangeRate";
+import { currencies, exchangeRateDay, getExchangeRate, toCHF, type Currency } from "../lib/exchangeRate";
 import { useTabStore } from "../stores/tab-store";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
 import { confirmIfDirty } from "../lib/dirty-guard";
@@ -122,6 +123,9 @@ export function InvoiceFormPage() {
   const [exchangeRate, setExchangeRate] = useState(1);
   const [chfManualOverride, setChfManualOverride] = useState(false);
   const [chfEquivalent, setChfEquivalent] = useState(0);
+  // The currency a CHF equivalent was typed for: with no rate to replace it,
+  // the typed value stays (a ref, read when the rate request ends).
+  const typedChfFor = useRef<Currency | null>(null);
   const [discountRate, setDiscountRate] = useState(0);
   // Snapshot of the loaded invoice's stored money facts. While `currency`
   // matches this snapshot, the [currency] effect re-asserts the stored
@@ -332,12 +336,23 @@ export function InvoiceFormPage() {
     let cancelled = false;
     getExchangeRate(currency, invoiceDate).then((rate) => {
       if (cancelled) return;
-      if (rate === null && loadedInvoice?.draft && currency === loadedInvoice.currency
-        && loadedInvoice.exchange_rate > 0) {
+      const stored = loadedInvoice?.draft && currency === loadedInvoice.currency ? loadedInvoice : null;
+      const typed = typedChfFor.current === currency;
+      // A draft saved with no rate holds a CHF equivalent typed earlier.
+      const typedEarlier = !!stored && !(stored.exchange_rate > 0) && stored.chf_equivalent > 0;
+      if (rate === null && (typed || typedEarlier)) {
+        notify.warning(t.chf_equivalent_kept);
+        setExchangeRate(stored?.exchange_rate ?? 0);
+        if (!typed && stored) setChfEquivalent(stored.chf_equivalent);
+        setChfManualOverride(true);
+        return;
+      }
+      typedChfFor.current = null;
+      if (rate === null && stored && stored.exchange_rate > 0) {
         // Offline while editing a draft: keep its stored rate, so the CHF
         // amount still follows the total, and say the rate may be old.
         notify.warning(t.exchange_rate_kept);
-        setExchangeRate(loadedInvoice.exchange_rate);
+        setExchangeRate(stored.exchange_rate);
         setChfManualOverride(false);
         return;
       }
@@ -371,6 +386,12 @@ export function InvoiceFormPage() {
     && !chfManualOverride) {
     setChfEquivalent(currency === "CHF" ? total : toCHF(total, exchangeRate));
   }
+
+  const rateDay = currency !== "CHF" && !keepsStoredRate && !chfManualOverride && exchangeRate > 0
+    ? exchangeRateDay(invoiceDate) : null;
+  const rateSource = rateDay
+    ? t.invoice_rate_source.replace("{rate}", String(exchangeRate)).replace("{currency}", currency).replace("{date}", formatDisplayDate(rateDay))
+    : undefined;
 
   const { data: clientContacts } = useClientContacts(clientId);
   const { data: clientAddresses } = useClientAddresses(clientId);
@@ -686,7 +707,7 @@ export function InvoiceFormPage() {
             </Select>
           </FormField>
           {currency !== "CHF" && (
-            <FormField label={t.chf_equivalent} error={errors.chf_equivalent}>
+            <FormField label={t.chf_equivalent} error={errors.chf_equivalent} hint={rateSource}>
               <Input
                 numeric
                 step="0.01"
@@ -695,6 +716,7 @@ export function InvoiceFormPage() {
                 onChange={(e) => {
                   setChfEquivalent(Number(e.target.value));
                   setChfManualOverride(true);
+                  typedChfFor.current = currency;
                   clearError("chf_equivalent");
                 }}
                 onBlur={() => setFieldError("chf_equivalent", v.validateField(String(chfEquivalent), invoiceSchema.chf_equivalent))}

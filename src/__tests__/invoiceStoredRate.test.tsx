@@ -108,4 +108,25 @@ describe("editing an invoice keeps its stored money facts", () => {
     const params = await saveAndGetUpdate();
     expect(params).toContain(500);
   });
+
+  it("says which rate a foreign draft uses and the day it was published", async () => {
+    vi.spyOn(exchangeRate, "getExchangeRate").mockResolvedValue(0.9);
+    vi.spyOn(exchangeRate, "exchangeRateDay").mockReturnValue(`${YEAR}-01-30`);
+    renderForm(invoiceRow("EUR", 0.93, 465, true));
+    expect(await screen.findByText(`1 CHF = 0.9 EUR, European Central Bank rate of 30.01.${YEAR}`)).toBeInTheDocument();
+  });
+
+  it("offline, a CHF equivalent typed by hand survives a date change", async () => {
+    vi.spyOn(exchangeRate, "getExchangeRate").mockResolvedValue(null);
+    renderForm(invoiceRow("EUR", 0, 0, true));
+    await screen.findByDisplayValue("Poster design");
+    const chf = screen.getByLabelText(/CHF Equivalent/);
+    fireEvent.change(chf, { target: { value: "512" } });
+    const date = screen.getByDisplayValue(`01.02.${YEAR}`);
+    fireEvent.change(date, { target: { value: `03.02.${YEAR}` } });
+    fireEvent.blur(date);
+    await waitFor(() => expect(exchangeRate.getExchangeRate).toHaveBeenCalledWith("EUR", `${YEAR}-02-03`));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(chf).toHaveValue(512);
+  });
 });

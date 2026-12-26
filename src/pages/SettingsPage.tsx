@@ -8,7 +8,7 @@ import { useSearchParams } from "react-router-dom";
 import { open } from "@tauri-apps/plugin-dialog";
 import { purgeAllCalendarEvents, syncAllExisting, listWritableCalendars, DEMO_CALENDAR } from "../lib/appleCalendar";
 import { syncAllUpkeepEvents } from "../lib/upkeep/calendar";
-import { createBackup, listBackups, restoreFromBackup, RestoreError, validateBackupPath, isBackupRunning, setBackupRunning, isScopeDenied } from "../lib/backup";
+import { createBackup, listBackups, restoreFromBackup, RestoreError, acceptBackupFolder, isBackupRunning, setBackupRunning, isScopeDenied } from "../lib/backup";
 import { resetDb } from "../db";
 import { enterTestMode, enterPresentationMode } from "../lib/modes";
 import { useExitMode } from "../hooks/useExitMode";
@@ -214,7 +214,7 @@ export function SettingsPage() {
     // outside the static scope roots would otherwise fail on the first mkdir.
     const dir = await open({ directory: true, recursive: true, title: t.backup_directory });
     if (typeof dir === "string") {
-      const writable = await validateBackupPath(dir);
+      const writable = await acceptBackupFolder(dir);
       const which = secondary ? "secondary" : "primary";
       if (!writable) {
         setBackupDirError({ which, message: t.backup_path_not_writable });
