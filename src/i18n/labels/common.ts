@@ -251,7 +251,7 @@ export const common = {
     category_in_use: "In use",
     // UX audit i18n
     forward: "Forward",
-    pdf_downloaded: "PDF downloaded",
+    pdf_downloaded: "PDF saved",
     failed_to_generate_pdf: "Couldn't generate the PDF",
     redo_failed: "Couldn't redo",
     action_undone: "Action undone",
@@ -589,7 +589,7 @@ export const common = {
     category_in_use: "En utilisation",
     // UX audit i18n
     forward: "Suivant",
-    pdf_downloaded: "PDF téléchargé",
+    pdf_downloaded: "PDF enregistré",
     failed_to_generate_pdf: "Impossible de générer le PDF",
     redo_failed: "Impossible de rétablir",
     action_undone: "Action annulée",

@@ -17,6 +17,7 @@ import { QuotePDF } from "../components/quote/QuotePDF";
 import { useInvoiceTemplate } from "../db/hooks/useInvoiceTemplates";
 import { QuoteToProjectWizard } from "../components/QuoteToProjectWizard";
 import { notify } from "../lib/notify";
+import { saveFileAs } from "../lib/saveFileAs";
 import { useT } from "../i18n/useT";
 
 export function QuotePreviewPage() {
@@ -96,19 +97,15 @@ export function QuotePreviewPage() {
     setExporting(true);
     try {
       const blob = await pdf(buildPdfDoc(qt)).toBlob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = pdfFileName(
+      const filename = pdfFileName(
         documentPdfStem(
           "quote",
           { reference: qt.reference, status: qt.status, language: qt.language, date: qt.quote_date },
           client.name
         )
       );
-      a.click();
-      URL.revokeObjectURL(url);
-      notify.success(t.pdf_downloaded);
+      const saved = await saveFileAs(filename, new Uint8Array(await blob.arrayBuffer()));
+      if (saved) notify.success(t.pdf_downloaded);
     } catch (e) {
       notify.error(t.failed_to_generate_pdf, e);
     } finally {

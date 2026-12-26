@@ -66,7 +66,12 @@ const lineItem = {
   sort_order: 0,
 };
 
-let downloads: string[];
+const { save, writeFile } = vi.hoisted(() => ({ save: vi.fn(), writeFile: vi.fn(async () => {}) }));
+// The dialog and fs plugins are one module here (vitest.config.ts aliases both).
+vi.mock("@tauri-apps/plugin-fs", async (orig) => ({ ...(await orig<object>()), save, writeFile }));
+
+/** The names offered by the save dialog, in order. */
+const offered = () => save.mock.calls.map(([o]) => (o as { defaultPath: string }).defaultPath);
 
 function renderPage() {
   setSelectHandler((sql) => {
@@ -99,14 +104,10 @@ beforeEach(async () => {
   await getDb();
   useAppStore.setState({ language: "EN" });
   clearExecutedStatements();
-  downloads = [];
+  save.mockReset().mockImplementation(async (o: { defaultPath: string }) => `/picked/${o.defaultPath}`);
+  writeFile.mockClear();
   URL.createObjectURL = vi.fn(() => "blob:mock");
   URL.revokeObjectURL = vi.fn();
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-    this: HTMLAnchorElement
-  ) {
-    downloads.push(this.download);
-  });
 });
 
 afterEach(() => {
@@ -122,9 +123,10 @@ describe("mark as sent and export", () => {
     fireEvent.click(await screen.findByRole("button", { name: /mark as sent/i }));
 
     await waitFor(() => {
-      expect(downloads).toHaveLength(1);
+      // The other write is the app's own stored copy.
+      expect(writeFile).toHaveBeenCalledWith("/picked/2026-0001_ACME.pdf", expect.any(Uint8Array));
     });
-    expect(downloads[0]).toBe("2026-0001_ACME.pdf");
+    expect(offered()).toEqual(["2026-0001_ACME.pdf"]);
     // Modal must be gone — no soft-lock
     expect(screen.queryByRole("button", { name: /mark as sent/i })).not.toBeInTheDocument();
   });
@@ -137,6 +139,6 @@ describe("mark as sent and export", () => {
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: /mark as sent/i })).not.toBeInTheDocument();
     });
-    expect(downloads).toHaveLength(0);
+    expect(save).not.toHaveBeenCalled();
   });
 });

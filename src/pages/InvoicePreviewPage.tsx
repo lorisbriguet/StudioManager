@@ -18,6 +18,7 @@ import { InvoicePDF } from "../components/invoice/InvoicePDF";
 import { useInvoiceTemplate } from "../db/hooks/useInvoiceTemplates";
 import { postProcessInvoicePdf } from "../lib/pdfPostProcess";
 import { notify } from "../lib/notify";
+import { saveFileAs } from "../lib/saveFileAs";
 import { useT } from "../i18n/useT";
 
 export function InvoicePreviewPage() {
@@ -155,15 +156,6 @@ export function InvoicePreviewPage() {
 
   const pdfDocument = buildPdfDoc(invoice);
 
-  const triggerDownload = (blob: Blob, filename: string) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   // `inv` defaults to the invoice from the query cache; callers that just
   // mutated the invoice must pass a freshly fetched row, because the closure
   // copy is stale until the refetch lands (the draft-name export bug).
@@ -179,15 +171,17 @@ export function InvoicePreviewPage() {
         )
       );
       const storedPath = storedPdfPath(inv);
+      let stored: Uint8Array | null = null;
       if (storedPath) {
         try {
-          const bytes = await readFile(storedPath);
-          triggerDownload(new Blob([bytes], { type: "application/pdf" }), filename);
-          notify.success(t.pdf_downloaded);
-          return;
+          stored = await readFile(storedPath);
         } catch {
           // stored file unreadable — fall through to client-side render
         }
+      }
+      if (stored) {
+        if (await saveFileAs(filename, stored)) notify.success(t.pdf_downloaded);
+        return;
       }
       const blob = await pdf(buildPdfDoc(inv)).toBlob();
       const rawBytes = new Uint8Array(await blob.arrayBuffer());
@@ -195,8 +189,7 @@ export function InvoicePreviewPage() {
         isCancelled: inv.status === "cancelled",
         lang: inv.language,
       });
-      triggerDownload(new Blob([new Uint8Array(processed)], { type: "application/pdf" }), filename);
-      notify.success(t.pdf_downloaded);
+      if (await saveFileAs(filename, new Uint8Array(processed))) notify.success(t.pdf_downloaded);
     } catch (e) {
       notify.error(t.failed_to_generate_pdf, e);
     } finally {

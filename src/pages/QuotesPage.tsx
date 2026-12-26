@@ -8,6 +8,7 @@ import { undoableAction, batchUndo, deleteWithUndo } from "../lib/undo";
 import { settleDraftBeforeExport } from "../lib/confirmDraftExport";
 import { useBulkDelete } from "../hooks/useBulkDelete";
 import { pdfFileName } from "../lib/pdfFilename";
+import { saveFileAs } from "../lib/saveFileAs";
 import { orgPaths } from "../lib/orgPaths";
 import { runBulkPdfExport } from "../lib/bulkPdfExport";
 import { getQuoteLineItems } from "../db/queries/quotes";
@@ -104,15 +105,9 @@ export function QuotesPage() {
       (async () => {
         const result = await buildQuotePdf(q.id);
         if (!result) throw new Error(t.quote_not_found);
-        const blob = new Blob([result.bytes], { type: "application/pdf" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = pdfFileName(result.fileStem);
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return saveFileAs(pdfFileName(result.fileStem), result.bytes);
       })(),
-      { success: t.pdf_downloaded, error: t.failed_to_generate_pdf }
+      { success: (saved) => (saved ? t.pdf_downloaded : null), error: t.failed_to_generate_pdf }
     );
   };
 
