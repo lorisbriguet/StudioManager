@@ -49,7 +49,9 @@ const pdfStyles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
+  // Both header blocks have a width, so a long name wraps inside its own block.
   businessInfo: {
+    maxWidth: "46%",
     fontSize: 8,
     lineHeight: 1.4,
   },
@@ -59,7 +61,9 @@ const pdfStyles = StyleSheet.create({
     marginBottom: 2,
   },
   clientBlock: {
-    textAlign: "right",
+    maxWidth: "50%",
+    // Left, so a name that wraps lines up with the address under it.
+    textAlign: "left",
     fontSize: 9,
     lineHeight: 1.4,
   },

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { InvoicesPage } from "../pages/InvoicesPage";
@@ -43,11 +43,12 @@ const invoiceRow = {
   pdf_path: null,
 };
 
-function renderPage() {
+function renderPage(over: Partial<Record<keyof typeof invoiceRow, unknown>> = {}) {
+  const row = { ...invoiceRow, ...over };
   setSelectHandler((sql) => {
     const flat = sql.replace(/\s+/g, " ");
-    if (flat.includes("FROM invoices WHERE id")) return [invoiceRow];
-    if (flat.includes("FROM invoices")) return [invoiceRow];
+    if (flat.includes("FROM invoices WHERE id")) return [row];
+    if (flat.includes("FROM invoices")) return [row];
     if (flat.includes("FROM clients")) return [{ id: "c1", name: "ACME" }];
     return [];
   });
@@ -96,5 +97,33 @@ describe("invoice row mark paid", () => {
     const revert = executedStatements.find((s) => s.sql.includes("UPDATE invoices SET"));
     expect(revert).toBeDefined();
     expect(revert!.params).toContain("sent");
+  });
+});
+
+describe("setting an invoice overdue by hand", () => {
+  const statusOptions = async () => {
+    const row = (await screen.findByText("ACME")).closest("tr")!;
+    fireEvent.click(within(row).getByLabelText(/^Status/));
+    return (await screen.findAllByRole("option")).map((o) => o.textContent);
+  };
+
+  it("is not offered before the due date", async () => {
+    renderPage({ due_date: `${YEAR + 1}-03-01` });
+    expect(await statusOptions()).not.toContain("Overdue");
+  });
+
+  it("is not offered on the due date itself", async () => {
+    renderPage({ due_date: todayLocalISO() });
+    expect(await statusOptions()).not.toContain("Overdue");
+  });
+
+  it("is offered after the due date", async () => {
+    renderPage({ due_date: `${YEAR - 1}-03-01` });
+    expect(await statusOptions()).toContain("Overdue");
+  });
+
+  it("still shows on an invoice that is already overdue", async () => {
+    renderPage({ status: "overdue", due_date: `${YEAR + 1}-03-01` });
+    expect(await statusOptions()).toContain("Overdue");
   });
 });

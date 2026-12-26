@@ -2,12 +2,13 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { ListTodo } from "lucide-react";
 import { isUntranslatedActivity } from "../lib/activityNudge";
-import { ICONS, ICON_SIZE, Button, ConfirmButton, DatePicker, Input, PageHeader, Select, FormField, FieldError, FormLayout, FormGrid, FormActions, Popover, Textarea } from "../components/ui";
+import { ICONS, ICON_SIZE, Button, Callout, ConfirmButton, DatePicker, Input, PageHeader, Select, FormField, FieldError, FormLayout, FormGrid, FormActions, Popover, Textarea } from "../components/ui";
 import { deleteWithUndo } from "../lib/undo";
 import { MENU_ITEM } from "../components/ui/Dropdown";
 import * as v from "../lib/validate";
 import { notify } from "../lib/notify";
 import { isDraftDocument } from "../lib/draftDocument";
+import { qrPayerOverLimit, shouldRenderQrBill } from "../components/invoice/qr-bill";
 import { addDays, format } from "date-fns";
 import { formatDisplayDate } from "../utils/formatDate";
 import { useT } from "../i18n/useT";
@@ -48,6 +49,12 @@ const invoiceSchema: v.FormSchema<InvoiceField> = {
   invoice_date: [v.required, v.dateValid],
   chf_equivalent: [v.numberPositive],
 };
+
+const QR_PAYER_WARNING = {
+  name: "qr_payer_name_too_long",
+  address: "qr_payer_address_too_long",
+  city: "qr_payer_city_too_long",
+} as const;
 
 /** The stored money facts of a loaded invoice: editing it must never rewrite them. */
 function moneySnapshot(inv: {
@@ -406,6 +413,23 @@ export function InvoiceFormPage() {
     && autoSelectAddress && clientAddresses && clientAddresses.length === 1 && !billingAddressId) {
     setBillingAddressId(clientAddresses[0].id);
   }
+
+  // What the PDF would lack. Said in the form, before the invoice goes out.
+  const missingProfile = profile
+    ? [
+        !profile.owner_name?.trim() && t.name,
+        !(profile.address?.trim() && profile.postal_code?.trim() && profile.city?.trim()) && t.address,
+        !profile.iban?.trim() && t.iban,
+      ].filter(Boolean)
+    : [];
+  const client = clients?.find((c) => c.id === clientId);
+  const template = invoiceTemplates?.find((tmpl) => tmpl.id === templateId);
+  // A draft paid to a QR-IBAN has no payment part yet, but gets one once it is
+  // numbered: check it as an issued invoice.
+  const payerIssue = client && profile
+    && shouldRenderQrBill({ currency, reference: "" }, profile, template ? !!template.show_qr_bill : true)
+    ? qrPayerOverLimit(client, clientAddresses?.find((a) => a.id === billingAddressId))
+    : null;
   const { data: projectTasks } = useTasksByProject(projectId ?? 0);
 
   const availableTasks = projectTasks ?? [];
@@ -562,6 +586,21 @@ export function InvoiceFormPage() {
           Select is a custom dropdown that sends no DOM event, so each Select's
           onChange calls markDirty() itself. */}
       <FormLayout onChange={markDirty}>
+        {existingInvoice && !isDraftDocument(existingInvoice) && existingInvoice.status !== "cancelled" && (
+          <Callout tone="warning">{t.invoice_issued_warning}</Callout>
+        )}
+        {missingProfile.length > 0 && (
+          <Callout
+            tone="warning"
+            action={
+              <Button variant="outline" onClick={async () => { if (await confirmIfDirty("/profile")) navigate("/profile"); }}>
+                {t.business_profile}
+              </Button>
+            }
+          >
+            {t.invoice_profile_incomplete.replace("{fields}", missingProfile.join(", "))}
+          </Callout>
+        )}
         {/* Template selector */}
         {invoiceTemplates && invoiceTemplates.length > 0 && (
           <FormGrid cols={2}>
@@ -611,7 +650,15 @@ export function InvoiceFormPage() {
             </Select>
           </FormField>
           {clientId && (
-            <FormField label={t.billing_address}>
+            <FormField
+              label={t.billing_address}
+              hint={payerIssue && (
+                <span className="text-[var(--color-warning-text)] inline-flex items-center gap-1">
+                  <ICONS.warning size={ICON_SIZE.control} className="shrink-0" />
+                  {t[QR_PAYER_WARNING[payerIssue.field]].replace("{max}", String(payerIssue.max))}
+                </span>
+              )}
+            >
               <Select
                 value={billingAddressId ?? ""}
                 onChange={(e) => { markDirty(); setBillingAddressId(e.target.value ? Number(e.target.value) : null); }}

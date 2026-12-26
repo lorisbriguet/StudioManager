@@ -596,7 +596,10 @@ export function InvoicesPage() {
                             {inv.status === "draft" && <option value="draft">{t.draft}</option>}
                             <option value="sent">{t.sent}</option>
                             <option value="paid">{t.paid}</option>
-                            <option value="overdue">{t.overdue}</option>
+                            {/* Late only after its due date, as in the daily overdue check. */}
+                            {(inv.status === "overdue" || (!!inv.due_date && inv.due_date < todayLocalISO())) && (
+                              <option value="overdue">{t.overdue}</option>
+                            )}
                             {/* A draft is deleted, not cancelled: it has no number yet. */}
                             {!isDraftDocument(inv) && <option value="cancelled">{t.cancelled}</option>}
                           </Select>
