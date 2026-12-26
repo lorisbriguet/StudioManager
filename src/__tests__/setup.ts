@@ -39,3 +39,7 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => false,
   }),
 });
+
+// No Web Animations here: what a closing panel leaves behind (ui/exitFade.ts)
+// would stay in the document. The motion tests put a stand-in back.
+Object.defineProperty(Element.prototype, "animate", { writable: true, configurable: true, value: undefined });

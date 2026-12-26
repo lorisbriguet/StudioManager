@@ -46,12 +46,12 @@ export function Toggle({ checked, onChange, disabled, ariaLabel, label, descript
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative hit-area inline-flex ${sz.track} shrink-0 cursor-pointer rounded-full transition-colors duration-200 focus-accent disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`relative hit-area inline-flex ${sz.track} shrink-0 cursor-pointer rounded-full transition-colors duration-fast focus-accent disabled:opacity-50 disabled:cursor-not-allowed ${
         checked ? "bg-accent" : "bg-[var(--color-toggle-track)]"
       } ${label ? "" : className}`}
     >
       <span
-        className={`pointer-events-none inline-block ${sz.knob} rounded-full shadow-knob transition-transform duration-200 translate-y-0.5 ${
+        className={`pointer-events-none inline-block ${sz.knob} rounded-full shadow-knob transition-transform duration-fast translate-y-0.5 ${
           checked ? `${sz.on} bg-on-accent` : "translate-x-0.5 bg-white"
         }`}
       />

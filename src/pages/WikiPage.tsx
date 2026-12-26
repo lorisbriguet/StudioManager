@@ -1277,7 +1277,7 @@ export function WikiPage() {
   // A flat page like Invoices: the PageHeader on the canvas, then three columns
   // (explorer, article, links) split by hairlines, no cards, no tab strip.
   return (
-    <div className="flex flex-col flex-1 min-h-0 page-transition">
+    <div className="flex flex-col flex-1 min-h-0">
       <PageHeader title={t.wiki}>
         <IconButton icon={PanelLeft} label={t.wiki_explorer} aria-pressed={explorerOpen} onClick={toggleExplorer} />
         {/* Always there (greyed when nothing open has a side panel), so the header doesn't shift. */}

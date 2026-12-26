@@ -58,6 +58,7 @@ import { useDraftKeys } from "../stores/draft-store";
 import { useTimerActions } from "../hooks/useTimerActions";
 import { useT } from "../i18n/useT";
 import { plural } from "../i18n/plural";
+import { exitRow } from "../lib/motion";
 import { taskStatusVariant, statusClasses } from "../lib/statusColors";
 import type { Task, Subtask, TaskStatus } from "../types/task";
 import type { SavedFilterData, FilterCondition, FilterableField } from "../types/saved-filter";
@@ -305,6 +306,14 @@ export function TasksPage() {
   };
   const activeProjects = (projects ?? []).filter((p) => p.status === "active");
 
+  /** Ticks a task or subtask. When it leaves the current filter, its row fades out first. */
+  const tick = (box: HTMLInputElement, status: TaskStatus, save: () => void) => {
+    if (box.checked) box.classList.add("check-pop");
+    const row = filter !== "all" && status !== filter ? box.closest<HTMLElement>("[data-task-row]") : null;
+    if (row) void exitRow(row).then(save);
+    else save();
+  };
+
   return (
     <div>
       <PageHeader title={t.tasks} />
@@ -407,20 +416,8 @@ export function TasksPage() {
                         checked={tk.status === "done"}
                         aria-label={`${t.mark_done}: ${tk.title}`}
                         onChange={(e) => {
-                          if (e.target.checked) e.target.classList.add("check-pop");
-                          const newStatus = tk.status === "done" ? "todo" : "done";
-                          const willExit = filter !== "all" && newStatus !== filter;
-                          if (willExit) {
-                            const row = (e.target as HTMLElement).closest("[data-task-row]");
-                            if (row) {
-                              row.classList.add("task-exit");
-                              setTimeout(() => {
-                                updateTask.mutate({ id: tk.id, data: { status: newStatus } });
-                              }, 450);
-                              return;
-                            }
-                          }
-                          updateTask.mutate({ id: tk.id, data: { status: newStatus } });
+                          const status = tk.status === "done" ? "todo" : "done";
+                          tick(e.target, status, () => updateTask.mutate({ id: tk.id, data: { status } }));
                         }}
                         onAnimationEnd={(e) => (e.target as HTMLElement).classList.remove("check-pop")}
                       />
@@ -506,20 +503,8 @@ export function TasksPage() {
                               checked={s.status === "done"}
                               aria-label={`${t.mark_done}: ${s.title}`}
                               onChange={(e) => {
-                                if (e.target.checked) e.target.classList.add("check-pop");
-                                const newStatus = s.status === "done" ? "todo" : "done";
-                                const willExit = filter !== "all" && newStatus !== filter;
-                                if (willExit) {
-                                  const row = (e.target as HTMLElement).closest("[data-task-row]");
-                                  if (row) {
-                                    row.classList.add("task-exit");
-                                    setTimeout(() => {
-                                      updateSubtask.mutate({ id: s.id, data: { status: newStatus } });
-                                    }, 450);
-                                    return;
-                                  }
-                                }
-                                updateSubtask.mutate({ id: s.id, data: { status: newStatus } });
+                                const status = s.status === "done" ? "todo" : "done";
+                                tick(e.target, status, () => updateSubtask.mutate({ id: s.id, data: { status } }));
                               }}
                               onAnimationEnd={(e) => (e.target as HTMLElement).classList.remove("check-pop")}
                             />

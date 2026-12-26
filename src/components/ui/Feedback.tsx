@@ -75,7 +75,7 @@ export function ProgressBar({
         className={`${size === "sm" ? "h-1.5" : "h-2"} w-full rounded-full bg-[var(--color-input-bg)] overflow-hidden`}
       >
         <div
-          className={`h-full rounded-full transition-all ${color ? "" : FILL[tone]}`}
+          className={`h-full rounded-full transition-[width] duration-normal ${color ? "" : FILL[tone]}`}
           style={color ? { width: `${v}%`, backgroundColor: color } : { width: `${v}%` }}
         />
       </div>

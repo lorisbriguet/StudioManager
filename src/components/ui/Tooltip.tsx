@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useExitFade } from "./exitFade";
 
 /**
  * Tooltip — a short hint on hover or keyboard focus. See DESIGN-SYSTEM.md, "Tooltip".
@@ -23,25 +24,38 @@ import { createPortal } from "react-dom";
  * handlers go on the child, the bubble renders on <body>.
  */
 
+/** The first tooltip waits; the next one opens at once while it is still there. */
 const DELAY = 400;
+/** After the pointer leaves: time to reach the next control, or the bubble. */
+const GRACE = 100;
+
+/** Closes the tooltip that is open, if any: there is only one at a time. */
+let hideOpen: (() => void) | null = null;
 
 export function useTooltip(content: ReactNode, { side = "top" as "top" | "bottom" } = {}) {
   const id = useId();
   const anchor = useRef<HTMLElement | null>(null);
   const bubble = useRef<HTMLDivElement>(null);
+  const setBubble = useExitFade("popover", bubble);
   const timer = useRef<number | undefined>(undefined);
   const [open, setOpen] = useState(false);
 
-  const show = useCallback((el: HTMLElement, now = false) => {
-    anchor.current = el;
-    window.clearTimeout(timer.current);
-    if (now) setOpen(true);
-    else timer.current = window.setTimeout(() => setOpen(true), DELAY);
-  }, []);
   const hide = useCallback(() => {
     window.clearTimeout(timer.current);
     setOpen(false);
   }, []);
+  const show = useCallback((el: HTMLElement, now = false) => {
+    anchor.current = el;
+    window.clearTimeout(timer.current);
+    const other = hideOpen !== null && hideOpen !== hide;
+    if (other) hideOpen?.();
+    if (now || other) setOpen(true);
+    else timer.current = window.setTimeout(() => setOpen(true), DELAY);
+  }, [hide]);
+  const leave = useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(hide, GRACE);
+  }, [hide]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   useLayoutEffect(() => {
@@ -63,6 +77,14 @@ export function useTooltip(content: ReactNode, { side = "top" as "top" | "bottom
 
   useEffect(() => {
     if (!open) return;
+    hideOpen = hide;
+    return () => {
+      if (hideOpen === hide) hideOpen = null;
+    };
+  }, [open, hide]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && hide();
     const onScroll = () => hide();
     window.addEventListener("keydown", onKey);
@@ -76,7 +98,7 @@ export function useTooltip(content: ReactNode, { side = "top" as "top" | "bottom
   const triggerProps = {
     "aria-describedby": open ? id : undefined,
     onMouseEnter: (e: MouseEvent<HTMLElement>) => show(e.currentTarget),
-    onMouseLeave: hide,
+    onMouseLeave: leave,
     onMouseDown: hide,
     onFocus: (e: FocusEvent<HTMLElement>) => {
       // keyboard focus only: a click also focuses, and must not pop a hint
@@ -89,7 +111,7 @@ export function useTooltip(content: ReactNode, { side = "top" as "top" | "bottom
     open && content
       ? createPortal(
           <div
-            ref={bubble}
+            ref={setBubble}
             id={id}
             role="tooltip"
             // `transition-none`: the position is set directly and must never glide.

@@ -20,6 +20,8 @@ describe("IconButton", () => {
     // The tooltip repeats the name: not linked as a description (said once, not twice).
     expect(btn).not.toHaveAttribute("aria-describedby");
     fireEvent.mouseLeave(btn);
+    // Stays for a moment, so that the pointer can reach it
+    act(() => vi.advanceTimersByTime(150));
     expect(screen.queryByRole("tooltip")).toBeNull();
     vi.useRealTimers();
     fireEvent.click(btn);

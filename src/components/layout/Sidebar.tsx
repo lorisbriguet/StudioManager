@@ -44,6 +44,10 @@ const navItems: SidebarItem[] = [
   { to: "/settings", icon: ICONS.settings, labelKey: "settings" },
 ];
 
+/** A label that stays in place while the width moves: out in the first 80 ms, back once the width has landed. */
+const fade = (shown: boolean) =>
+  `transition-opacity duration-instant ${shown ? "opacity-100 delay-normal" : "opacity-0"}`;
+
 export function Sidebar() {
   const collapsed = useAppStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
@@ -138,12 +142,13 @@ export function Sidebar() {
   return (
     <aside
       aria-label={t.sidebar}
-      className={`flex flex-col border-r border-sidebar-border bg-sidebar h-full transition-all ${
+      className={`flex flex-col border-r border-sidebar-border bg-sidebar h-full overflow-hidden transition-[width] duration-normal ease-move ${
         collapsed ? "w-16" : "w-56"
       }`}
     >
-      <div className={`flex items-center h-14 border-b border-sidebar-border ${collapsed ? "justify-center px-2" : "px-5.5"}`}>
-        {collapsed ? <BrandMark className="h-3.5" /> : <BrandLogo className="h-6" />}
+      <div className="relative flex items-center h-14 shrink-0 border-b border-sidebar-border">
+        <span aria-hidden={collapsed || undefined} className={`absolute left-5.5 ${fade(!collapsed)}`}><BrandLogo className="h-6" /></span>
+        <span aria-hidden={!collapsed || undefined} className={`absolute left-5 ${fade(collapsed)}`}><BrandMark className="h-3.5" /></span>
       </div>
       <div className="px-2 pt-2">
         <OrgSwitcher collapsed={collapsed} onCreate={() => setCreateOpen(true)} />
@@ -185,7 +190,7 @@ export function Sidebar() {
                 }
               }}
               className={({ isActive }) =>
-                `${navItemClass({ active: isActive, size: "md", fill: false })} mx-2`
+                `${navItemClass({ active: isActive, size: "md", fill: false })} mx-2 overflow-hidden`
               }
             >
               <span className="relative">
@@ -194,7 +199,7 @@ export function Sidebar() {
                   <CountBadge value={badgeCount} tone="danger" max={9} className="absolute -top-1.5 -right-1.5" />
                 )}
               </span>
-              {!collapsed && label}
+              <span className={`whitespace-nowrap ${fade(!collapsed)}`}>{label}</span>
             </NavLink>
           );
           return collapsed ? (

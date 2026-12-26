@@ -1321,18 +1321,32 @@ Always `layout/SidePeek` (Projects, Calendar, Machines), never a hand-built pane
 
 ## Transitions
 
-All animations respect `prefers-reduced-motion` and the app's own **Reduce motion** setting (the `reduce-motion` class on `<html>`). Under either, `index.css` cuts motion globally: animations end at once, transitions are instant and scrolling jumps; only spinners (`.animate-spin`) keep turning. Motion started from script follows the same rule through `src/lib/motion.ts` (`prefersReducedMotion()`, `scrollBehavior()` for `scrollIntoView`). Use existing CSS classes:
+All animations respect `prefers-reduced-motion` and the app's own **Reduce motion** setting (the `reduce-motion` class on `<html>`). Under either, `index.css` cuts motion globally: animations end at once, transitions are instant and scrolling jumps; only spinners (`.animate-spin`) keep turning. Motion started from script follows the same rule through `src/lib/motion.ts` (`prefersReducedMotion()`, `scrollBehavior()` for `scrollIntoView`). The times and curves are tokens in `index.css`, also available as Tailwind classes (`duration-fast`, `ease-move`). Never write a number (`duration-200`) or `transition-all`: name the property that moves.
 
-| Effect | Class | Duration |
-|--------|-------|----------|
-| Page enter | `page-transition` | 200ms |
-| Card fade-in | `animate-in` | 200ms |
-| Modal open | `modal-animate` | 200ms |
-| Peek slide | `peek-enter` / `peek-exit` | 200ms |
-| Status color change | `status-transition` | 150ms |
-| Row stagger | `stagger-in` | varies |
+| Token | Value | For |
+|-------|-------|-----|
+| `--duration-instant` | 80ms | A label that goes away |
+| `--duration-fast` | 120ms | Hover, menus, backdrops, switches; what a bare `transition-colors` takes |
+| `--duration-normal` | 200ms | Dialogs, page enter, sidebar width, progress bars |
+| `--duration-slow` | 280ms | The side peek coming in |
+| `--duration-exit` | 160ms | The side peek going out |
+| `--ease-enter` / `--ease-exit` / `--ease-move` | | Coming in / going out / changing in place |
+| `--ease-spring` | | The tick of a checkbox only |
 
-Global transition on interactive elements: `transition-colors` with `--duration-fast` (150ms).
+| Effect | Class |
+|--------|-------|
+| Page enter | `page-transition`, on the main scroll area only: never nest it |
+| Card fade-in | `animate-in` |
+| Menu, tooltip, dialog backdrop | `animate-popover` (opacity only) |
+| Dialog | `modal-animate` |
+| Peek slide | `peek-enter` / `peek-exit` |
+| Status color change | `status-transition` |
+| Row stagger | `stagger-in` |
+
+- **Closing:** `Modal` (140ms), `BulkActionBar` (120ms), `Popover` and `Tooltip` (80ms) fade out by themselves, and so does everything built on them. Just stop rendering them: `useExitFade` (`ui/exitFade.ts`) leaves an inert copy for the length of the fade, so focus and state never wait.
+- **A row that leaves a list:** `await exitRow(row)` (`lib/motion.ts`), then save. It fades (160ms) and its place closes (120ms); with reduced motion it resolves at once.
+- **Loading:** skeletons and `PageSpinner` appear after 180ms (`loading-appear`). In `QueryState`, one that has appeared stays at least 300ms, then the content fades in.
+- **Tooltips** open after 400ms, or at once while another one is open.
 
 ---
 

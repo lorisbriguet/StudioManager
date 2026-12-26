@@ -80,6 +80,8 @@ describe("Tooltip", () => {
     act(() => vi.advanceTimersByTime(450));
     expect(screen.getByRole("tooltip")).toHaveTextContent("Open full page");
     fireEvent.mouseLeave(link);
+    // Stays for a moment, so that the pointer can reach it
+    act(() => vi.advanceTimersByTime(150));
     expect(screen.queryByRole("tooltip")).toBeNull();
     vi.useRealTimers();
   });

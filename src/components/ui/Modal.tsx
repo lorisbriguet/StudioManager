@@ -1,6 +1,7 @@
 import { useEffect, useRef, useId, useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ICONS } from "./icons";
+import { useExitFade } from "./exitFade";
 import { focusedElement } from "./focusedElement";
 import { useT } from "../../i18n/useT";
 import { IconButton } from "./IconButton";
@@ -63,6 +64,7 @@ function isShown(el: HTMLElement): boolean {
 export function Modal({ open, onClose, title, children, footer, size = "sm", position = "center", padding = true, ...aria }: ModalProps) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
+  const backdropRef = useExitFade<HTMLDivElement>("modal");
   const titleId = useId();
   // Where the press began: a drag from a field (selecting text) that ends on
   // the backdrop is not a backdrop click.
@@ -150,7 +152,8 @@ export function Modal({ open, onClose, title, children, footer, size = "sm", pos
   // a transform from its enter animation) would otherwise be trapped and clipped.
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex justify-center bg-scrim animate-in fade-in ${
+      ref={backdropRef}
+      className={`fixed inset-0 z-50 flex justify-center bg-scrim animate-popover ${
         position === "top" ? "items-start pt-[20vh]" : "items-center"
       }`}
       onMouseDown={(e) => {
