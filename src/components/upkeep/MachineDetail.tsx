@@ -25,6 +25,7 @@ import {
   useUpdateUpkeepItem,
   useUpkeepItems,
 } from "../../db/hooks/useUpkeep";
+import { useEquipmentLender } from "../../db/hooks/useBorrowedEquipment";
 import { useProjects } from "../../db/hooks/useProjects";
 import { useAppStore } from "../../stores/app-store";
 import { dueStateVariant, machineStatusVariant } from "../../lib/statusColors";
@@ -139,6 +140,7 @@ export function MachineDetail({ machineId, compact = false, onDeleted, onBack }:
   const lang = useAppStore((s) => s.language);
   const navigate = useNavigate();
   const confirm = useConfirm();
+  const lender = useEquipmentLender();
   const h = compact ? "h3" : "h2";
   const machineQuery = useMachine(machineId);
   const machine = machineQuery.data;
@@ -167,11 +169,12 @@ export function MachineDetail({ machineId, compact = false, onDeleted, onBack }:
   const boughtYear = machine.purchase_date ? Number(machine.purchase_date.slice(0, 4)) : null;
   const replaceYear = boughtYear != null && machine.lifespan_years != null
     ? boughtYear + Math.ceil(machine.lifespan_years) : null;
-  const sub = [machineKindLabel(machine.kind, lang), machine.location].filter(Boolean).join(" · ");
+  const sub = [machineKindLabel(machine.kind, lang), machine.location, lender].filter(Boolean).join(" · ");
 
   const onStatus = (next: MachineStatus) => {
-    setStatus(next);
+    // Lent only once the dialog says to whom.
     if (next === "lent") { setAskLent(true); return; }
+    setStatus(next);
     updateMachine.mutate({ id: machine.id, data: { status: next } });
   };
 
@@ -310,7 +313,7 @@ export function MachineDetail({ machineId, compact = false, onDeleted, onBack }:
       {askLent && (
         <LentDialog
           machine={machine}
-          onCancel={() => { setAskLent(false); setStatus(machine.status); }}
+          onCancel={() => setAskLent(false)}
           onSave={(to, until) => {
             updateMachine.mutate({ id: machine.id, data: { status: "lent", lent_to: to, lent_until: until } });
             setAskLent(false);

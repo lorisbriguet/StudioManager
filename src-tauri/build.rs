@@ -12,7 +12,7 @@ const COMMANDS: &[&str] = &[
     "create_backups",
     "keep_backup_folder",
     "restore_snapshot",
-    "has_snapshot",
+    "snapshot_taken_at",
     "get_active_db",
     "get_init_error",
     "retry_init",

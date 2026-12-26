@@ -67,8 +67,7 @@ export function ExpensesPage() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortState<SortKey>>({ key: "invoice_date", dir: "desc" });
   const [preview, setPreview] = useState<{ path: string; reference: string } | null>(null);
-  // `paperless`: the form was opened from the Paperless inbox; saving links that document.
-  const [prefill, setPrefill] = useState<(ExpensePrefill & { paperless?: PaperlessSource }) | null>(null);
+  const [prefill, setPrefill] = useState<ExpensePrefill | null>(null);
   const inbox = usePaperlessInbox();
   const inboxCount = inbox.items.filter((i) => i.state === "new").length;
   const [view, setView] = useState<"all" | "inbox">("all");
@@ -78,6 +77,7 @@ export function ExpensesPage() {
   const [activeFilterId, setActiveFilterId] = useState<number | null>(null);
   const [filterConditions, setFilterConditions] = useState<FilterCondition[]>([]);
   const [filterLogic, setFilterLogic] = useState<ConditionLogic>("and");
+  const [editing, setEditing] = useState<Expense | null>(null);
   const [editDateExpense, setEditDateExpense] = useState<Expense | null>(null);
   const [editDateValue, setEditDateValue] = useState("");
 
@@ -127,8 +127,7 @@ export function ExpensesPage() {
   // Cmd+N and the palette's New expense open the form (lib/newEntity.ts).
   useNewItem("/expenses", () => { setPrefill(null); setShowForm(true); });
 
-  // Keyboard row navigation over the visible (expanded) rows. Expenses have
-  // no full edit form, so Enter opens the row menu like Space.
+  // Keyboard row navigation over the visible (expanded) rows.
   const visibleRows = useMemo(
     () => groupedByYear.flatMap(([year, rows]) => (expandedYears.has(year) ? rows : [])),
     [groupedByYear, expandedYears]
@@ -141,14 +140,10 @@ export function ExpensesPage() {
     (exp: Expense, pos: { x: number; y: number }) => setCtxMenu({ ...pos, item: exp }),
     []
   );
-  const openExpenseMenu = useCallback((exp: Expense) => {
-    const el = document.querySelectorAll("[data-list-row]")[rowIdxById.get(exp.id) ?? 0];
-    const r = el?.getBoundingClientRect();
-    openRowMenu(exp, { x: r ? r.left + 32 : 80, y: r ? r.bottom : 80 });
-  }, [openRowMenu, rowIdxById]);
+  const openExpense = useCallback((exp: Expense) => { setShowForm(false); setEditing(exp); }, []);
   const { focusIdx } = useListNavigation({
     items: visibleRows,
-    onOpen: openExpenseMenu,
+    onOpen: openExpense,
     onMenu: openRowMenu,
     enabled: preview === null && !showInbox,
   });
@@ -334,6 +329,37 @@ export function ExpensesPage() {
         />
       )}
 
+      {editing && (
+        <NewExpenseForm
+          key={editing.id}
+          title={t.edit_expense}
+          categories={categories ?? []}
+          pastSuppliers={pastSuppliers ?? []}
+          prefill={null}
+          expense={editing}
+          submitting={updateExpense.isPending}
+          onSave={(data) =>
+            updateExpense.mutate(
+              {
+                id: editing.id,
+                // Only what the form holds: due and paid dates, receipt and notes stay as stored.
+                data: {
+                  supplier: data.supplier,
+                  category_code: data.category_code,
+                  invoice_date: data.invoice_date,
+                  amount: data.amount,
+                  currency: data.currency,
+                  exchange_rate: data.exchange_rate,
+                  original_amount: data.original_amount,
+                },
+              },
+              { onSuccess: () => { notify.success(t.toast_expense_updated); setEditing(null); } }
+            )
+          }
+          onCancel={() => setEditing(null)}
+        />
+      )}
+
       {!showInbox && (
       <QueryState query={expensesQuery} skeleton={<TableSkeleton columns={9} />} errorMessage={t.load_error_expenses}>
       {(all) => (
@@ -370,7 +396,7 @@ export function ExpensesPage() {
                       data-list-row
                       focused={rowIdxById.get(exp.id) === focusIdx}
                       selected={bulk.selected.has(exp.id)}
-                      onOpen={(e) => openRowMenu(exp, { x: e.clientX, y: e.clientY })}
+                      onOpen={() => openExpense(exp)}
                       onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, item: exp }); }}
                     >
                       <Table.Select checked={bulk.selected.has(exp.id)} onToggle={(shift) => bulk.toggleItem(exp.id, shift)} label={t.select_row.replace("{name}", exp.reference || exp.supplier)} />
@@ -460,6 +486,7 @@ export function ExpensesPage() {
           y={ctxMenu.y}
           onClose={() => setCtxMenu(null)}
           items={[
+            { label: t.edit, icon: ICONS.edit, onClick: () => openExpense(ctxMenu.item) },
             ...(!ctxMenu.item.paid_date
               ? [
                   { label: t.mark_as_paid_today, icon: ICONS.markPaid, onClick: () => updateExpense.mutate({ id: ctxMenu.item.id, data: { paid_date: todayLocalISO() } }, { onSuccess: () => notify.success(t.marked_as_paid) }) },
@@ -513,6 +540,8 @@ const expenseSchema: v.FormSchema<ExpenseFormField> = {
 /** What opens the expense form prefilled (dropped receipt, Paperless inbox, renewal). */
 export type ExpensePrefill = ExtractedExpenseData & {
   receiptPath?: string;
+  /** Opened from the Paperless inbox; saving links that document. Set even when its download failed. */
+  paperless?: PaperlessSource;
   /**
    * Without `amount`, leave the amount empty instead of guessing the
    * supplier's last amount (Paperless inbox: accounting data is only what the
@@ -521,13 +550,15 @@ export type ExpensePrefill = ExtractedExpenseData & {
   noAmountGuess?: boolean;
 };
 
-/** Fields the receipt parser can prefill — tracked for "from receipt" badges. */
+/** Fields the receipt parser can prefill — tracked for "from receipt" badges.
+ *  A prefill without a receipt (restock, renewal) gets none: the app knew its values. */
 type DetectableExpenseField = "supplier" | "invoice_date" | "amount";
 
 function detectedFields(
-  prefill: ExtractedExpenseData | null | undefined
+  prefill: ExpensePrefill | null | undefined
 ): Set<DetectableExpenseField> {
   const s = new Set<DetectableExpenseField>();
+  if (!prefill?.receiptPath && !prefill?.paperless) return s;
   if (prefill?.supplier) s.add("supplier");
   if (prefill?.invoice_date) s.add("invoice_date");
   if (prefill?.amount) s.add("amount");
@@ -535,12 +566,21 @@ function detectedFields(
 }
 
 /** A supplier's last amount in the currency it was booked in. */
-function lastAmount(s: PastSupplier): { amount: number; currency: Currency } {
+function lastAmount(s: Pick<PastSupplier, "amount" | "currency" | "original_amount">): { amount: number; currency: Currency } {
   const currency = asCurrency(s.currency) ?? "CHF";
   return currency !== "CHF" && s.original_amount != null
     ? { amount: s.original_amount, currency }
     : { amount: s.amount, currency: "CHF" };
 }
+
+/** The form's values for a saved expense: its amount in the currency it was booked in. */
+const formOf = (e: Expense) => ({
+  supplier: e.supplier,
+  category_code: e.category_code,
+  invoice_date: e.invoice_date,
+  ...lastAmount(e),
+  notes: e.notes,
+});
 
 /** The form's first values from a prefill and the supplier's last expense. */
 function initialForm(
@@ -574,6 +614,7 @@ export function NewExpenseForm({
   categories,
   pastSuppliers,
   prefill,
+  expense,
   title,
   submitting,
   onSave,
@@ -582,6 +623,8 @@ export function NewExpenseForm({
   categories: { code: string; name_fr: string }[];
   pastSuppliers: PastSupplier[];
   prefill: ExpensePrefill | null;
+  /** The saved expense to edit; without it, the form makes a new one. */
+  expense?: Expense;
   /** The dialog title; "New expense" by default. */
   title?: string;
   /** The save is running (spinner, no second submit). */
@@ -599,19 +642,24 @@ export function NewExpenseForm({
   onCancel: () => void;
 }) {
   const t = useT();
-  const [form, setForm] = useState(() => initialForm(prefill, categories, pastSuppliers));
+  const [form, setForm] = useState(() => (expense ? formOf(expense) : initialForm(prefill, categories, pastSuppliers)));
+  // While currency and date are the saved expense's, its stored rate stands: it is what was booked.
+  const storedRate =
+    expense && form.currency !== "CHF" && form.currency === lastAmount(expense).currency && form.invoice_date === expense.invoice_date
+      ? expense.exchange_rate
+      : null;
   // Units of form.currency per 1 CHF: the rate of the expense date, editable. 0 while unknown.
-  const [rate, setRate] = useState(() => (form.currency === "CHF" ? 1 : 0));
+  const [rate, setRate] = useState(() => (form.currency === "CHF" ? 1 : storedRate ?? 0));
   // The rate as fetched: while the field still holds it, its hint names its source and day.
   const [fetchedRate, setFetchedRate] = useState<number | null>(null);
   const [rateError, setRateError] = useState<string | null>(null);
-  // A currency or date change starts over: 1 for CHF, else 0 until the rate is known.
+  // A currency or date change starts over: 1 for CHF, the stored rate, else 0 until the rate is known.
   if (useChanged(form.currency, form.invoice_date)) {
-    setRate(form.currency === "CHF" ? 1 : 0);
-    if (form.currency === "CHF") setRateError(null);
+    setRate(form.currency === "CHF" ? 1 : storedRate ?? 0);
+    if (form.currency === "CHF" || storedRate) setRateError(null);
   }
   useEffect(() => {
-    if (form.currency === "CHF") return;
+    if (form.currency === "CHF" || storedRate) return;
     let live = true;
     void getExchangeRate(form.currency, form.invoice_date).then((r) => {
       if (!live) return;
@@ -682,7 +730,8 @@ export function NewExpenseForm({
       duplicateCheck.mutate(
         { supplier: form.supplier, amount: money.amount, date: form.invoice_date },
         {
-          onSuccess: (dupes) => {
+          onSuccess: (found) => {
+            const dupes = found.filter((d) => d.id !== expense?.id);
             if (dupes.length > 0) {
               setDuplicateWarning({ supplier: dupes[0].supplier, amount: dupes[0].amount, date: dupes[0].invoice_date });
             } else {

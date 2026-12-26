@@ -554,10 +554,17 @@ fn restore_snapshot_file(snapshot_db: &Path, prod_db: &Path) -> Result<(), Strin
     Ok(())
 }
 
-/// Check if a snapshot file exists.
+/// When the manual snapshot was taken (ms since 1970), or `None` without one.
 #[tauri::command]
-fn has_snapshot(app: tauri::AppHandle) -> Result<bool, String> {
-    Ok(active_org(&app)?.file(SNAPSHOT_DB).exists())
+fn snapshot_taken_at(app: tauri::AppHandle) -> Result<Option<i64>, String> {
+    Ok(file_date_ms(&active_org(&app)?.file(SNAPSHOT_DB)))
+}
+
+/// A file's modification date in ms since 1970; `None` when there is no such file.
+fn file_date_ms(path: &Path) -> Option<i64> {
+    let modified = std::fs::metadata(path).ok()?.modified().ok()?;
+    let since = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
+    i64::try_from(since.as_millis()).ok()
 }
 
 /// Get the currently active DB name.
@@ -962,6 +969,15 @@ fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 /// Largest size of the log file before it rotates (one older file is kept).
 const LOG_MAX_BYTES: u128 = 2 * 1024 * 1024;
 
+/// The start of a log line: local time with its offset from UTC, so it can be
+/// matched with what the person saw and with other logs.
+fn log_stamp<Tz: chrono::TimeZone>(at: chrono::DateTime<Tz>) -> String
+where
+    Tz::Offset: std::fmt::Display,
+{
+    at.format("[%Y-%m-%d][%H:%M:%S%:z]").to_string()
+}
+
 /// The app log, in every build: `~/Library/Logs/<identifier>/StudioManager.log`
 /// (Console.app reads it). Release keeps warnings and errors, debug also
 /// keeps info and prints to the terminal. Front-end `logError`/`logWarn`
@@ -972,6 +988,10 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     let builder = tauri_plugin_log::Builder::new()
         .max_file_size(LOG_MAX_BYTES)
         .rotation_strategy(RotationStrategy::KeepSome(1))
+        .format(|out, message, record| {
+            let stamp = log_stamp(chrono::Local::now());
+            out.finish(format_args!("{stamp}[{}][{}] {message}", record.target(), record.level()))
+        })
         .clear_targets()
         .target(file);
     if cfg!(debug_assertions) {
@@ -1025,7 +1045,7 @@ pub fn run() {
             create_backups,
             backup_folders::keep_backup_folder,
             restore_snapshot,
-            has_snapshot,
+            snapshot_taken_at,
             get_active_db,
             get_init_error,
             retry_init,
@@ -1699,13 +1719,33 @@ mod tests {
         assert_eq!(err, Err("nope".to_string()));
     }
 
+    #[test]
+    fn log_lines_carry_the_local_time_with_its_offset() {
+        use chrono::TimeZone;
+        let zone = chrono::FixedOffset::east_opt(3600).unwrap();
+        let at = zone.with_ymd_and_hms(2026, 11, 3, 14, 5, 9).unwrap();
+        assert_eq!(log_stamp(at), "[2026-11-03][14:05:09+01:00]");
+    }
+
+    #[test]
+    fn the_snapshot_date_is_its_files_date() {
+        let dir = std::env::temp_dir().join(format!("sm-snap-date-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join(SNAPSHOT_DB);
+        assert_eq!(file_date_ms(&file), None);
+        std::fs::write(&file, b"x").unwrap();
+        let age = chrono::Local::now().timestamp_millis() - file_date_ms(&file).unwrap();
+        assert!((-2_000..60_000).contains(&age), "{age}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// A plain `fn` command runs on the main thread and freezes the window
     /// while it works. Commands here and in agent_access.rs touch SQLite or
     /// files, so they must be `async` (and use `run_blocking`); only these
     /// in-memory lookups may stay plain.
     #[test]
     fn commands_that_touch_disk_are_async() {
-        const PLAIN_OK: &[&str] = &["has_snapshot", "get_active_db", "get_init_error"];
+        const PLAIN_OK: &[&str] = &["snapshot_taken_at", "get_active_db", "get_init_error"];
         for (file, src) in [("lib.rs", include_str!("lib.rs")), ("agent_access.rs", include_str!("agent_access.rs"))] {
             for chunk in src.split("#[tauri::command]\n").skip(1) {
                 let sig = chunk.lines().next().unwrap();

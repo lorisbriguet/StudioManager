@@ -16,7 +16,7 @@ permissions = [
   "allow-create-backups",
   "allow-keep-backup-folder",
   "allow-restore-snapshot",
-  "allow-has-snapshot",
+  "allow-snapshot-taken-at",
   "allow-get-active-db",
   "allow-get-init-error",
   "allow-retry-init",

@@ -255,13 +255,14 @@ export async function setItemCalendarEvent(
   await batch.commit();
 }
 
-/** Hide an item from alerts for 1, 3 or 7 days. */
-export async function snoozeUpkeep(id: number, days: 1 | 3 | 7, todayISO: string): Promise<void> {
+/** Put an item off by 1, 3 or 7 days counted from `from`; returns the new date. */
+export async function snoozeUpkeep(id: number, days: 1 | 3 | 7, from: string): Promise<string> {
   const db = await getEquipmentDb();
-  const until = addInterval(todayISO, days, "day", parseLocalDate(todayISO).getDate());
+  const until = addInterval(from, days, "day", parseLocalDate(from).getDate());
   await db.execute(
     `UPDATE upkeep_items SET snooze_until = $1, overdue_notified_for = NULL,
      updated_at = datetime('now') WHERE id = $2`,
     [until, id]
   );
+  return until;
 }

@@ -27,6 +27,7 @@ export function DueList({ rows, compact = false }: { rows: DueRow[]; compact?: b
   const t = useT();
   const markDone = useMarkUpkeepDone();
   const snooze = useSnoozeUpkeep();
+  const today = todayLocalISO();
   const snoozeLabels = { 1: t.upkeep_snooze_1, 3: t.upkeep_snooze_3, 7: t.upkeep_snooze_7 };
 
   return (
@@ -67,7 +68,7 @@ export function DueList({ rows, compact = false }: { rows: DueRow[]; compact?: b
                 trigger={<IconButton size="xs" icon={ICONS.time} label={t.upkeep_snooze} />}
                 items={SNOOZE_CHOICES.map((days) => ({
                   label: snoozeLabels[days],
-                  onSelect: () => snooze.mutate({ id: r.item.id, days, todayISO: todayLocalISO() }),
+                  onSelect: () => snooze.mutate({ id: r.item.id, days, from: r.due && r.due > today ? r.due : today }),
                 }))}
               />
             </Table.Actions>

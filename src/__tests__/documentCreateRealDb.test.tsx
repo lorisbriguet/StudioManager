@@ -51,6 +51,7 @@ function newQuote(): Omit<Quote, "id" | "created_at" | "updated_at"> {
     discount_applied: 0,
     discount_rate: 0,
     total: 200,
+    currency: "EUR",
     converted_to_invoice_id: null,
     converted_to_project_id: null,
     notes: "",
@@ -75,6 +76,7 @@ describe("creating a document saves every field", () => {
     const row = one("SELECT * FROM quotes WHERE id = $1", id);
     expect(row?.billing_address_id).toBe(7);
     expect(row?.template_id).toBe(3);
+    expect(row?.currency).toBe("EUR");
     expect(row?.project_id).toBe(1);
     expect(one("SELECT COUNT(*) AS n FROM quote_line_items WHERE quote_id = $1", id)?.n).toBe(1);
   });

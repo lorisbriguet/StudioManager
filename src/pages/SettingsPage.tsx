@@ -3,6 +3,8 @@ import { useChanged } from "../hooks/useChanged";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../lib/notify";
+import { nowMs } from "../lib/clock";
+import { formatDisplayDateTime } from "../utils/formatDate";
 import { FlaskConical, LayoutList, Tags, Shield, Store, type LucideIcon } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -35,6 +37,9 @@ import { SuppliersManager } from "../components/settings/SuppliersManager";
 import { ExpenseCategoryManager } from "../components/settings/ExpenseCategoryManager";
 import { CustomListsManager } from "../components/settings/CustomListsManager";
 import { TimeEntriesManager } from "../components/settings/TimeEntriesManager";
+
+/** A moment in ms, in the date format chosen in Settings. */
+const displayMs = (ms: number) => formatDisplayDateTime(new Date(ms).toISOString());
 
 type SettingsCategory = "general" | "appearance" | "behavior" | "calendar" | "agents" | "upkeep" | "workload" | "organisations" | "categories" | "suppliers" | "lists" | "time_entries" | "updates" | "backup" | "sandbox" | "demo_data";
 
@@ -110,7 +115,7 @@ export function SettingsPage() {
   const [togglingPresentation, setTogglingPresentation] = useState(false);
   const [snapshotting, setSnapshotting] = useState(false);
   const [restoringSnapshot, setRestoringSnapshot] = useState(false);
-  const [hasSnapshotFile, setHasSnapshotFile] = useState(false);
+  const [snapshotAt, setSnapshotAt] = useState<number | null>(null);
   const t = useT();
 
   // ?category= is not only an initial value: "Manage organisations…" in the
@@ -122,8 +127,8 @@ export function SettingsPage() {
     getVersion().then(setAppVersion).catch((e) => logError("Failed to read app version:", e));
   }, []);
   useEffect(() => {
-    invoke<boolean>("has_snapshot")
-      .then(setHasSnapshotFile)
+    invoke<number | null>("snapshot_taken_at")
+      .then(setSnapshotAt)
       .catch((e) => logError("Failed to check for snapshot:", e));
   }, []);
 
@@ -158,7 +163,7 @@ export function SettingsPage() {
     setSnapshotting(true);
     try {
       await invoke<string>("snapshot_db");
-      setHasSnapshotFile(true);
+      setSnapshotAt(nowMs());
       notify.success(t.toast_snapshot_created);
     } catch (e) {
       notify.error(t.toast_snapshot_failed, e);
@@ -720,7 +725,7 @@ export function SettingsPage() {
                   </Select>
                   {autoBackupInterval > 0 && lastAutoBackup > 0 && (
                     <span className="text-xs text-muted">
-                      Last: {new Date(lastAutoBackup).toLocaleString()}
+                      {t.last_backup.replace("{date}", displayMs(lastAutoBackup))}
                     </span>
                   )}
                 </div>
@@ -769,10 +774,12 @@ export function SettingsPage() {
                   <Button type="button" icon={ICONS.camera} onClick={handleCreateSnapshot} loading={snapshotting} disabled={testMode}>
                     {t.create_snapshot}
                   </Button>
-                  <Button variant="danger" icon={ICONS.restore} onClick={handleRestoreSnapshot} loading={restoringSnapshot} disabled={!hasSnapshotFile || testMode}>
+                  <Button variant="danger" icon={ICONS.restore} onClick={handleRestoreSnapshot} loading={restoringSnapshot} disabled={snapshotAt === null || testMode}>
                     {t.restore_snapshot}
                   </Button>
-                  {!hasSnapshotFile && <span className="text-xs text-muted">{t.no_snapshot_available}</span>}
+                  <span className="text-xs text-muted">
+                    {snapshotAt === null ? t.no_snapshot_available : t.snapshot_taken.replace("{date}", displayMs(snapshotAt))}
+                  </span>
                 </div>
               </SettingRow>
               </SettingsCard>

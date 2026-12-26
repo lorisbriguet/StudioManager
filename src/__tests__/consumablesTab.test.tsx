@@ -113,5 +113,14 @@ describe("ConsumablesTab", () => {
     fireEvent.click(await screen.findByRole("button", { name: t.upkeep_restock_expense_yes }));
     expect(await screen.findByDisplayValue("Prusa")).toBeInTheDocument();
     expect(screen.getByDisplayValue("50")).toBeInTheDocument();
+    // The values come from the consumable, not from a receipt.
+    expect(screen.queryByText(t.from_receipt)).toBeNull();
+  });
+
+  it("shows an empty bar for a consumable with nothing left, reorder level or not", () => {
+    rows = [cons({ name: "Glue", stock: 0, reorder_level: 0 }), cons({ id: 2, name: "Tape", stock: 3, reorder_level: 0 })];
+    renderTab();
+    expect(screen.getByRole("progressbar", { name: /Glue/ })).toHaveAttribute("aria-valuenow", "0");
+    expect(screen.getByRole("progressbar", { name: /Tape/ })).toHaveAttribute("aria-valuenow", "100");
   });
 });

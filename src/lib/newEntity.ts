@@ -15,7 +15,7 @@ const ROUTES: Record<string, string> = {
   "/quotes": "/quotes/new",
 };
 
-const FORM_PAGES = ["/clients", "/projects", "/expenses", "/income", "/wiki"];
+const FORM_PAGES = ["/clients", "/projects", "/expenses", "/income", "/wiki", "/resources"];
 
 export function newEntityFor(pathname: string): NewEntity | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;

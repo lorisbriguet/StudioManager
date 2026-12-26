@@ -309,7 +309,7 @@ export function QuotesPage() {
                 </Select>
               </Table.Td>
               <Table.Td numeric className="font-medium">
-                {formatMoney(q.total, "CHF")}
+                {formatMoney(q.total, q.currency)}
               </Table.Td>
               <Table.Actions>
                 <IconButton

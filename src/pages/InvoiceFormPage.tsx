@@ -28,6 +28,7 @@ import { makeLineItem, useLineItemForm, toPersistedLineItems, unitShortLabel, ro
 import { LineItemsTable } from "../components/shared/LineItemsTable";
 import { GlobalRateControl, TemplateField } from "../components/shared/DocumentFields";
 import { currencies, exchangeRateDay, getExchangeRate, toCHF, type Currency } from "../lib/exchangeRate";
+import { asCurrency } from "../lib/expenseCurrency";
 import { useTabName } from "../hooks/useTabName";
 import { documentLabel } from "../lib/draftDocument";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
@@ -288,6 +289,7 @@ export function InvoiceFormPage() {
       setNotes(quote.notes);
       // Carry over the discount agreed on the quote, not the client's current setting
       setDiscountRate(quote.discount_rate ?? 0);
+      setCurrency(asCurrency(quote.currency) ?? "CHF");
       const lineItems = await getQuoteLineItems(fromQuoteId);
       if (lineItems.length > 0) {
         setItems(

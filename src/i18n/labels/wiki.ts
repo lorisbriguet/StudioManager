@@ -15,7 +15,7 @@ export const wiki = {
 
     // Wiki
     wiki: "Wiki",
-    new_article: "New article",
+    new_article: "New Article",
     reset_user_guide: "User Guide",
     reset_user_guide_desc: "Reset the built-in user guide to the latest version",
     reset_user_guide_confirm: "The current guide folder is deleted and re-created with the latest content.",
@@ -93,6 +93,7 @@ export const wiki = {
     generate_now: "Generate now",
     db_init_failed: "Database initialization failed. The app cannot run safely with this data. Restart the app; if the problem persists, restore a backup.",
     db_data_missing: "Your data folder can't be found: {path}. If it's on an external or synced disk, connect it and choose Retry.",
+    db_locked: "Another program is using the database. Your data is fine: wait a moment, then choose Retry.",
     db_newer_than_app: "This data was saved by a newer version of StudioManager. Install the latest version to open it. Nothing was changed.",
     quit_app: "Quit",
     failed_open_folder: "Couldn't open the folder",
@@ -232,6 +233,7 @@ export const wiki = {
     generate_now: "Générer maintenant",
     db_init_failed: "Échec de l'initialisation de la base de données. L'application ne peut pas fonctionner correctement avec ces données. Redémarrez l'application ; si le problème persiste, restaurez une sauvegarde.",
     db_data_missing: "Votre dossier de données est introuvable : {path}. S'il se trouve sur un disque externe ou synchronisé, connectez-le et choisissez Réessayer.",
+    db_locked: "Un autre programme utilise la base de données. Vos données sont intactes : patientez un instant, puis choisissez Réessayer.",
     db_newer_than_app: "Ces données ont été enregistrées par une version plus récente de StudioManager. Installez la dernière version pour les ouvrir. Rien n'a été modifié.",
     quit_app: "Quitter",
     notice_summary_title: "Entretien du studio",

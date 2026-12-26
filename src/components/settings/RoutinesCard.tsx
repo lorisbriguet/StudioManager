@@ -401,7 +401,7 @@ export function RoutinesCard() {
 
   const deleteSection = async (s: Section) => {
     if (!data) return;
-    if (!(await confirm({ title: t.routines_delete_section_confirm.replace("{name}", s.name), confirmLabel: t.delete, tone: "danger" }))) return;
+    if (!(await confirm({ title: t.routines_delete_section_confirm.replace("{name}", s.name), message: t.routines_delete_section_message, confirmLabel: t.delete, tone: "danger" }))) return;
     const id = s.id;
     void save({
       sections: data.sections.filter((s) => s.id !== id),
@@ -411,7 +411,7 @@ export function RoutinesCard() {
 
   const deleteRoutine = async (r: Routine) => {
     if (!data) return;
-    if (!(await confirm({ title: t.routines_delete_confirm.replace("{title}", r.title), confirmLabel: t.delete, tone: "danger" }))) return;
+    if (!(await confirm({ title: t.routines_delete_confirm.replace("{title}", r.title), message: t.routines_delete_message, confirmLabel: t.delete, tone: "danger" }))) return;
     void save({ ...data, routines: data.routines.filter((x) => x.id !== r.id) });
   };
 

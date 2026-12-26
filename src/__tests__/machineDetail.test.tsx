@@ -138,6 +138,8 @@ describe("MachineDetail", () => {
     renderDetail();
     pickOption(screen.getByLabelText(t.upkeep_col_status), t.machine_status_lent);
     expect(updateMachine).not.toHaveBeenCalled();
+    // Not lent until the dialog is saved: the badge and the menu keep the old status.
+    expect(screen.getByLabelText(t.upkeep_col_status)).toHaveTextContent(t.machine_status_working);
     fireEvent.click(screen.getByRole("button", { name: t.save }));
     expect(updateMachine).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(new RegExp(`^${t.upkeep_lent_to}`)), { target: { value: "Anna" } });

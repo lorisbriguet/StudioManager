@@ -144,6 +144,7 @@ export const quoteFixture: Quote = {
   discount_applied: 1,
   discount_rate: 0.1,
   total: 2205,
+  currency: "CHF",
   billing_address_id: null,
   converted_to_invoice_id: null,
   converted_to_project_id: null,

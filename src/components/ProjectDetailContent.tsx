@@ -272,7 +272,7 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
                     className="w-full flex items-center gap-2 py-1.5 text-left hover:bg-[var(--color-hover-row)] rounded-md px-1 transition-colors"
                   >
                     <span className="text-sm truncate">{documentDisplayRef(qt, t)}</span>
-                    <span className="text-xs text-muted">{formatMoney(qt.total, "CHF")}</span>
+                    <span className="text-xs text-muted">{formatMoney(qt.total, qt.currency)}</span>
                     <Badge variant={quoteStatusVariant(qt.status)} className="ml-auto">{statusLabel(qt.status, t)}</Badge>
                   </button>
                 ))}
@@ -291,7 +291,7 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
                   <option value="">{t.link_quote}</option>
                   {unlinkedQuotes.map((qt) => (
                     <option key={qt.id} value={qt.id}>
-                      {qt.reference.startsWith("DRAFT") ? t.draft : qt.reference} — {formatMoney(qt.total, "CHF")}
+                      {qt.reference.startsWith("DRAFT") ? t.draft : qt.reference} — {formatMoney(qt.total, qt.currency)}
                     </option>
                   ))}
                 </Select>
