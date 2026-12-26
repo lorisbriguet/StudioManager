@@ -267,7 +267,7 @@ export function ProfilePage() {
                     error={rhfErrors[key]?.message}
                     span={key === "bank_address" || key === "iban" || key === "qr_iban" ? "full" : undefined}
                   >
-                    <Input {...register(key)} type="text" />
+                    <Input {...register(key)} type="text" verbatim={key === "iban" || key === "qr_iban"} />
                   </FormField>
                 ))}
               </FormGrid>

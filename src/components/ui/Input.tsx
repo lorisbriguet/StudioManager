@@ -87,6 +87,9 @@ export function fieldClass({
     .trim();
 }
 
+/** Text kept as typed: no spelling marks, no macOS correction bubble, no automatic capitals. */
+const VERBATIM = { spellCheck: false, autoCorrect: "off", autoCapitalize: "off" } as const;
+
 interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "width"> {
   /** Full width by default. */
   fullWidth?: boolean;
@@ -105,6 +108,8 @@ interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" 
   clearLabel?: string;
   /** A trailing control of your own (DatePicker's calendar button). */
   trailing?: ReactNode;
+  /** Searches, references, addresses, paths, codes: macOS must not correct what is typed. */
+  verbatim?: boolean;
   /** See fieldClass. An error border still wins. */
   detected?: boolean;
   /**
@@ -128,14 +133,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       onClear,
       clearLabel,
       trailing,
+      verbatim = false,
       detected = false,
       readOnly,
       type,
       style,
-      ...props
+      ...rest
     },
     ref
   ) => {
+    const props = verbatim ? { ...VERBATIM, ...rest } : rest;
     const t = useT();
     const unitId = useId();
     const fieldType = type ?? (numeric ? "number" : undefined);

@@ -95,9 +95,9 @@ export function revealClass(reveal: RevealGroup | false | undefined): string {
 }
 
 const TONE: Record<Tone, string> = {
-  default: "hover:text-[var(--color-text)] hover:bg-[var(--color-hover-row)]",
-  danger: "hover:text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)]",
-  accent: "hover:text-accent-text hover:bg-[var(--color-hover-row)]",
+  default: "hover:text-[var(--color-text)] hover:bg-[var(--color-hover-row)] active:bg-overlay-hover",
+  danger: "hover:text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)] active:bg-overlay-hover",
+  accent: "hover:text-accent-text hover:bg-[var(--color-hover-row)] active:bg-overlay-hover",
 };
 
 export function IconButton(allProps: IconButtonProps) {
@@ -117,7 +117,7 @@ export function IconButton(allProps: IconButtonProps) {
     ...props
   } = allProps;
   const active = activeProp || pressed === true;
-  const cls = `inline-flex items-center justify-center shrink-0 transition-colors focus-accent disabled:opacity-30 disabled:pointer-events-none ${
+  const cls = `inline-flex items-center justify-center shrink-0 transition-colors focus-accent disabled:opacity-50 disabled:pointer-events-none ${
         SIZE[size].box
       } ${floating ? FLOATING : `relative ${SIZE[size].radius}`} ${size === "xs" ? "hit-area" : ""} ${
         active

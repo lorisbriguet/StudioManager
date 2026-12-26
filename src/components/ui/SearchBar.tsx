@@ -15,6 +15,7 @@ export function SearchBar({ value, onChange, placeholder, className = "w-64" }: 
   const t = useT();
   return (
     <Input
+      verbatim
       icon={ICONS.search}
       value={value}
       onChange={(e) => onChange(e.target.value)}

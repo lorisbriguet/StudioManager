@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { plural } from "../../i18n/plural";
 import { useT } from "../../i18n/useT";
 import { useAnswerEntry, useSendBack } from "../../db/hooks/useNeedsYou";
 import { useAcceptResult } from "../../db/hooks/useTaskAgents";
@@ -42,7 +43,7 @@ export function CheckEntry({ entry: e }: { entry: NeedsYouEntry }) {
   const touches = parseTouches(e.touches);
 
   const lines =
-    e.change_lines == null ? null : e.change_lines === 1 ? t.check_changed_line : t.check_changed_lines.replace("{n}", String(e.change_lines));
+    e.change_lines == null ? null : plural(e.change_lines, t.check_changed_lines_one, t.check_changed_lines_other);
   const checked = e.check_passed === 1 ? t.check_passed : e.check_passed === 0 ? t.check_failed : t.check_none;
   const facts = [lines, checked, touches.length > 0 ? t.check_touches.replace("{list}", touches.join(", ")) : null].filter(Boolean);
 

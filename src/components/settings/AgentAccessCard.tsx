@@ -9,6 +9,9 @@ import { SectionLabel } from "../ui/SectionLabel";
 import { Checkbox } from "../ui/Checkbox";
 import { FormActions } from "../ui/Form";
 import { EmptyState } from "../ui/EmptyState";
+import { ErrorCallout } from "../shared/ErrorCallout";
+import { logError } from "../../lib/log";
+import { errorDetails, getLabels } from "../../lib/notify";
 import { useOrgStore } from "../../stores/org-store";
 import { useT } from "../../i18n/useT";
 
@@ -26,7 +29,8 @@ interface AgentAccess {
 interface LogEntry { at: string; org: string; tool: string; summary: string }
 type Settings = Pick<AgentAccess, "enabled" | "allowMoney" | "orgs">;
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** What failed (a plain message) and why (the raw error, for the log and Copy details). */
+type Failure = { message: string; cause: unknown };
 
 function formatAt(at: string): string {
   const d = new Date(at);
@@ -47,16 +51,21 @@ export function AgentAccessCard() {
   const organisations = useOrgStore((s) => s.organisations);
   const activeId = useOrgStore((s) => s.activeId);
   const [info, setInfo] = useState<AgentAccess | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [preview, setPreview] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [copyError, setCopyError] = useState<{ key: string; message: string } | null>(null);
+  const [copyError, setCopyError] = useState<(Failure & { key: string }) | null>(null);
   const saveSeq = useRef(0);
   const confirmed = useRef<AgentAccess | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [installed, setInstalled] = useState(false);
-  const [installError, setInstallError] = useState<string | null>(null);
+  const [installError, setInstallError] = useState<Failure | null>(null);
+  /** Logs the raw error and gives back what the card shows. */
+  const failed = (message: string, cause: unknown): Failure => {
+    void logError(message, errorDetails(cause));
+    return { message, cause };
+  };
 
   const loadLog = useCallback(() => {
     invoke<LogEntry[]>("recent_agent_changes", { limit: 20 }).then((l) => setLog(l ?? [])).catch(() => {});
@@ -72,7 +81,11 @@ export function AgentAccessCard() {
         confirmed.current = confirmed.current ? { ...i, orgs: { ...i.orgs, ...confirmed.current.orgs } } : i;
         setInfo((prev) => (prev ? { ...prev, orgs: { ...i.orgs, ...prev.orgs } } : i));
       })
-      .catch((e) => setError(msg(e)));
+      .catch((cause) => {
+        const message = getLabels().agent_access_load_failed;
+        void logError(message, errorDetails(cause));
+        setError({ message, cause });
+      });
   }, [orgIds]);
 
   useEffect(() => {
@@ -95,7 +108,7 @@ export function AgentAccessCard() {
       // Only the latest save may revert; an older failure must not undo a newer one.
       if (seq !== saveSeq.current) return;
       if (confirmed.current) setInfo(confirmed.current);
-      setError(msg(e));
+      setError(failed(t.agent_access_save_failed, e));
     }
   };
 
@@ -108,7 +121,7 @@ export function AgentAccessCard() {
       copiedTimer.current = setTimeout(() => setCopied(null), 2000);
     } catch (e) {
       setCopied(null);
-      setCopyError({ key, message: msg(e) });
+      setCopyError({ key, ...failed(t.agent_access_copy_failed, e) });
     }
   };
 
@@ -118,7 +131,7 @@ export function AgentAccessCard() {
     try {
       setPreview(await invoke<string>("preview_claude_desktop"));
     } catch (e) {
-      setInstallError(msg(e));
+      setInstallError(failed(t.agent_access_install_failed, e));
     }
   };
 
@@ -130,7 +143,7 @@ export function AgentAccessCard() {
       setInstalled(true);
     } catch (e) {
       setPreview(null);
-      setInstallError(msg(e));
+      setInstallError(failed(t.agent_access_install_failed, e));
     }
   };
 
@@ -146,7 +159,7 @@ export function AgentAccessCard() {
           onChange={(enabled) => info && void save({ enabled, allowMoney: info.allowMoney, orgs: withActiveOnFirstEnable(info.orgs, enabled, activeId) })}
         />
       </SettingRow>
-      {error && <p role="alert" className="text-xs text-danger-text py-2">{error}</p>}
+      {error && <ErrorCallout message={error.message} cause={error.cause} className="my-2" />}
 
       {info?.enabled && (
         <>
@@ -191,7 +204,7 @@ export function AgentAccessCard() {
               </div>
             )}
             {installed && <p className="text-xs text-muted py-1">{t.agent_access_installed}</p>}
-            {installError && <p role="alert" className="text-xs text-danger-text py-1">{installError}</p>}
+            {installError && <ErrorCallout message={installError.message} cause={installError.cause} className="my-1" />}
             <SettingRow label={t.agent_access_claude_code}>
               <span className="flex items-center gap-2">
                 {copied === "code" && <span className="text-xs text-muted">{t.agent_access_copied}</span>}

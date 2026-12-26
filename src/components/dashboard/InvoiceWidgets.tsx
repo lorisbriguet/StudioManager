@@ -220,7 +220,7 @@ export function InvoiceAging() {
               contentStyle={chart.tooltipStyle}
               cursor={{ fill: chart.cursorFill }}
               formatter={(value, name) => {
-                if (name === "count") return [String(value), t.invoices_count_plural];
+                if (name === "count") return [String(value), t.invoices];
                 return [formatMoney(Number(value ?? 0), "CHF"), t.total];
               }}
             />

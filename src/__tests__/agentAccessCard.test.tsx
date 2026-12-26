@@ -111,7 +111,9 @@ describe("AgentAccessCard", () => {
     renderCard();
     const sw = await screen.findByRole("switch", { name: "Allow AI agents to use StudioManager" });
     fireEvent.click(sw);
-    expect((await screen.findByRole("alert")).textContent).toContain("disk full");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't save agent access");
+    expect(alert).not.toHaveTextContent("disk full");
     expect(sw.getAttribute("aria-checked")).toBe("false");
   });
 
@@ -150,7 +152,7 @@ describe("AgentAccessCard", () => {
       expect(screen.queryByText("Copied")).toBeNull();
       clipboard.writeText.mockRejectedValueOnce(new Error("denied"));
       fireEvent.click(screen.getByRole("button", { name: "Copy config" }));
-      const err = await screen.findByText("denied");
+      const err = await screen.findByText("Couldn't copy");
       expect(err.closest("li, div")?.textContent).toContain("Copy config");
     } finally {
       vi.useRealTimers();
@@ -174,7 +176,7 @@ describe("AgentAccessCard", () => {
     renderCard();
     fireEvent.click(await screen.findByRole("button", { name: "Add…" }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("settings changed");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't add StudioManager to Claude Desktop");
     expect(screen.getByRole("button", { name: "Add…" })).toBeTruthy();
   });
 

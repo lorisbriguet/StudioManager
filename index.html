@@ -17,13 +17,18 @@
             'catppuccin': 'dark', 'sand': 'light', 'tokyo-night': 'dark', 'evergreen': 'dark',
             'midnight': 'dark', 'lavender': 'light'
           };
-          var mode = THEME_MODES[localStorage.getItem('themeId')];
+          // Each theme's background, for the first paint only.
+          var THEME_BG = {
+            'default-light': '#ffffff', 'default-dark': '#111111', 'nord': '#2e3440', 'rose-pine': '#191724',
+            'catppuccin': '#1e1e2e', 'sand': '#faf7f2', 'tokyo-night': '#1a1b26', 'evergreen': '#1a2420',
+            'midnight': '#111b2e', 'lavender': '#f7f4fa'
+          };
+          var themeId = localStorage.getItem('themeId');
+          var mode = THEME_MODES[themeId];
           var isDark = mode ? mode === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (isDark) {
-            document.documentElement.classList.add('dark');
-            // Only until the stylesheet and the theme's tokens are in (app-store clears it).
-            document.documentElement.style.backgroundColor = '#111111';
-          }
+          if (isDark) document.documentElement.classList.add('dark');
+          // Only until the stylesheet and the theme's tokens are in (app-store clears it).
+          document.documentElement.style.backgroundColor = THEME_BG[themeId] || THEME_BG[isDark ? 'default-dark' : 'default-light'];
           // Same as applyDocumentLang in src/stores/app-store.ts; set early so the first paint is announced right.
           if (localStorage.getItem('appLanguage') === 'FR') document.documentElement.lang = 'fr';
           if (localStorage.getItem('reduceMotion') === 'true') {

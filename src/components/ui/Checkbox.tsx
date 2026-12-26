@@ -41,9 +41,9 @@ export function Labelled({ label, description, disabled, className, boxOffset = 
 }) {
   if (!label) return <span className={`relative inline-flex shrink-0 ${className}`}>{children}</span>;
   return (
-    <label className={`inline-flex items-start gap-2 ${disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer"} ${className}`}>
+    <label className={`inline-flex items-start gap-2 ${disabled ? "cursor-not-allowed" : "cursor-pointer"} ${className}`}>
       <span className={`relative inline-flex shrink-0 ${boxOffset}`}>{children}</span>
-      <span className="min-w-0 text-sm">
+      <span className={`min-w-0 text-sm ${disabled ? "opacity-50" : ""}`}>
         {label}
         {description && <span className="block text-xs text-muted">{description}</span>}
       </span>

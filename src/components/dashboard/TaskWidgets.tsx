@@ -15,6 +15,8 @@ import { todayLocalISO } from "../../utils/localDate";
 import { getSubtasksWithDueDate } from "../../db/queries/tasks";
 import { effectivePriority } from "../../types/task";
 import { useChartTheme } from "../../hooks/useChartTheme";
+import { useAppStore } from "../../stores/app-store";
+import { shortWeekdayNames } from "../../lib/monthNames";
 import { useT } from "../../i18n/useT";
 import { WidgetShell, WidgetTitle } from "./WidgetShell";
 import { EmptyState } from "../ui/EmptyState";
@@ -239,16 +241,16 @@ export function WeeklyStreak() {
 
 // ── Phase 18: Busiest day of week ──
 
-const DAY_NAMES_MON = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 export function BusiestDay() {
   const { data: tasks } = useAllTasks();
   const chart = useChartTheme();
   const t = useT();
+  const language = useAppStore((s) => s.language);
 
   const data = useMemo(() => {
+    const names = shortWeekdayNames(language);
     const counts = [0, 0, 0, 0, 0, 0, 0]; // Mon(0)-Sun(6)
-    if (!tasks) return DAY_NAMES_MON.map((name) => ({ name, count: 0 }));
+    if (!tasks) return names.map((name) => ({ name, count: 0 }));
     for (const task of tasks) {
       if (task.due_date) {
         const jsDay = new Date(task.due_date + "T00:00:00").getDay(); // 0=Sun
@@ -256,8 +258,8 @@ export function BusiestDay() {
         counts[monIdx]++;
       }
     }
-    return DAY_NAMES_MON.map((name, i) => ({ name, count: counts[i] }));
-  }, [tasks]);
+    return names.map((name, i) => ({ name, count: counts[i] }));
+  }, [tasks, language]);
 
   return (
     <WidgetShell>

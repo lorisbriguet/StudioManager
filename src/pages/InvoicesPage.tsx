@@ -23,6 +23,7 @@ import { SortHeader, type SortState } from "../components/ui/SortHeader";
 import { formatDisplayDate } from "../utils/formatDate";
 import { todayLocalISO, parseLocalDate } from "../utils/localDate";
 import { advanceDate } from "../utils/recurringDates";
+import { plural } from "../i18n/plural";
 import { useT } from "../i18n/useT";
 import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
 import { BulkActionBar } from "../components/ui/BulkActionBar";
@@ -552,7 +553,7 @@ export function InvoicesPage() {
                   <Table.Group
                     colSpan={7}
                     label={year}
-                    count={`${yearInvoices.length} ${yearInvoices.length !== 1 ? t.invoices_count_plural : t.invoices_count_singular}`}
+                    count={plural(yearInvoices.length, t.invoices_count_one, t.invoices_count_other)}
                     total={formatMoney(yearTotal, "CHF")}
                     open={isOpen}
                     onToggle={() => toggleYear(year)}

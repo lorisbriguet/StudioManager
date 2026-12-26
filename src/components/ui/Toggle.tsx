@@ -51,8 +51,8 @@ export function Toggle({ checked, onChange, disabled, ariaLabel, label, descript
       } ${label ? "" : className}`}
     >
       <span
-        className={`pointer-events-none inline-block ${sz.knob} rounded-full bg-white shadow-knob transition-transform duration-200 translate-y-0.5 ${
-          checked ? sz.on : "translate-x-0.5"
+        className={`pointer-events-none inline-block ${sz.knob} rounded-full shadow-knob transition-transform duration-200 translate-y-0.5 ${
+          checked ? `${sz.on} bg-on-accent` : "translate-x-0.5 bg-white"
         }`}
       />
     </button>

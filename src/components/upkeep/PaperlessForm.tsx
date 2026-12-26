@@ -70,7 +70,7 @@ export function PaperlessForm({ onDone, onCancel, connection }: ConnectionFormPr
       </FormField>
       <FormGrid>
         <FormField label={t.upkeep_paperless_host} required span={2}>
-          <Input value={f.host} autoComplete="off" placeholder={HOST_PLACEHOLDER} onChange={(e) => set("host", e.target.value)} />
+          <Input verbatim value={f.host} autoComplete="off" placeholder={HOST_PLACEHOLDER} onChange={(e) => set("host", e.target.value)} />
         </FormField>
         <FormField label={t.upkeep_syno_port} error={portBad ? t.upkeep_syno_port_invalid : undefined}>
           <Input type="number" min={1} max={65535} value={f.port} onChange={(e) => set("port", e.target.value)} />

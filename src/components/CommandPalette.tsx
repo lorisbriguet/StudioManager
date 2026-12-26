@@ -84,6 +84,9 @@ export function CommandPalette() {
             value={search}
             onValueChange={setSearch}
             placeholder={t.search_or_jump}
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
             className="w-full py-3 text-base outline-none bg-transparent border-none"
             autoFocus
           />

@@ -494,6 +494,8 @@ import { Button } from "../components/ui";
 
 **`loading`:** a spinner replaces the icon, and the button stays focusable: it is `aria-disabled` and `aria-busy`, and clicks (also a form's Enter submit) are ignored. It is not `disabled`, which would drop the keyboard focus to `<body>`. `disabled` still disables.
 
+**States, the same on every control:** disabled is `opacity-50`, once (never on a wrapper and its content). Pressed is `active:bg-overlay-hover`, or `active:opacity-75` on a filled or text button.
+
 Deep dive, with the counts behind this choice: [StudioManager Button](https://claude.ai/artifact/1wWC1A5CxpM4qxsXjd6wbw). The IconButton one: [StudioManager IconButton](https://claude.ai/artifact/BMjCuNLsU3XthiC8Vjmewo).
 
 ### Button Icon Rules
@@ -640,6 +642,8 @@ One size: `CONTROL_BOX` (`px-2.5 py-1 text-xs leading-4 border`) and `rounded-md
 
 #### SearchBar
 
+**`verbatim`:** on `Input`, for text that must stay as typed (links, hosts, paths, IBANs, searches): no spelling marks, no macOS corrections, no automatic capitals. `SearchBar` and the Dropdown search have it.
+
 `SearchBar` is `Input` with `icon={Search}` and `onClear`, 256px wide by default (`className` sets the width). See [SearchBar](#searchbar).
 
 ### Dates
@@ -718,7 +722,7 @@ import { Modal, Kbd } from "../components/ui";
 import { Toggle } from "../components/ui/Toggle";
 <Toggle checked={value} onChange={setValue} />
 ```
-Use for boolean settings. Don't use checkboxes for settings toggles.
+Use for boolean settings. Don't use checkboxes for settings toggles. The knob is white when off and `on-accent` when on, so it reads on a pale accent.
 
 ### Skeleton
 ```tsx
@@ -940,6 +944,7 @@ From `src/components/ui/Feedback.tsx` and `Tooltip.tsx`:
 
 - **Bars:** `ProgressBar` is the one thin bar (`h-1.5`, `--color-input-bg` track, rounded fill) for progress, shares, stock levels, drive age and plan limits. The value is clamped to 0–100 (a non-number shows empty); `className` sets the width and spacing (`w-[120px]`). `color` overrides `tone` for a bar coloured by category (revenue shares) or by threshold: plan limits (menu bar Usage tab) use `--color-warning` from 75% and `--color-danger` from 90%. Never rebuild the track and fill by hand.
 - **Hints:** never use the native `title` attribute for a hint on a button or link. Use `Tooltip`, or `IconButton`, which shows its `label` as a tooltip. A tooltip that only repeats the element's `aria-label` is not linked as its description (it would be read twice); one that adds something (a shortcut) is. `title` stays only on truncated plain text, where it reveals the full text.
+- **A failure shown in place:** `ErrorCallout` (`src/components/shared/ErrorCallout.tsx`) shows a translated message and keeps the raw error behind "Copy details". Never print the raw error on screen; log it with `logError`.
 - **Asking before an action:** see [Confirmations](#confirmations).
 - **Telling the user what happened:** see [Toasts](#toasts).
 - **Nothing to show, still loading, failed to load:** see [Empty, loading and error states](#empty-loading-and-error-states).
@@ -1063,7 +1068,7 @@ await notify.progress(t.generating_pdf, work(), {          // spinner, then the 
 
 ### Toaster
 
-`<Toaster/>` (`src/components/ui/Toaster.tsx`), mounted once in `App`, bottom right: a `SURFACE` card (surface fill, header border, `rounded-xl`) with `shadow-menu`, 14px text, a `dot` in the kind's colour (a `Spinner` while loading), the description muted, the action (Undo, Copy details) as an accent link. It follows the app's light/dark setting. Its region is named by `t.toast_region_label`. Error toasts stay polite like the others: sonner 2.0.8 has no assertive option.
+`<Toaster/>` (`src/components/ui/Toaster.tsx`), mounted once in `App`, bottom right: a `SURFACE` card (surface fill, header border, `rounded-xl`) with `shadow-menu`, 14px text, a `dot` in the kind's colour (a `Spinner` while loading), the description muted, the action (Undo, Copy details) as an accent link. It follows the app's light/dark setting. Its region is named by `t.toast_region_label`. That region is polite; an error's title is also put in a visually hidden `role="alert"`, so a failure is read out at once.
 
 ---
 

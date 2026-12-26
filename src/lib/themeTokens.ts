@@ -51,6 +51,12 @@ export const DARK_TAG_COLORS: Record<string, string> = {
  */
 export const INFO_COLORS = { light: "#2563eb", dark: "#60a5fa" } as const;
 
+/** The Draft / To do pair, light and dark: the --color-indigo-* values in src/index.css. */
+export const INDIGO_COLORS = {
+  light: { bg: "#e0e7ff", text: "#4338ca" },
+  dark: { bg: "#1a1a2e", text: "#818cf8" },
+} as const;
+
 /** True for the two built-in themes, whose values live in src/index.css. */
 export function isDefaultTheme(theme: ThemeDefinition): boolean {
   return theme.id === "default-light" || theme.id === "default-dark";
@@ -76,14 +82,16 @@ export function isDefaultTheme(theme: ThemeDefinition): boolean {
  *                    so tags don't read as dark holes on lighter surfaces
  *
  *   info             INFO_COLORS for the theme's mode (a fill: status dots)
- *
- * Info text and pills keep the tag palette's blue (it follows .dark by itself).
+ *   info, indigo     bg and text pairs mixed like the other status pairs, from
+ *                    INFO_COLORS and INDIGO_COLORS (themes have neither colour)
  */
 export function themeTokens(theme: ThemeDefinition): Record<string, string> {
   const c = theme.colors;
   const dark = theme.mode === "dark";
   const isDefault = isDefaultTheme(theme);
   const statusText = (color: string) => mix(color, dark ? 55 : 50, c.text);
+  const info = INFO_COLORS[theme.mode];
+  const indigo = INDIGO_COLORS[theme.mode];
   // Dark custom themes re-derive the tag palette from their own surface
   const tags: Record<string, string> = {};
   if (dark && !isDefault) {
@@ -100,6 +108,10 @@ export function themeTokens(theme: ThemeDefinition): Record<string, string> {
         "--color-warning-text": "var(--color-tag-yellow-text)",
         "--color-danger-bg": "var(--color-tag-red-bg)",
         "--color-danger-text": "var(--color-tag-red-text)",
+        "--color-info-bg": "var(--color-tag-blue-bg)",
+        "--color-info-text": "var(--color-tag-blue-text)",
+        "--color-indigo-bg": indigo.bg,
+        "--color-indigo-text": indigo.text,
       }
     : {
         "--color-success-bg": mix(c.success, 15, c.bg),
@@ -108,6 +120,10 @@ export function themeTokens(theme: ThemeDefinition): Record<string, string> {
         "--color-warning-text": statusText(c.warning),
         "--color-danger-bg": mix(c.danger, 15, c.bg),
         "--color-danger-text": statusText(c.danger),
+        "--color-info-bg": mix(info, 15, c.bg),
+        "--color-info-text": statusText(info),
+        "--color-indigo-bg": mix(indigo.text, 15, c.bg),
+        "--color-indigo-text": statusText(indigo.text),
       };
   return {
     "--color-bg": c.bg,
@@ -135,7 +151,7 @@ export function themeTokens(theme: ThemeDefinition): Record<string, string> {
     "--color-success": c.success,
     "--color-warning": c.warning,
     "--color-danger": c.danger,
-    "--color-info": dark ? INFO_COLORS.dark : INFO_COLORS.light,
+    "--color-info": info,
     "--color-on-danger": onColorFor(c.danger),
     ...status,
     ...tags,

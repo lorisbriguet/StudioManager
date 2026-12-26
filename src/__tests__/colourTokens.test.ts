@@ -287,7 +287,7 @@ describe("contrast", () => {
   it("status text reads 4.5:1 on its status bg in every theme", () => {
     for (const theme of THEMES) {
       const env = themeEnv(theme);
-      for (const s of ["success", "warning", "danger", "info"]) {
+      for (const s of ["success", "warning", "danger", "info", "indigo"]) {
         expect(ratio(env, `--color-${s}-text`, `--color-${s}-bg`), `${theme.id} ${s}`).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -296,7 +296,7 @@ describe("contrast", () => {
   it("status text reads 4.5:1 on bg and surface in every theme", () => {
     for (const theme of THEMES) {
       const env = themeEnv(theme);
-      for (const s of ["success", "warning", "danger"]) {
+      for (const s of ["success", "warning", "danger", "info", "indigo"]) {
         for (const bg of surfaces) {
           expect(ratio(env, `--color-${s}-text`, bg), `${theme.id} ${s} on ${bg}`).toBeGreaterThanOrEqual(4.5);
         }
@@ -310,6 +310,22 @@ describe("contrast", () => {
       for (const bg of surfaces) {
         expect(ratio(env, "--color-info", bg), `${theme.id} ${bg}`).toBeGreaterThanOrEqual(3);
       }
+    }
+  });
+
+  it("custom themes tint info and indigo from their own background and text", () => {
+    for (const theme of THEMES.filter((x) => !isDefaultTheme(x))) {
+      const tokens = themeTokens(theme);
+      for (const s of ["info", "indigo"]) {
+        expect(tokens[`--color-${s}-bg`], `${theme.id} ${s}`).toContain(theme.colors.bg);
+        expect(tokens[`--color-${s}-text`], `${theme.id} ${s}`).toContain(theme.colors.text);
+      }
+    }
+  });
+
+  it("the switch's knob is 3:1 on the accent track in every theme", () => {
+    for (const theme of THEMES) {
+      expect(contrastRatio(themeTokens(theme)["--color-on-accent"], theme.colors.accent), theme.id).toBeGreaterThanOrEqual(3);
     }
   });
 

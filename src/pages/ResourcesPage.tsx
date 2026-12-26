@@ -20,6 +20,7 @@ import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useNewItem } from "../hooks/useNewItem";
 import { useBulkDelete } from "../hooks/useBulkDelete";
+import { plural } from "../i18n/plural";
 import { useT } from "../i18n/useT";
 import { undoableFromStore, undoTop } from "../lib/undo";
 import type { SavedFilterData, FilterCondition, FilterableField } from "../types/saved-filter";
@@ -254,7 +255,7 @@ export function ResourcesPage() {
       </QueryState>
 
       <div className="text-xs text-muted mt-3">
-        {filtered.length} {filtered.length === 1 ? t.resources_count_singular : t.resources_count_plural}
+        {plural(filtered.length, t.resources_count_one, t.resources_count_other)}
       </div>
       {ctxMenu && (
         <ContextMenu

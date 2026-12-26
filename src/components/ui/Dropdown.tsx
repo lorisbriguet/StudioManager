@@ -208,6 +208,7 @@ function MenuPanel({
           <Input
             ref={searchRef}
             type="text"
+            verbatim
             variant="bare"
             icon={Search}
             value={search.value}

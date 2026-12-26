@@ -870,7 +870,7 @@ export function ArticleEditor({
               readOnly={reading}
               placeholder={t.untitled}
               aria-label={t.wiki_article_title}
-              className={`w-full ${HEADING_1} block bg-transparent border-none outline-none text-[var(--color-text)] placeholder:text-muted`}
+              className={`w-full ${HEADING_1} block bg-transparent border-none rounded-md focus-accent text-[var(--color-text)] placeholder:text-muted`}
             />
           </h2>
 

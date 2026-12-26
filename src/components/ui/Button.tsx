@@ -30,14 +30,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent border-transparent hover:opacity-85",
+  primary: "bg-accent text-on-accent border-transparent hover:opacity-85 active:opacity-75",
   secondary:
-    "bg-[var(--color-input-bg)] text-[var(--color-text-secondary)] border-transparent hover:bg-[var(--color-hover-row)]",
+    "bg-[var(--color-input-bg)] text-[var(--color-text-secondary)] border-transparent hover:bg-[var(--color-hover-row)] active:bg-overlay-hover",
   outline:
-    "bg-transparent border-[var(--color-input-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-row)] hover:text-[var(--color-text)]",
+    "bg-transparent border-[var(--color-input-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-row)] hover:text-[var(--color-text)] active:bg-overlay-hover",
   danger:
-    "bg-transparent border-[var(--color-danger-text)]/30 text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)]",
-  link: "bg-transparent border-transparent text-accent-text hover:underline",
+    "bg-transparent border-[var(--color-danger-text)]/30 text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)] active:bg-overlay-hover",
+  link: "bg-transparent border-transparent text-accent-text hover:underline active:opacity-75",
 };
 
 // 26px, the shared control box (tokens.ts), like the fields.

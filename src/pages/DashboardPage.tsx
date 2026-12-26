@@ -196,6 +196,22 @@ function PresetDropdown() {
 export function DashboardPage() {
   const { widgets, layout, setLayout, addWidget, removeWidget, restoreWidget } = useDashboardStore();
   const [showWidgetPanel, setShowWidgetPanel] = useState(false);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const closeWidgetPanel = useCallback(() => {
+    setShowWidgetPanel(false);
+    addRef.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    if (!showWidgetPanel) return;
+    const onKey = (e: KeyboardEvent) => {
+      // A menu or dialog above the panel takes its own Escape first
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      closeWidgetPanel();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showWidgetPanel, closeWidgetPanel]);
   const [year, setYear] = useState(new Date().getFullYear());
   const { width, containerRef, mounted } = useContainerWidth();
   const t = useT();
@@ -258,8 +274,10 @@ export function DashboardPage() {
         </Select>
         <PresetDropdown />
         <Button
+          ref={addRef}
           variant="secondary"
           icon={ICONS.add}
+          aria-expanded={showWidgetPanel}
           onClick={() => setShowWidgetPanel(!showWidgetPanel)}
           className={showWidgetPanel ? "border-accent text-accent-text bg-accent-light" : ""}
         >
@@ -278,7 +296,7 @@ export function DashboardPage() {
         const categories = [...new Set(WIDGET_CATALOG.map((e) => e.category))];
         return (
           <Card className="mb-4 max-h-[60vh] overflow-y-auto">
-            <Card.Header title={t.add} onClose={() => setShowWidgetPanel(false)} />
+            <Card.Header title={t.add} onClose={closeWidgetPanel} />
             {categories.map((cat) => (
               <div key={cat} className="mb-3">
                 <SectionLabel className="mb-1.5">{cat}</SectionLabel>
@@ -294,7 +312,7 @@ export function DashboardPage() {
                         onClick={() => { addWidget(entry.type as WidgetType); setShowWidgetPanel(false); }}
                         className={`text-left px-3 py-2 text-sm rounded-lg transition-colors ${
                           alreadyUsed
-                            ? "text-[var(--color-text-faint)] cursor-not-allowed opacity-40"
+                            ? "cursor-not-allowed opacity-50"
                             : "hover:bg-[var(--color-hover-row)] bg-[var(--color-input-bg)]"
                         }`}
                       >

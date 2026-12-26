@@ -75,6 +75,29 @@ describe("removing a dashboard widget", () => {
   });
 });
 
+describe("the Add panel", () => {
+  const addButton = () => screen.getAllByRole("button", { name: "Add" })[0];
+  const panelOpen = () => screen.queryByRole("heading", { name: "Add" }) !== null;
+
+  it("closes on Escape and gives focus back to its button", () => {
+    renderPage();
+    fireEvent.click(addButton());
+    expect(panelOpen()).toBe(true);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(panelOpen()).toBe(false);
+    expect(document.activeElement).toBe(addButton());
+  });
+
+  it("stays when a menu above it took the Escape", () => {
+    renderPage();
+    fireEvent.click(addButton());
+    const e = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    e.preventDefault();
+    document.body.dispatchEvent(e);
+    expect(panelOpen()).toBe(true);
+  });
+});
+
 describe("the preset's name", () => {
   it("says modified after a move, a removal or an addition alike", () => {
     renderPage();

@@ -38,6 +38,7 @@ import { useAppStore } from "../stores/app-store";
 import { useNarrow } from "../hooks/useNarrow";
 import { formatMoney } from "../lib/money";
 import { SortHeader, sortRows, type SortState } from "../components/ui/SortHeader";
+import { plural } from "../i18n/plural";
 import { useT } from "../i18n/useT";
 import { type ExtractedExpenseData } from "../lib/expenseParse";
 import { logError } from "../lib/log";
@@ -392,7 +393,7 @@ export function ExpensesPage() {
                 <Table.Group
                   colSpan={9}
                   label={year}
-                  count={`${yearExpenses.length} ${yearExpenses.length !== 1 ? t.expenses_count_plural : t.expenses_count_singular}`}
+                  count={plural(yearExpenses.length, t.expenses_count_one, t.expenses_count_other)}
                   total={formatMoney(yearTotal, "CHF")}
                   open={isOpen}
                   onToggle={() => toggleYear(year)}
