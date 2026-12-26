@@ -18,6 +18,7 @@ import {
   NoResults,
   QueryError,
   SectionHeader,
+  Tooltip,
 } from "../ui";
 import { formatDisplayDate } from "../../utils/formatDate";
 
@@ -28,6 +29,13 @@ function formatDuration(minutes: number): string {
   if (h > 0) return `${h}h`;
   return `${m}m`;
 }
+
+/** One line, cut at `width`; a hint then shows the whole text. */
+const cut = (text: string | null | undefined, width: string) => (
+  <Tooltip content={text} whenCut>
+    <span className={`block truncate ${width}`}>{text || "—"}</span>
+  </Tooltip>
+);
 
 export function TimeEntriesManager() {
   const t = useT();
@@ -126,10 +134,10 @@ export function TimeEntriesManager() {
       ) : (
           <Table density="compact" singleLine>
             <Table.Head>
-              <Table.Th className="w-[130px]">{t.date}</Table.Th>
+              <Table.Th className="min-w-32">{t.date}</Table.Th>
               <Table.Th>{t.project}</Table.Th>
               <Table.Th>{t.tasks}</Table.Th>
-              <Table.Th numeric className="w-[150px]">{t.duration}</Table.Th>
+              <Table.Th numeric className="min-w-38">{t.duration}</Table.Th>
               <Table.Th className="w-full">{t.description}</Table.Th>
               <Table.ActionsTh />
             </Table.Head>
@@ -143,7 +151,6 @@ export function TimeEntriesManager() {
                           aria-label={t.date}
                           value={editForm.date || null}
                           onChange={(v) => setEditForm({ ...editForm, date: v ?? "" })}
-                          className="min-w-[110px]"
                         />
                       </Table.Td>
                       <Table.Td muted>{entry.project_name}</Table.Td>
@@ -177,7 +184,7 @@ export function TimeEntriesManager() {
                           type="text"
                           value={editForm.description}
                           onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                          className="min-w-[200px]"
+                          className="min-w-50"
                           placeholder={t.description}
                           aria-label={t.description}
                         />
@@ -196,10 +203,10 @@ export function TimeEntriesManager() {
                   ) : (
                     <>
                       <Table.Td className="tabular-nums">{formatDisplayDate(entry.date)}</Table.Td>
-                      <Table.Td>{entry.project_name}</Table.Td>
-                      <Table.Td muted>{entry.task_title ?? "—"}</Table.Td>
+                      <Table.Td>{cut(entry.project_name, "max-w-48")}</Table.Td>
+                      <Table.Td muted>{cut(entry.task_title, "max-w-48")}</Table.Td>
                       <Table.Td numeric>{formatDuration(entry.duration_minutes)}</Table.Td>
-                      <Table.Td muted className="max-w-[320px] truncate" title={entry.description}>{entry.description || "—"}</Table.Td>
+                      <Table.Td muted>{cut(entry.description, "max-w-80")}</Table.Td>
                       <Table.Actions>
                         <IconButton icon={ICONS.edit} label={t.edit_entry} size="xs" onClick={() => startEdit(entry)} />
                         <IconButton

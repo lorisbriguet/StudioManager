@@ -15,7 +15,7 @@ import {
   Legend,
 } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import { ICONS, StatTile, STAT_VALUE, EmptyState, ListSkeleton } from "../ui";
+import { ICONS, StatTile, STAT_VALUE, EmptyState, ListSkeleton, Tooltip as Hint } from "../ui";
 import { useCountUp } from "../../hooks/useCountUp";
 import { toLocalISO } from "../../utils/localDate";
 import { getPlannedVsActual } from "../../db/queries/tasks";
@@ -74,8 +74,8 @@ export function TimeThisWeek() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
-            <XAxis dataKey="day" tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 10, fill: chart.tickFill }} tickFormatter={(v) => fmtHours(Number(v))} axisLine={false} tickLine={false} />
+            <XAxis dataKey="day" tick={chart.tick} axisLine={false} tickLine={false} />
+            <YAxis tick={chart.tick} tickFormatter={(v) => fmtHours(Number(v))} axisLine={false} tickLine={false} />
             <Tooltip formatter={(value) => fmtHours(Number(value ?? 0))} contentStyle={chart.tooltipStyle} cursor={{ fill: chart.cursorFill }} />
             <Bar dataKey="minutes" fill="var(--color-chart-1)" radius={[4, 4, 0, 0]} />
           </BarChart>
@@ -116,10 +116,10 @@ export function PlannedVsActual() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} layout="vertical">
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
-            <XAxis type="number" tick={{ fontSize: 10, fill: chart.tickFill }} unit="h" axisLine={false} tickLine={false} />
-            <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: chart.tickFill }} width={90} axisLine={false} tickLine={false} />
+            <XAxis type="number" tick={chart.tick} unit="h" axisLine={false} tickLine={false} />
+            <YAxis dataKey="name" type="category" tick={chart.tick} width={90} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={chart.tooltipStyle} cursor={{ fill: chart.cursorFill }} />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Legend wrapperStyle={chart.legendStyle} />
             <Bar dataKey={t.planned} fill="var(--color-chart-3)" radius={[0, 4, 4, 0]} />
             <Bar dataKey={t.tracked} fill="var(--color-chart-1)" radius={[0, 4, 4, 0]} />
           </BarChart>
@@ -183,8 +183,8 @@ export function WeeklyTrendWidget() {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
-            <XAxis dataKey="week" tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 10, fill: chart.tickFill }} unit="h" axisLine={false} tickLine={false} />
+            <XAxis dataKey="week" tick={chart.tick} axisLine={false} tickLine={false} />
+            <YAxis tick={chart.tick} unit="h" axisLine={false} tickLine={false} />
             <Tooltip formatter={(value) => `${value}h`} contentStyle={chart.tooltipStyle} cursor={{ fill: chart.cursorFill }} />
             <Line type="monotone" dataKey="hours" stroke="var(--color-chart-1)" strokeWidth={2} dot={{ r: 3 }} />
           </LineChart>
@@ -237,7 +237,7 @@ export function ProjectTimeDistribution() {
           {chartData.map((d) => (
             <li key={d.name} className="flex items-center gap-2">
               <span className="size-2 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />
-              <span className="truncate flex-1 min-w-0" title={d.name}>{d.name}</span>
+              <Hint content={d.name} whenCut><span className="truncate flex-1 min-w-0">{d.name}</span></Hint>
               <span className="text-muted tabular-nums">{d.pct}%</span>
             </li>
           ))}

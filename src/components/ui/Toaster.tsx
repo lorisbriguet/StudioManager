@@ -1,8 +1,10 @@
 import { Toaster as SonnerToaster, useSonner } from "sonner";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useAppStore } from "../../stores/app-store";
 import { useT } from "../../i18n/useT";
 import { Spinner } from "./Spinner";
+import { STAYS_LIVE } from "./inertBehind";
 import { SURFACE } from "./tokens";
 
 /**
@@ -15,12 +17,15 @@ import { SURFACE } from "./tokens";
  * named in the app's language (sonner appends its "alt+T" hotkey). That
  * region is polite for every kind (sonner has no per-toast option), so an
  * error is also put in ErrorAnnouncer, which interrupts.
+ *
+ * On <body>, outside the page: a dialog makes the page inert, and a toast must
+ * still be read out and clicked over it.
  */
 export function Toaster() {
   const dark = useAppStore((s) => s.darkMode);
   const t = useT();
-  return (
-    <>
+  return createPortal(
+    <div {...{ [STAYS_LIVE]: "" }}>
       <ErrorAnnouncer />
       <SonnerToaster
         position="bottom-right"
@@ -47,7 +52,8 @@ export function Toaster() {
           },
         }}
       />
-    </>
+    </div>,
+    document.body
   );
 }
 

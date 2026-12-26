@@ -20,7 +20,9 @@ import { useExitFade } from "./exitFade";
  *
  *   <Tooltip content={t.open_full_page}><span …>{truncatedText}</span></Tooltip>   (an icon link is IconButton `to`)
  *
- * IconButton shows its `label` this way already. No wrapper element: the
+ *   <Tooltip content={path} whenCut><span className="truncate">{path}</span></Tooltip>   (only when the text does not fit)
+ *
+ * It stays open while the pointer is over the bubble. IconButton shows its `label` this way already. No wrapper element: the
  * handlers go on the child, the bubble renders on <body>.
  */
 
@@ -32,7 +34,13 @@ const GRACE = 100;
 /** Closes the tooltip that is open, if any: there is only one at a time. */
 let hideOpen: (() => void) | null = null;
 
-export function useTooltip(content: ReactNode, { side = "top" as "top" | "bottom" } = {}) {
+/** Text that does not fit its element: an ellipsis, or lines clamped away. */
+const isCut = (el: HTMLElement) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
+
+/** The bubble is portalled, but React events still reach the trigger's ancestors: a click on it is not one on their row. */
+const stop = (e: MouseEvent) => e.stopPropagation();
+
+export function useTooltip(content: ReactNode, { side = "top" as "top" | "bottom", whenCut = false } = {}) {
   const id = useId();
   const anchor = useRef<HTMLElement | null>(null);
   const bubble = useRef<HTMLDivElement>(null);
@@ -45,17 +53,19 @@ export function useTooltip(content: ReactNode, { side = "top" as "top" | "bottom
     setOpen(false);
   }, []);
   const show = useCallback((el: HTMLElement, now = false) => {
+    if (whenCut && !isCut(el)) return;
     anchor.current = el;
     window.clearTimeout(timer.current);
     const other = hideOpen !== null && hideOpen !== hide;
     if (other) hideOpen?.();
     if (now || other) setOpen(true);
     else timer.current = window.setTimeout(() => setOpen(true), DELAY);
-  }, [hide]);
+  }, [hide, whenCut]);
   const leave = useCallback(() => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(hide, GRACE);
   }, [hide]);
+  const stay = useCallback(() => window.clearTimeout(timer.current), []);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   useLayoutEffect(() => {
@@ -114,8 +124,13 @@ export function useTooltip(content: ReactNode, { side = "top" as "top" | "bottom
             ref={setBubble}
             id={id}
             role="tooltip"
+            onMouseEnter={stay}
+            onMouseLeave={leave}
+            onMouseDown={stop}
+            onClick={stop}
+            onContextMenu={stop}
             // `transition-none`: the position is set directly and must never glide.
-            className="fixed z-[70] max-w-60 px-2 py-1 rounded-md text-xs leading-snug text-[var(--color-bg)] bg-[var(--color-text)] shadow-menu pointer-events-none transition-none"
+            className="fixed z-[70] max-w-60 px-2 py-1 rounded-md text-xs leading-snug text-[var(--color-bg)] bg-[var(--color-text)] shadow-menu transition-none"
             // Until placed (before the first paint): far off screen and transparent, never at 0,0.
             style={{ top: -9999, left: -9999, opacity: 0 }}
           >
@@ -134,13 +149,16 @@ type TriggerProps = ReturnType<typeof useTooltip>["triggerProps"];
 export function Tooltip({
   content,
   side,
+  whenCut,
   children,
 }: {
   content: ReactNode;
   side?: "top" | "bottom";
+  /** Only when the element's text is cut (truncate, line-clamp): the full text. */
+  whenCut?: boolean;
   children: ReactElement<Partial<TriggerProps> & { "aria-label"?: string }>;
 }) {
-  const tip = useTooltip(content, { side });
+  const tip = useTooltip(content, { side, whenCut });
   const own = children.props;
   // A tooltip repeating the element's name (an IconButton's label) is not a
   // description: linking it would make screen readers say it twice.

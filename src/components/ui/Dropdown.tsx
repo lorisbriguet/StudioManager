@@ -329,7 +329,6 @@ interface DropdownSelectCommon {
   disabled?: boolean;
   id?: string;
   className?: string;
-  title?: string;
   align?: "start" | "end";
   /** Open on mount (inline cell editors). */
   defaultOpen?: boolean;
@@ -377,7 +376,6 @@ export function DropdownSelect(props: DropdownSelectProps) {
     disabled,
     id,
     className = "",
-    title,
     align,
     defaultOpen,
     autoFocus,
@@ -494,7 +492,6 @@ export function DropdownSelect(props: DropdownSelectProps) {
         ref={triggerRef}
         type="button"
         id={triggerId}
-        title={title}
         disabled={disabled}
         role="combobox"
         aria-haspopup="listbox"

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { openExternal } from "../../lib/openExternal";
-import { ICONS, Button, IconButton, FilterChip, Callout, EmptyState } from "../ui";
+import { ICONS, Button, IconButton, FilterChip, Callout, EmptyState, Tooltip } from "../ui";
 import { useT } from "../../i18n/useT";
 import { notify } from "../../lib/notify";
 import { logError } from "../../lib/log";
@@ -100,7 +100,7 @@ export function PaperlessInbox({
       {inbox.offline && <Callout tone="warning">{t.paperless_offline}</Callout>}
       {inbox.error && (
         <Callout tone="danger">
-          <span title={inbox.error}>{t[paperlessErrorKey(inbox.error)]}</span> {t.paperless_error_hint}
+          <Tooltip content={inbox.error}><span>{t[paperlessErrorKey(inbox.error)]}</span></Tooltip> {t.paperless_error_hint}
         </Callout>
       )}
 

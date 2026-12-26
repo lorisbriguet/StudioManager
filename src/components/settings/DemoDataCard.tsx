@@ -61,7 +61,7 @@ export function DemoDataCard() {
         </Select>
       </SettingRow>
       <div className="pt-1 pb-2">
-        <Button type="button" icon={ICONS.demoData} onClick={() => void load()} disabled={blocked || loading} loading={loading} title={testMode ? t.demo_data_blocked_test : presentationMode ? t.demo_data_blocked_presentation : undefined}>
+        <Button type="button" icon={ICONS.demoData} onClick={() => void load()} loading={loading} disabledReason={testMode ? t.demo_data_blocked_test : presentationMode ? t.demo_data_blocked_presentation : undefined}>
           {t.demo_data_load}
         </Button>
       </div>

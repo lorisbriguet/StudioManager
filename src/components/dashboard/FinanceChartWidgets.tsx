@@ -52,8 +52,8 @@ export function ChartRevenue() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} barGap={2}>
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="name" tick={chart.tick} axisLine={false} tickLine={false} />
+            <YAxis tick={chart.tick} axisLine={false} tickLine={false} />
             <Tooltip
               formatter={(value) => [formatMoney(Number(value ?? 0), "CHF"), ""]}
               contentStyle={chart.tooltipStyle}

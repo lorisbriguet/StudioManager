@@ -87,7 +87,7 @@ export function CommandPalette() {
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="off"
-            className="w-full py-3 text-base outline-none bg-transparent border-none"
+            className="w-full py-3 text-sm outline-none bg-transparent border-none"
             autoFocus
           />
           <Kbd>Esc</Kbd>

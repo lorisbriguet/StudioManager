@@ -14,6 +14,7 @@ import { VatThresholdCallout } from "../components/dashboard/VatThresholdCallout
 import {
   ICONS,
   ICON_SIZE,
+  ListRow,
   MenuItem,
   PageHeader,
   Button,
@@ -24,7 +25,6 @@ import {
   SectionLabel,
   AddRow,
   Card,
-  MENU_ITEM,
   MENU_DIVIDER,
 } from "../components/ui";
 import { useT } from "../i18n/useT";
@@ -144,23 +144,11 @@ function PresetDropdown() {
           {userPresets.map((preset) => (
             <div
               key={preset.id}
-              className={`flex items-center rounded-md group/item transition-colors ${
-                activePresetId === preset.id
-                  ? "bg-accent-tint"
-                  : "hover:bg-[var(--color-hover-row)]"
-              }`}
+              className="flex items-center group/item"
             >
-              <button
-                type="button"
-                onClick={() => handleLoadPreset(preset)}
-                className={`${MENU_ITEM} flex-1 min-w-0 ${
-                  activePresetId === preset.id
-                    ? "text-accent-text font-medium"
-                    : "text-[var(--color-text-secondary)]"
-                }`}
-              >
-                <span className="truncate">{preset.name}</span>
-              </button>
+              <MenuItem selected={activePresetId === preset.id} onClick={() => handleLoadPreset(preset)} className="flex-1 min-w-0">
+                {preset.name}
+              </MenuItem>
               <IconButton
                 icon={ICONS.delete}
                 label={t.delete_preset}
@@ -319,19 +307,14 @@ export function DashboardPage() {
                     const label = t[entry.labelKey as keyof typeof t] ?? entry.labelKey;
                     const alreadyUsed = widgets.some((w) => w.type === entry.type);
                     return (
-                      <button
+                      <ListRow
                         key={entry.type}
-                        type="button"
+                        fill
                         disabled={alreadyUsed}
                         onClick={() => { addWidget(entry.type as WidgetType); setShowWidgetPanel(false); }}
-                        className={`text-left px-3 py-2 text-sm rounded-lg transition-colors ${
-                          alreadyUsed
-                            ? "cursor-not-allowed opacity-50"
-                            : "hover:bg-[var(--color-hover-row)] bg-[var(--color-input-bg)]"
-                        }`}
                       >
-                        <div className="font-medium text-xs">{label}</div>
-                      </button>
+                        <span className="font-medium text-xs">{label}</span>
+                      </ListRow>
                     );
                   })}
                 </div>
@@ -370,6 +353,8 @@ export function DashboardPage() {
           resizeConfig={{ enabled: editable, handles: ["s", "w", "e", "n", "sw", "nw", "se", "ne"] }}
           compactor={verticalCompactor}
           margin={[16, 16] as [number, number]}
+          // The cards start under the title and end under the buttons.
+          containerPadding={[0, 0]}
           autoSize
         >
           {sortedWidgets.map((widget, idx) => (

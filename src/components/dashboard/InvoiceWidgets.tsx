@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import { ICONS, ICON_SIZE, EmptyState, ListSkeleton } from "../ui";
+import { ICONS, ICON_SIZE, EmptyState, ListSkeleton, Tooltip as Hint } from "../ui";
 import { useInvoices } from "../../db/hooks/useInvoices";
 import { useClients } from "../../db/hooks/useClients";
 import { todayLocalISO } from "../../utils/localDate";
@@ -31,9 +31,11 @@ export function InvoiceStatusIcon({ status }: { status: string }) {
   const label = (t as Record<string, string>)[status] ?? status;
   if (!Icon) return null;
   return (
-    <span role="img" aria-label={label} title={label} className={`inline-flex align-[-1px] ml-2 ${invoiceStatusTextClass(status)}`}>
-      <Icon size={ICON_SIZE.control} aria-hidden />
-    </span>
+    <Hint content={label}>
+      <span role="img" aria-label={label} className={`inline-flex align-[-1px] ml-2 ${invoiceStatusTextClass(status)}`}>
+        <Icon size={ICON_SIZE.control} aria-hidden />
+      </span>
+    </Hint>
   );
 }
 
@@ -212,8 +214,8 @@ export function InvoiceAging() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} margin={{ top: 4, right: 4, left: -8, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
-            <XAxis dataKey="bracket" tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} unit="d" />
-            <YAxis tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} allowDecimals={false} />
+            <XAxis dataKey="bracket" tick={chart.tick} axisLine={false} tickLine={false} unit="d" />
+            <YAxis tick={chart.tick} axisLine={false} tickLine={false} allowDecimals={false} />
             <Tooltip
               contentStyle={chart.tooltipStyle}
               cursor={{ fill: chart.cursorFill }}

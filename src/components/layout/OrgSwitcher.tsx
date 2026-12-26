@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronsUpDown } from "lucide-react";
-import { ICONS, ICON_SIZE, ContextMenu, type ContextMenuItem } from "../ui";
+import { ICONS, ICON_SIZE, ContextMenu, ListRow, type ContextMenuItem } from "../ui";
 import { useOrgStore } from "../../stores/org-store";
 import { useTimerActions } from "../../hooks/useTimerActions";
 import { switchOrganisation, defaultSwitchDeps } from "../../lib/switchOrganisation";
 import { notify } from "../../lib/notify";
+import { collapseFade } from "./collapseFade";
 import { useT } from "../../i18n/useT";
 
 export function OrgSwitcher({ collapsed, onCreate }: { collapsed: boolean; onCreate: () => void }) {
@@ -55,24 +56,20 @@ export function OrgSwitcher({ collapsed, onCreate }: { collapsed: boolean; onCre
 
   return (
     <>
-      <button
+      {/* The initial keeps its place and the text fades, as in the nav links: the width is what moves. */}
+      <ListRow
         ref={btnRef}
-        type="button"
         onClick={openMenu}
         aria-label={`${t.organisation}: ${active?.name ?? ""}`}
         aria-haspopup="menu"
-        className={`flex items-center gap-2 w-full rounded-lg px-2 py-1.5 text-sm hover:bg-[var(--color-hover-row)] ${collapsed ? "justify-center" : ""}`}
+        className="pl-3 overflow-hidden"
       >
         <span className="flex items-center justify-center w-6 h-6 rounded-md bg-[var(--color-input-bg)] text-xs font-semibold shrink-0">
           {(active?.name ?? "?").slice(0, 1).toUpperCase()}
         </span>
-        {!collapsed && (
-          <>
-            <span className="truncate flex-1 text-left font-medium">{active?.name}</span>
-            <ChevronsUpDown size={ICON_SIZE.menu} className="text-muted shrink-0" />
-          </>
-        )}
-      </button>
+        <span className={`truncate flex-1 font-medium ${collapseFade(!collapsed)}`}>{active?.name}</span>
+        <ChevronsUpDown size={ICON_SIZE.menu} className={`text-muted shrink-0 ${collapseFade(!collapsed)}`} />
+      </ListRow>
       {menu && <ContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
     </>
   );

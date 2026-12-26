@@ -193,6 +193,8 @@ export function Popover({
       const t = e.target as Node;
       const self = panelRef.current;
       if (self?.contains(t) || anchor?.current?.contains(t)) return;
+      // The bubble of a hint: on <body>, but not a click elsewhere.
+      if (t instanceof Element && t.closest('[role="tooltip"]')) return;
       for (const [panel, n] of openPanels) if (n > seq && panel.contains(t)) return;
       onCloseRef.current(false);
     };

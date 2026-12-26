@@ -395,7 +395,7 @@ export function TasksPage() {
                   <div key={tk.id} data-task-row>
                     <div
                       data-list-row
-                      className={`flex items-center gap-3 px-4 py-2.5 group/task${taskIdxById.get(tk.id) === focusIdx ? " focus-row" : ""}`}
+                      className={`flex items-center gap-3 px-4 py-1 min-h-10 group/task${taskIdxById.get(tk.id) === focusIdx ? " focus-row" : ""}`}
                       onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, item: tk }); }}
                     >
                       <Checkbox
@@ -685,7 +685,7 @@ function SortableProjectGroup({ id, children }: { id: number; children: (dragHan
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : undefined,
-    zIndex: isDragging ? 50 : undefined,
+    zIndex: isDragging ? 55 : undefined,
   };
 
   return (

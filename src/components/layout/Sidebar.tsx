@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useRef, type KeyboardEvent as ReactKeyboa
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { BrandLogo, BrandMark } from "../BrandLogo";
+import { collapseFade } from "./collapseFade";
 import { OrgSwitcher } from "./OrgSwitcher";
 import { OrgCreateDialog } from "../OrgCreateDialog";
 import { useAppStore } from "../../stores/app-store";
@@ -43,10 +44,6 @@ const navItems: SidebarItem[] = [
   { to: "/profile", icon: ICONS.profile, labelKey: "profile" },
   { to: "/settings", icon: ICONS.settings, labelKey: "settings" },
 ];
-
-/** A label that stays in place while the width moves: out in the first 80 ms, back once the width has landed. */
-const fade = (shown: boolean) =>
-  `transition-opacity duration-instant ${shown ? "opacity-100 delay-normal" : "opacity-0"}`;
 
 export function Sidebar() {
   const collapsed = useAppStore((s) => s.sidebarCollapsed);
@@ -147,8 +144,8 @@ export function Sidebar() {
       }`}
     >
       <div className="relative flex items-center h-14 shrink-0 border-b border-sidebar-border">
-        <span aria-hidden={collapsed || undefined} className={`absolute left-5.5 ${fade(!collapsed)}`}><BrandLogo className="h-6" /></span>
-        <span aria-hidden={!collapsed || undefined} className={`absolute left-5 ${fade(collapsed)}`}><BrandMark className="h-3.5" /></span>
+        <span aria-hidden={collapsed || undefined} className={`absolute left-5.5 ${collapseFade(!collapsed)}`}><BrandLogo className="h-6" /></span>
+        <span aria-hidden={!collapsed || undefined} className={`absolute left-5 ${collapseFade(collapsed)}`}><BrandMark className="h-3.5" /></span>
       </div>
       <div className="px-2 pt-2">
         <OrgSwitcher collapsed={collapsed} onCreate={() => setCreateOpen(true)} />
@@ -199,7 +196,7 @@ export function Sidebar() {
                   <CountBadge value={badgeCount} tone="danger" max={9} className="absolute -top-1.5 -right-1.5" />
                 )}
               </span>
-              <span className={`whitespace-nowrap ${fade(!collapsed)}`}>{label}</span>
+              <span className={`whitespace-nowrap ${collapseFade(!collapsed)}`}>{label}</span>
             </NavLink>
           );
           return collapsed ? (

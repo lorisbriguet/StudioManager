@@ -19,13 +19,17 @@ interface Props {
   onClear: () => void;
 }
 
+/** Render it last in the element that scrolls (the page, or a page's own list). */
 export function BulkActionBar({ count, actions, onClear }: Props) {
   const t = useT();
   const ref = useExitFade<HTMLDivElement>("bar");
   if (count === 0) return null;
 
   return (
-    // The surface without its border, as before: the shadow alone lifts the bar.
+    <>
+    {/* Room at the end of the page, so its last rows can scroll clear of the bar. */}
+    <div data-bulk-room aria-hidden="true" className="h-15 shrink-0" />
+    {/* The surface without its border, as before: the shadow alone lifts the bar. */}
     <div ref={ref} className={`${SURFACE_FILL} shadow-menu fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 px-4 py-2.5 bulk-bar-animate`}>
       <span className="text-sm font-medium whitespace-nowrap">
         {count} {t.selected}
@@ -43,5 +47,6 @@ export function BulkActionBar({ count, actions, onClear }: Props) {
       ))}
       <IconButton icon={ICONS.close} label={t.cancel} onClick={onClear} />
     </div>
+    </>
   );
 }

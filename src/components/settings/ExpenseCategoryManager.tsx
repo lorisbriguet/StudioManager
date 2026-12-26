@@ -6,7 +6,7 @@ import { useExpenseCategories, useCreateExpenseCategory, useUpdateExpenseCategor
 import { isCategoryInUse } from "../../db/queries/expenses";
 import type { ExpenseCategory } from "../../types/expense";
 import { getNamedTagColor } from "../../lib/tagColors";
-import { Button, ICONS, IconButton, Input, Select, Table } from "../ui";
+import { Button, ICONS, IconButton, Input, Select, Table, Tooltip } from "../ui";
 import { ColorSwatchPicker } from "./ColorSwatchPicker";
 
 export function ExpenseCategoryManager() {
@@ -149,11 +149,14 @@ export function ExpenseCategoryManager() {
                     {cat.color ? (() => {
                       const c = getNamedTagColor(cat.color);
                       return (
-                        <span
-                          className="inline-block w-5 h-5 rounded-full"
-                          style={{ background: c.bg, border: `2px solid color-mix(in srgb, ${c.text} 25%, transparent)` }}
-                          title={cat.color}
-                        />
+                        <Tooltip content={cat.color}>
+                          <span
+                            role="img"
+                            aria-label={cat.color}
+                            className="inline-block w-5 h-5 rounded-full"
+                            style={{ background: c.bg, border: `2px solid color-mix(in srgb, ${c.text} 25%, transparent)` }}
+                          />
+                        </Tooltip>
                       );
                     })() : (
                       <span className="text-xs text-muted">auto</span>

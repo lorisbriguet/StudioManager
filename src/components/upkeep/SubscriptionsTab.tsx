@@ -82,7 +82,7 @@ export function SubscriptionsTab() {
 
       <QueryState query={subsQuery} skeleton={<TableSkeleton columns={7} />} errorMessage={t.load_error_upkeep}>
       {() => (
-      <Table>
+      <Table singleLine>
         <Table.Head>
           <Table.Th>{t.name}</Table.Th>
           <Table.Th>{t.upkeep_col_renews}</Table.Th>
@@ -98,8 +98,8 @@ export function SubscriptionsTab() {
             return (
               <Table.Row key={s.id} className={off ? "opacity-50" : ""}>
                 <Table.Td>
-                  <div className="font-medium">{s.name}</div>
-                  {s.plan && <div className="text-xs text-muted">{s.plan}</div>}
+                  <span className="font-medium">{s.name}</span>
+                  {s.plan && <span className="ml-2 text-xs text-muted">{s.plan}</span>}
                 </Table.Td>
                 <Table.Td className="tabular-nums">{off ? "" : formatDisplayDate(s.renews_on)}</Table.Td>
                 <Table.Td muted>

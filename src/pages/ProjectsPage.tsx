@@ -397,6 +397,16 @@ export function ProjectsPage() {
         </div>
         )}
         </QueryState>
+        <BulkActionBar
+          count={bulk.count}
+          onClear={bulk.clearSelection}
+          actions={[
+            { label: t.mark_active, icon: ICONS.markActive, onClick: () => bulkSetStatus("active") },
+            { label: t.mark_completed, icon: ICONS.markDone, onClick: () => bulkSetStatus("completed") },
+            { label: t.mark_on_hold, icon: ICONS.onHold, onClick: () => bulkSetStatus("on_hold") },
+            { label: t.delete, icon: ICONS.delete, onClick: bulkDelete, danger: true },
+          ]}
+        />
       </div>
 
       {ctxMenu && (
@@ -430,17 +440,6 @@ export function ProjectsPage() {
           <ProjectDetailContent key={peekId} projectId={peekId} compact />
         </SidePeek>
       )}
-
-      <BulkActionBar
-        count={bulk.count}
-        onClear={bulk.clearSelection}
-        actions={[
-          { label: t.mark_active, icon: ICONS.markActive, onClick: () => bulkSetStatus("active") },
-          { label: t.mark_completed, icon: ICONS.markDone, onClick: () => bulkSetStatus("completed") },
-          { label: t.mark_on_hold, icon: ICONS.onHold, onClick: () => bulkSetStatus("on_hold") },
-          { label: t.delete, icon: ICONS.delete, onClick: bulkDelete, danger: true },
-        ]}
-      />
     </div>
   );
 }

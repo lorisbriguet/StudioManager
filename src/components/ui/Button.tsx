@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
+import { Tooltip } from "./Tooltip";
 import { Spinner } from "./Spinner";
 import { CONTROL_BOX } from "./tokens";
 import { ICON_SIZE, renderIcon, type IconProp } from "./icons";
@@ -20,12 +21,17 @@ import { ICON_SIZE, renderIcon, type IconProp } from "./icons";
  */
 export type ButtonVariant = "primary" | "secondary" | "outline" | "danger" | "link";
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "title"> {
   variant?: ButtonVariant;
   /** Leading icon: a lucide component, drawn at 12px (ICON_SIZE.control). An element is kept as is. */
   icon?: IconProp;
   /** Busy state: replaces the icon with a spinner; aria-disabled and clicks ignored, focus kept. */
   loading?: boolean;
+  /**
+   * Why it can't be used now: turns it off and shows the reason in a Tooltip. aria-disabled,
+   * not `disabled`: a disabled button gets no hover and no focus, so nobody could read it.
+   */
+  disabledReason?: string;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -52,6 +58,7 @@ export function Button({
   children,
   className = "",
   disabled,
+  disabledReason,
   // "button", not the browser's "submit": a Button inside a form only submits it when asked to.
   type = "button",
   onClick,
@@ -60,17 +67,18 @@ export function Button({
   // Loading keeps the button focusable (a disabled button drops focus to <body>):
   // aria-disabled, and clicks (also a form's Enter submit) are swallowed.
   const busy = loading && !disabled;
-  return (
+  const blocked = !!disabledReason;
+  const button = (
     <button
       type={type}
       className={`inline-flex items-center gap-1.5 font-medium whitespace-nowrap transition-colors focus-accent disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed ${
         variant === "link" ? LINK_BOX : BOX
       } ${variantClasses[variant]} ${className}`}
-      disabled={disabled}
-      aria-disabled={busy || undefined}
+      disabled={disabled && !blocked}
+      aria-disabled={busy || blocked || undefined}
       aria-busy={loading || undefined}
       onClick={(e) => {
-        if (loading) {
+        if (loading || blocked) {
           e.preventDefault();
           return;
         }
@@ -88,4 +96,5 @@ export function Button({
       {children}
     </button>
   );
+  return disabledReason ? <Tooltip content={disabledReason}>{button}</Tooltip> : button;
 }

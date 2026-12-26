@@ -22,6 +22,7 @@ import {
   FIELD_LABEL,
   Toggle,
   NavItem,
+  Tooltip,
 } from "../components/ui";
 import { useForm, useWatch } from "react-hook-form";
 import { Landmark, type LucideIcon } from "lucide-react";
@@ -402,13 +403,11 @@ export function ActivityRow({
       <Input value={en} onChange={(e) => setEn(e.target.value)} onBlur={commit} aria-label={t.activity_name_en} />
       <div className="flex items-center gap-1">
         {untranslated && (
-          <span
-            title={t.activity_untranslated}
-            aria-label={t.activity_untranslated}
-            className="text-[var(--color-warning-text)]"
-          >
-            <ICONS.warning size={ICON_SIZE.control} />
-          </span>
+          <Tooltip content={t.activity_untranslated}>
+            <span role="img" aria-label={t.activity_untranslated} className="text-[var(--color-warning-text)]">
+              <ICONS.warning size={ICON_SIZE.control} />
+            </span>
+          </Tooltip>
         )}
         <IconButton icon={ICONS.close} label={removeLabel} tone="danger" onClick={onDelete} />
       </div>

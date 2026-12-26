@@ -19,7 +19,7 @@ import {
   FormActions,
   Popover,
   Textarea,
-  MENU_ITEM,
+  MenuItem,
 } from "../components/ui";
 import { deleteWithUndo } from "../lib/undo";
 import * as v from "../lib/validate";
@@ -960,17 +960,15 @@ function DesignationInput({
           aria-label={t.designation}
         >
           {filtered.map((tk, idx) => (
-            <button
+            <MenuItem
               key={`${tk.title}-${idx}`}
-              type="button"
               onClick={() => {
                 onChange(tk.title);
                 setOpen(false);
               }}
-              className={`${MENU_ITEM} cursor-pointer hover:bg-[var(--color-hover-row)]`}
             >
               {tk.title}
-            </button>
+            </MenuItem>
           ))}
         </Popover>
       )}

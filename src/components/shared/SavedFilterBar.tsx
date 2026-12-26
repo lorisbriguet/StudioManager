@@ -148,7 +148,7 @@ function ConditionRow({
           onChange({ field: e.target.value, operator: newOp, value: "" });
         }}
         fullWidth={false}
-        className="min-w-[80px]"
+        className="min-w-20"
       >
         {fields.map((f) => (
           <option key={f.key} value={f.key}>{f.label}</option>
@@ -170,7 +170,7 @@ function ConditionRow({
           aria-label={t.value}
           onChange={(e) => onChange({ ...condition, value: e.target.value })}
           fullWidth={false}
-        className="min-w-[80px]"
+        className="min-w-20"
         >
           <option value="">--</option>
           {fieldDef.options.map((opt) => (
@@ -339,7 +339,8 @@ export function SavedFilterBar({ page, currentFilters, onApply, activeFilterId, 
           </div>
         </div>
       ))}
-      <div className="flex items-center gap-2 ml-26.5">
+      <div className="flex items-center gap-1.5">
+        <div className={`${LOGIC_COLUMN} shrink-0`} />
         <Button
           variant="link"
           icon={ICONS.add}

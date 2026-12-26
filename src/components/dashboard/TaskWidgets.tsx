@@ -265,8 +265,8 @@ export function BusiestDay() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 10, fill: chart.tickFill }} width={25} axisLine={false} tickLine={false} />
+            <XAxis dataKey="name" tick={chart.tick} axisLine={false} tickLine={false} />
+            <YAxis tick={chart.tick} width={25} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={chart.tooltipStyle} />
             <Bar dataKey="count" fill="var(--color-accent)" radius={[4, 4, 0, 0]} name={t.tasks_due} />
           </BarChart>

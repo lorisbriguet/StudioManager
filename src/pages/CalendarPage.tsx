@@ -12,7 +12,7 @@ import {
   Callout,
   FilterChip,
   SegmentedControl,
-  MENU_ITEM,
+  MenuItem,
   ContextMenu,
   type ContextMenuState,
 } from "../components/ui";
@@ -786,21 +786,18 @@ export function QuickCreatePopup({
             className="max-h-40 overflow-y-auto"
           >
             {suggestions.map((task, i) => (
-              <button
+              <MenuItem
                 key={task.id}
-                type="button"
                 role="option"
+                active={i === 0}
                 aria-selected={i === 0}
                 tabIndex={-1}
                 // Keep focus (and the caret) in the input.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => handleSelectTask(task)}
-                className={`${MENU_ITEM} cursor-pointer text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-row)] hover:text-[var(--color-text)] ${
-                  i === 0 ? "bg-[var(--color-hover-row)] text-[var(--color-text)]" : ""
-                }`}
               >
-                <span className="truncate">{task.title}</span>
-              </button>
+                {task.title}
+              </MenuItem>
             ))}
           </Popover>
         )}

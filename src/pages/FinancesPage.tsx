@@ -322,8 +322,8 @@ export function FinancesPage() {
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={chartData} barGap={2}>
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} />
-            <XAxis dataKey="name" tick={{ fontSize: 11, fill: chart.tickFill }} />
-            <YAxis tick={{ fontSize: 11, fill: chart.tickFill }} />
+            <XAxis dataKey="name" tick={chart.tick} />
+            <YAxis tick={chart.tick} />
             <Tooltip
               formatter={(value, name) => [formatMoney(Number(value ?? 0), "CHF"), name]}
               contentStyle={chart.tooltipStyle}

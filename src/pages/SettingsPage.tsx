@@ -704,7 +704,7 @@ export function SettingsPage() {
               <SettingsCard title={t.backup} desc={t.backup_desc}>
               <SettingRow label={t.backup_directory}>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted truncate max-w-[180px]" title={backupPath}>{backupPath || t.not_set}</span>
+                  <Tooltip content={backupPath} whenCut><span className="text-xs text-muted truncate max-w-45">{backupPath || t.not_set}</span></Tooltip>
                   <Button type="button" variant="outline" icon={ICONS.openFolder} onClick={() => browseBackupDir()}>
                     {t.browse}
                   </Button>
@@ -713,7 +713,7 @@ export function SettingsPage() {
               </SettingRow>
               <SettingRow label={t.backup_directory_2}>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted truncate max-w-[180px]" title={backupPath2}>{backupPath2 || t.not_set}</span>
+                  <Tooltip content={backupPath2} whenCut><span className="text-xs text-muted truncate max-w-45">{backupPath2 || t.not_set}</span></Tooltip>
                   <Button type="button" variant="outline" icon={ICONS.openFolder} onClick={() => browseBackupDir(true)}>
                     {t.browse}
                   </Button>
@@ -745,7 +745,7 @@ export function SettingsPage() {
                 </div>
               </SettingRow>
               <div className="py-3 flex items-center gap-2">
-                <Button type="button" icon={ICONS.disk} onClick={runBackup} disabled={backing || !backupPath || testMode || presentationMode} title={testMode ? t.demo_data_blocked_test : presentationMode ? t.demo_data_blocked_presentation : undefined}>
+                <Button type="button" icon={ICONS.disk} onClick={runBackup} disabled={backing || !backupPath} disabledReason={testMode ? t.demo_data_blocked_test : presentationMode ? t.demo_data_blocked_presentation : undefined}>
                   {backing ? t.backing_up : t.backup_now}
                 </Button>
               </div>

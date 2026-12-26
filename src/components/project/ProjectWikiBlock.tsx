@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWikiArticlesByProject, useWikiArticles, useUpdateWikiArticle } from "../../db/hooks/useWiki";
-import { Button, EmptyState, ICONS, ICON_SIZE, ListSkeleton, Tag } from "../ui";
+import { Button, EmptyState, ICONS, ListRow, ListSkeleton, Tag } from "../ui";
 import { useT } from "../../i18n/useT";
 import { LinkPicker } from "./LinkPicker";
 
@@ -25,19 +25,14 @@ export function ProjectWikiBlock({ projectId }: { projectId: number }) {
       {wikiArticles && wikiArticles.length > 0 && (
         <div className="divide-y divide-[var(--color-border-divider)]">
           {wikiArticles.map((article: { id: number; title: string; tags?: string[] }) => (
-            <button
-              key={article.id}
-              onClick={() => navigate(`/wiki?article=${article.id}`)}
-              className="w-full flex items-center gap-2 py-1.5 text-left hover:bg-[var(--color-hover-row)] rounded-md px-1 transition-colors"
-            >
-              <ICONS.wikiArticle size={ICON_SIZE.menu} className="text-muted shrink-0" />
-              <span className="text-sm truncate">{article.title}</span>
+            <ListRow key={article.id} icon={ICONS.wikiArticle} onClick={() => navigate(`/wiki?article=${article.id}`)}>
+              <span className="truncate">{article.title}</span>
               <div className="flex items-center gap-1 ml-auto shrink-0">
                 {(article.tags ?? []).map((tag: string) => (
                   <Tag key={tag} name={tag} />
                 ))}
               </div>
-            </button>
+            </ListRow>
           ))}
         </div>
       )}

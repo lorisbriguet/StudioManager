@@ -27,7 +27,7 @@ import {
   CountBadge,
   ContextMenu,
   type ContextMenuState,
-  MENU_ITEM,
+  MenuItem,
   BulkActionBar,
   SortHeader,
   sortRows,
@@ -438,8 +438,10 @@ export function ExpensesPage() {
                     >
                       <Table.Select checked={bulk.selected.has(exp.id)} onToggle={(shift) => bulk.toggleItem(exp.id, shift)} label={t.select_row.replace("{name}", exp.reference || exp.supplier)} />
                       <Table.Td className="font-medium">{exp.reference}</Table.Td>
-                      <Table.Td className={narrow ? "w-full max-w-0 truncate" : ""} title={narrow ? exp.supplier : undefined}>{exp.supplier}</Table.Td>
-                      <Table.Td title={narrow ? categoryName(exp.category_code) : undefined}>
+                      <Tooltip content={exp.supplier} whenCut>
+                        <Table.Td className={narrow ? "w-full max-w-0 truncate" : ""}>{exp.supplier}</Table.Td>
+                      </Tooltip>
+                      <Table.Td>
                         <Tag name={exp.category_code} color={categoryMap.get(exp.category_code)?.color || undefined} />
                         <span className={narrow ? "sr-only" : "ml-1 text-xs text-muted"}>{categoryName(exp.category_code)}</span>
                       </Table.Td>
@@ -884,20 +886,16 @@ export function NewExpenseForm({
               className="max-h-48 overflow-y-auto"
             >
               {suggestions.map((s) => (
-                <button
+                <MenuItem
                   key={s.supplier}
-                  type="button"
                   onMouseDown={() => {
                     pickingSuggestionRef.current = true;
                     selectSupplier(s);
                   }}
-                  className={`${MENU_ITEM} justify-between cursor-pointer hover:bg-[var(--color-hover-row)]`}
+                  trailing={`${s.category_code} / ${formatMoney(lastAmount(s).amount, lastAmount(s).currency)}`}
                 >
-                  <span>{s.supplier}</span>
-                  <span className="text-xs text-muted">
-                    {s.category_code} / {formatMoney(lastAmount(s).amount, lastAmount(s).currency)}
-                  </span>
-                </button>
+                  {s.supplier}
+                </MenuItem>
               ))}
             </Popover>
           )}

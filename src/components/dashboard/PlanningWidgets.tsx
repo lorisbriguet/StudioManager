@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ICONS, ICON_SIZE, StatTile, Textarea, EmptyState, ListSkeleton } from "../ui";
+import { ICONS, ListRow, StatTile, Textarea, EmptyState, ListSkeleton } from "../ui";
 import { useProjects } from "../../db/hooks/useProjects";
 import { useChanged } from "../../hooks/useChanged";
 // V1.11 C1: task-list widgets (today, overdue, deadlines, this-week, stale,
@@ -117,16 +117,9 @@ export function QuickCreate() {
       <WidgetTitle>{t.quick_create}</WidgetTitle>
       <div className="flex-1 grid grid-cols-2 gap-2 content-start">
         {items.map((item) => (
-          <button
-            key={item.to}
-            type="button"
-            onClick={() => navigate(item.to)}
-            aria-label={item.name}
-            className="flex items-center gap-2 min-w-0 px-3 py-2 text-sm rounded-lg bg-[var(--color-input-bg)] hover:bg-[var(--color-hover-row)] transition-colors"
-          >
-            <item.icon size={ICON_SIZE.callout} className="text-muted shrink-0" />
+          <ListRow key={item.to} fill icon={item.icon} onClick={() => navigate(item.to)} aria-label={item.name}>
             <span className="min-w-0 truncate">{item.label}</span>
-          </button>
+          </ListRow>
         ))}
       </div>
     </WidgetShell>

@@ -806,7 +806,7 @@ function SortableRow({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : undefined,
-    zIndex: isDragging ? 50 : undefined,
+    zIndex: isDragging ? 55 : undefined,
   };
 
   const isTimerActive = activeTimer?.taskId === row.id;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useId, useState, type ReactNode, type KeyboardEvent 
 import { createPortal } from "react-dom";
 import { ICONS } from "./icons";
 import { useExitFade } from "./exitFade";
+import { useInertBehind } from "./inertBehind";
 import { focusedElement } from "./focusedElement";
 import { useT } from "../../i18n/useT";
 import { IconButton } from "./IconButton";
@@ -64,7 +65,9 @@ function isShown(el: HTMLElement): boolean {
 export function Modal({ open, onClose, title, children, footer, size = "sm", position = "center", padding = true, ...aria }: ModalProps) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
-  const backdropRef = useExitFade<HTMLDivElement>("modal");
+  const backdrop = useRef<HTMLDivElement>(null);
+  const backdropRef = useExitFade("modal", backdrop);
+  useInertBehind(open, backdrop);
   const titleId = useId();
   // Where the press began: a drag from a field (selecting text) that ends on
   // the backdrop is not a backdrop click.
