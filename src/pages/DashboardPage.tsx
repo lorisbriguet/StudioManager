@@ -4,7 +4,7 @@ import type { Layout } from "react-grid-layout";
 import { ChevronDown, Lock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useClients } from "../db/hooks/useClients";
-import { useDashboardStore, WIDGET_CATALOG, DASHBOARD_BREAKPOINTS, DASHBOARD_COLS, isFullWidthLayout, presetJson, presetLayout, type WidgetType, type DashboardWidget } from "../stores/dashboard-store";
+import { useDashboardStore, WIDGET_CATALOG, DASHBOARD_BREAKPOINTS, DASHBOARD_COLS, isFullWidthLayout, presetJson, presetLayout, differsFromPreset, type WidgetType, type DashboardWidget } from "../stores/dashboard-store";
 import type { LayoutItem } from "react-grid-layout";
 import { renderWidget } from "../components/dashboard/widgets";
 import { ErrorBoundary } from "react-error-boundary";
@@ -14,8 +14,7 @@ import { VatThresholdCallout } from "../components/dashboard/VatThresholdCallout
 import { ICONS, ICON_SIZE, MenuItem, PageHeader, Button, EmptyState, Select, Popover, IconButton, SectionLabel, AddRow, Card } from "../components/ui";
 import { MENU_ITEM, MENU_DIVIDER } from "../components/ui/Dropdown";
 import { useT } from "../i18n/useT";
-import { deleteWithUndo } from "../lib/undo";
-import { notify } from "../lib/notify";
+import { deleteWithUndo, pushUndoable } from "../lib/undo";
 import { useDashboardPresets, useCreateDashboardPreset, useUpdateDashboardPreset, useDeleteDashboardPreset } from "../db/hooks/useDashboardPresets";
 import "react-grid-layout/css/styles.css";
 
@@ -87,7 +86,11 @@ function PresetDropdown() {
     });
   };
 
-  const displayName = activePresetId !== null ? activePresetName : t.custom_layout;
+  // Moving, resizing, adding and removing count alike: the preset keeps its name, marked as modified.
+  const activePreset = presets?.find((p) => p.id === activePresetId);
+  const modified = activePreset !== undefined && differsFromPreset(activePreset.layout_json, widgets, layout);
+  const displayName =
+    activePresetId === null ? t.custom_layout : modified ? t.preset_modified.replace("{name}", activePresetName) : activePresetName;
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -342,7 +345,11 @@ export function DashboardPage() {
                 onClick={() => {
                   const item = layout.find((l) => l.i === widget.id);
                   removeWidget(widget.id);
-                  notify.undo(t.widget_removed, () => restoreWidget(widget, item));
+                  pushUndoable(t.widget_removed, {
+                    label: t.widget_removed,
+                    execute: () => restoreWidget(widget, item),
+                    redo: () => removeWidget(widget.id),
+                  });
                 }}
                 className="absolute top-1 right-1 z-10"
               />

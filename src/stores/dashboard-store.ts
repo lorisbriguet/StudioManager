@@ -87,7 +87,7 @@ export const WIDGET_CATALOG: WidgetCatalogEntry[] = [
   { type: "revenue-by-client", labelKey: "revenue_by_client", category: "financial", defaultW: 3, defaultH: 3, minW: 3, minH: 3 },
   { type: "this-week-events", labelKey: "this_week", category: "calendar", defaultW: 3, defaultH: 3, minW: 3, minH: 3 },
   // Phase 18 — Financial
-  { type: "unpaid-invoices", labelKey: "unpaid_invoices", category: "financial", defaultW: 3, defaultH: 3, minW: 3, minH: 3 },
+  { type: "unpaid-invoices", labelKey: "unpaid_invoices", category: "financial", defaultW: 3, defaultH: 5, minW: 3, minH: 4 },
   { type: "expense-breakdown", labelKey: "expense_breakdown", category: "financial", defaultW: 3, defaultH: 3, minW: 2, minH: 3 },
   { type: "monthly-comparison", labelKey: "monthly_comparison", category: "financial", defaultW: 3, defaultH: 2, minW: 3, minH: 2 },
   { type: "profit-margin", labelKey: "profit_margin", category: "financial", defaultW: 2, defaultH: 2, minW: 2, minH: 2 },
@@ -277,6 +277,20 @@ export function presetLayout(saved: { layout: LayoutItem[]; cols?: number }): La
   return saved.cols === FULL_COLS ? saved.layout : spreadSqueezedLayout(saved.layout);
 }
 
+/** True when the dashboard is no longer the preset as it was saved: a widget moved, resized, added or removed. */
+export function differsFromPreset(presetJson: string, widgets: DashboardWidget[], layout: LayoutItem[]): boolean {
+  try {
+    const saved = JSON.parse(presetJson) as { widgets: DashboardWidget[]; layout: LayoutItem[]; cols?: number };
+    const shape = (ws: DashboardWidget[], ls: LayoutItem[]) => {
+      const places = new Map(ls.map((l) => [l.i, `${l.x},${l.y},${l.w},${l.h}`]));
+      return ws.map((w) => `${w.id}:${w.type}:${places.get(w.id) ?? ""}`).sort().join("|");
+    };
+    return shape(saved.widgets, fitLayoutToCatalog(saved.widgets, presetLayout(saved))) !== shape(widgets, layout);
+  } catch {
+    return false; // an unreadable preset can't be loaded either
+  }
+}
+
 /** What a preset stores: widgets, layout and the layout's columns. */
 export function presetJson(widgets: DashboardWidget[], layout: LayoutItem[]): string {
   return JSON.stringify({ widgets, layout, cols: FULL_COLS });
@@ -430,8 +444,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     ];
     localStorage.setItem(WIDGETS_KEY(), JSON.stringify(widgets));
     localStorage.setItem(STORAGE_KEY(), JSON.stringify(layout));
-    clearPresetTracking();
-    set({ widgets, layout, activePresetId: null, activePresetName: "" });
+    set({ widgets, layout });
   },
 
   removeWidget: (id) => {
@@ -439,8 +452,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     const layout = get().layout.filter((l) => l.i !== id);
     localStorage.setItem(WIDGETS_KEY(), JSON.stringify(widgets));
     localStorage.setItem(STORAGE_KEY(), JSON.stringify(layout));
-    clearPresetTracking();
-    set({ widgets, layout, activePresetId: null, activePresetName: "" });
+    set({ widgets, layout });
   },
 
   restoreWidget: (widget, item) => {
