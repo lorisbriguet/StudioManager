@@ -82,9 +82,14 @@ Three roles, three distinct values, each step stronger:
 | `bg-accent-tint-strong` | accent 10% | Hovered selected row, drop zones, unread notification, dashboard drop placeholder |
 | `bg-accent-handle` | accent 25% | Resize handles: panel resizers, column resize (`hover:bg-accent-handle active:bg-accent`) |
 | `--color-accent-border` | accent 30% | A border around an accent-tinted box (`border-accent-border`) |
-| `--color-focus-ring` | accent 50% | The one focus ring, see below |
+| `--color-focus-ring` | accent text, solid | The one focus ring, 3:1 on every fill, see below |
+| `--hit-min` | 24px | Smallest click area, see `hit-area` below |
 
 **Focus.** One colour, `--color-focus-ring`, two shapes: `.focus-accent` (and every raw `button`/`[role=button]`) draws a 1px surface gap then a 2px ring on `:focus-visible`; `focus-row` draws a 2px inset ring on the keyboard-focused row of a list (`Table.Row focused`, Sidebar, Projects, Tasks). Never `ring-accent/40`.
+
+**Click area.** A control drawn under 24px keeps its look and takes the `hit-area` utility (`src/index.css`): a centred, invisible `::after` of `--hit-min` each way. The element must be `relative` (or absolute). `Checkbox`, `Radio`, `Toggle`, `IconButton size="xs"`, the × of a `Tag`, `SortHeader`, `SegmentedControl` and `Button variant="link"` have it built in.
+
+**Title bar.** `useWindowTheme` (`MainLayout`) gives the native title bar the light or dark look of the current theme.
 
 ### Status and tag colours
 The 9 tag colours are variables: `--color-tag-{blue,purple,green,red,yellow,cyan,orange,teal,gray}-{bg,text}`, light in `:root`, dark in `.dark`. `lib/tagColors.ts` returns them as `var(…)` strings (see [Tags](#tags)).
@@ -600,6 +605,14 @@ One size: `CONTROL_BOX` (`px-2.5 py-1 text-xs leading-4 border`) and `rounded-md
 - **Class string:** for the rare control that can't be one of these, use `fieldClass({ variant, width, readOnly, detected, numeric })`.
 - **Not text fields:** checkboxes, radios, colour and file inputs stay native.
 
+#### EditTrigger
+
+`src/components/ui/EditTrigger.tsx`, around a value that turns into a field (a task title, a table cell). It opens on double-click (`on="click"` for a single click), and on Enter, Space or F2 with keyboard focus. Give `label` when the text alone doesn't name it (an empty cell, a number). Never put a raw `onDoubleClick` on text: a test refuses it.
+
+```tsx
+<EditTrigger onEdit={() => setEditing(true)} className="flex-1 text-sm">{task.title}</EditTrigger>
+```
+
 #### InlineRename
 
 `src/components/ui/InlineRename.tsx`, for a row's name edited in place (table, list, task, filter, organisation). It opens focused with the text selected and inherits the row's font (pass the text size in `className`, with `flex-1` to fill the row).
@@ -873,6 +886,7 @@ Every data table uses `Table` (`src/components/ui/Table.tsx`). Don't write `<tab
 - **Keyboard:** `useListNavigation` moves DOM focus onto the row (`tabindex="-1"`, the `focus-row` ring), so a screen reader reads it. It leaves keys alone on controls (buttons, links, comboboxes, radios, tabs, switches) and keys another handler already took.
 - **Rows:** a minimum height, so a row holding a 26px field or a pill is as tall as a text row. Divider line, hover tint, accent tint when selected.
 - **Opening a row:** `onOpen` makes a single click anywhere on the row open it (pointer cursor). Clicks on checkboxes, buttons, links and fields act on themselves. Enter (`useListNavigation`) and the context menu still work. Editing grids have no `onOpen`.
+- **Rows by keyboard:** a `Table.Row` with `onOpen` is a tab stop and Enter opens it. A `data-list-row` row is driven by the list's own arrow keys instead.
 - **Row actions:** always the last column, `IconButton size="xs"` inside `Table.Actions`, shown on row hover, keyboard focus or while a menu from it is open.
 - **Numbers:** `numeric` on `Th` and `Td` right-aligns them with tabular digits.
 - **Empty:** `Table.Empty` inside the body, so the header stays. **Loading:** `TableSkeleton` with the same `density`.
