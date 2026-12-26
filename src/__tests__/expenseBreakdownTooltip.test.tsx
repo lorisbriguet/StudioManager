@@ -89,10 +89,10 @@ describe("expense breakdown widget", () => {
     expect(captured.pie!.paddingAngle).toBeUndefined();
   });
 
-  it("labels slices with name_fr like the Expenses page", async () => {
+  it("labels slices in the app's language like the Expenses page", async () => {
     renderExpenseBreakdown();
     await waitFor(() => expect(captured.pie?.data).toBeDefined());
 
-    expect(captured.pie!.data).toEqual([{ code: "SW", name: "Logiciels", value: 4686.5 }]);
+    expect(captured.pie!.data).toEqual([{ code: "SW", name: "Software", value: 4686.5 }]);
   });
 });

@@ -4,7 +4,7 @@ import type { Layout } from "react-grid-layout";
 import { ChevronDown, Lock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useClients } from "../db/hooks/useClients";
-import { useDashboardStore, WIDGET_CATALOG, DASHBOARD_BREAKPOINTS, DASHBOARD_COLS, isFullWidthLayout, presetJson, presetLayout, differsFromPreset, type WidgetType, type DashboardWidget } from "../stores/dashboard-store";
+import { useDashboardStore, WIDGET_CATALOG, DASHBOARD_BREAKPOINTS, DASHBOARD_COLS, isFullWidthLayout, twoColumnLayout, presetJson, presetLayout, differsFromPreset, type WidgetType, type DashboardWidget } from "../stores/dashboard-store";
 import type { LayoutItem } from "react-grid-layout";
 import { renderWidget } from "../components/dashboard/widgets";
 import { ErrorBoundary } from "react-error-boundary";
@@ -19,6 +19,8 @@ import { useDashboardPresets, useCreateDashboardPreset, useUpdateDashboardPreset
 import "react-grid-layout/css/styles.css";
 
 const ROW_HEIGHT = 40;
+/** twoColumnLayout is written in 12 columns, so the narrower grids have 12 too. */
+const GRID_COLS = { ...DASHBOARD_COLS, md: DASHBOARD_COLS.lg, sm: DASHBOARD_COLS.lg };
 
 function lockSelection() {
   document.body.classList.add("grid-interacting");
@@ -214,9 +216,14 @@ export function DashboardPage() {
     });
   }, [widgets, layout]);
 
-  // Below full width the dashboard is view-only: the grid shows a squeezed
-  // copy of the saved layout, so there is nothing the user could arrange.
+  // Below full width the dashboard is view-only: it shows a two-column copy
+  // of the saved layout, so there is nothing the user could arrange.
   const editable = isFullWidthLayout(width);
+
+  const layouts = useMemo(() => {
+    const narrow = twoColumnLayout(layout);
+    return { lg: layout, md: narrow, sm: narrow };
+  }, [layout]);
 
   // Save only what the user arranged, after a drag or resize at full width.
   // onLayoutChange also fires when the grid fits the layout to a narrower
@@ -319,9 +326,9 @@ export function DashboardPage() {
       {!isFirstRun && mounted && width > 0 && (
         <ResponsiveGridLayout
           width={width}
-          layouts={{ lg: layout }}
+          layouts={layouts}
           breakpoints={DASHBOARD_BREAKPOINTS}
-          cols={DASHBOARD_COLS}
+          cols={GRID_COLS}
           rowHeight={ROW_HEIGHT}
           onDragStart={lockSelection}
           onDragStop={handleInteractionStop}

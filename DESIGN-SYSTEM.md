@@ -103,7 +103,7 @@ Status colours alias them, so a status pill and a tag of the same colour are the
 `--color-success`, `--color-warning`, `--color-danger` and `--color-info` are the solid fills (dots, the now line, the Sidebar timer pulse, the agent status dots: `bg-info` for a running agent); dark mode's danger is `#ef4444` and info `#60a5fa` (the dark tag blue, 3:1 as a dot on every dark theme's surface). Themes have no info colour of their own: `themeTokens` gives the one for their mode (`INFO_COLORS` in `lib/themeTokens.ts`). Status-coloured text (a StatTile value, an overdue date, a "paid" note) uses the `-text` token, never the solid. Calendar event kinds (`.fc-priority-high`, `.fc-deadline`, `.fc-invoice-overdue` → danger; `.fc-priority-medium`, `.fc-invoice-sent`, `.fc-quote-expiry` → warning; `.fc-done` → success) use the status tokens, so they follow dark mode and themes.
 
 ### Charts
-`useChartTheme()` returns CSS variable strings (Recharts passes them to SVG): grid `--color-border-divider`, ticks `--color-muted`, cursor `--color-overlay-hover`, tooltip `--color-surface` / `--color-text` / `--shadow-menu`. Series use `--color-chart-1…8`, or a tag colour (`getTagColor(name).text`) when the series is a category.
+`useChartTheme()` returns CSS variable strings (Recharts passes them to SVG): grid `--color-border-divider`, ticks `--color-muted`, cursor `--color-overlay-hover`, tooltip `--color-surface` / `--color-text` / `--shadow-menu`. Series use `--color-chart-1…8`, or a tag colour (`getTagColor(name).text`) when the series is a category. A chart with two series or more has a legend: `dot`s with `text-xs text-muted` labels, in the card header's `action` (Finances), or under a pie. Tooltips name every amount.
 
 ### PDF palette
 PDFs print on white and never follow the theme: `src/components/pdf/pdfPalette.ts` (`PDF.ink`, `muted`, `faint`, `rule`, `stripe`, status colours) is the one place their colours live. `documentStyles.ts`, `PdfDocumentLayout`, `InvoicesListPDF`, `ExpensesListPDF` and `PLPDF` all read it.
@@ -868,6 +868,7 @@ Every data table uses `Table` (`src/components/ui/Table.tsx`). Don't write `<tab
 | `compact` | 32px | 12px | Settings lists and editing grids: time entries, categories, named tables, workload, line items |
 
 - **Header:** 32px in both densities, `text-xs font-medium text-muted`, lowercase, header line under it. Sortable or not, it looks the same. `Th`, `SortHeader`, `SelectAll` and `ActionsTh` are `scope="col"`.
+- **One line per row:** `singleLine` on `Table` stops cells from wrapping; a table wider than its place scrolls sideways (expenses, machines, time entries). In a narrow window, `useNarrow()` (`src/hooks/useNarrow.ts`, content under 960px) tells a list to drop details rather than hide the amount: expenses keep the category code only, in `compact`; machines drop the location.
 - **Selection:** `label` is required on `Table.SelectAll` (`t.select_all`) and `Table.Select` (`t.select_row` with the row's name), so every checkbox is named.
 - **Keyboard:** `useListNavigation` moves DOM focus onto the row (`tabindex="-1"`, the `focus-row` ring), so a screen reader reads it. It leaves keys alone on controls (buttons, links, comboboxes, radios, tabs, switches) and keys another handler already took.
 - **Rows:** a minimum height, so a row holding a 26px field or a pill is as tall as a text row. Divider line, hover tint, accent tint when selected.
@@ -1287,7 +1288,7 @@ Always `layout/SidePeek` (Projects, Calendar, Machines), never a hand-built pane
 )}
 ```
 
-- Width: half of the content area. `resizable` adds a divider (drag, or Tab to it and use Left/Right, Shift for bigger steps, Home/End) between 20% and 70%, remembered across launches. The divider is a focusable `role="separator"`.
+- Width: half of the content area. `resizable` adds a divider (drag, or Tab to it and use Left/Right, Shift for bigger steps, Home/End) between 20% and 70%, remembered across launches. The panel is never narrower than 420px and leaves at least 340px to the list; the list wins when both don't fit. The divider is a focusable `role="separator"`.
 - Border: the divider, or `border-l border-[var(--color-border-divider)]` through `className` when it isn't resizable.
 - No shadow (flat, consistent with borders approach)
 - Keyboard: Escape closes it (not while a field, menu or dialog has the key). On open, and when `focusKey` changes, focus moves to the peeked page's heading; on close it goes back to `returnFocus()`, or to what had focus before. Keys inside the panel don't reach the list's `useListNavigation`; on Projects, Up/Down in the list switch the peeked project (`onMove`).

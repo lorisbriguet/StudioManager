@@ -14,7 +14,7 @@ vi.mock("../lib/pdfExtract", () => ({
 // OCR-prefilled fields must be visibly marked ("From receipt") with a
 // one-click clear, and the marker must vanish once the user edits the field.
 
-const CATS = [{ code: "FA", name_fr: "Frais administratifs" }];
+const CATS = [{ code: "FA", name_fr: "Frais administratifs", name_en: "Frais administratifs" }];
 
 function renderForm(prefill: ComponentProps<typeof NewExpenseForm>["prefill"]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

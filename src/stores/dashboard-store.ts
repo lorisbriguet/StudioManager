@@ -162,6 +162,39 @@ export function isFullWidthLayout(width: number): boolean {
   return width > DASHBOARD_BREAKPOINTS.lg;
 }
 
+/**
+ * The dashboard below full width: tiles two per row in reading order, those
+ * wider than half the saved layout alone on theirs. Small tiles (two rows high)
+ * pair only with each other, and a tile without a neighbour takes the row, so
+ * there are no holes. In 12 columns; made to be shown, never saved.
+ */
+export function twoColumnLayout(layout: LayoutItem[]): LayoutItem[] {
+  const cols = DASHBOARD_COLS.lg;
+  const isSmall = (item: LayoutItem) => item.h <= 2;
+  const rows: LayoutItem[][] = [];
+  let open: LayoutItem[] | null = null;
+  for (const item of [...layout].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    if (item.w > cols / 2) {
+      rows.push([item]);
+      open = null;
+    } else if (open && isSmall(open[0]) === isSmall(item)) {
+      open.push(item);
+      open = null;
+    } else {
+      open = [item];
+      rows.push(open);
+    }
+  }
+  let y = 0;
+  return rows.flatMap((row) => {
+    const w = cols / row.length;
+    const h = Math.max(...row.map((item) => item.h));
+    const placed = row.map((item, i) => ({ ...item, x: i * w, y, w, h }));
+    y += h;
+    return placed;
+  });
+}
+
 // Each organisation keeps its own dashboard: these keys are written as
 // `<key>:<organisation id>` (listed in org-store's NAMESPACED_KEYS).
 const orgKey = (base: string) => useOrgStore.getState().orgKey(base);

@@ -365,8 +365,8 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
           </>}
         />
 
-        <div className="flex items-center gap-4 mb-4 text-xs">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 text-xs">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="text-muted">{t.start}</span>
             <DatePicker
               variant="bare"
@@ -381,7 +381,7 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
               aria-label={t.start}
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="text-muted">{t.deadline}</span>
             <DatePicker
               variant="bare"

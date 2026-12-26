@@ -33,6 +33,9 @@ import type { Expense } from "../types/expense";
 import { nextExpenseReferenceFor, type PastSupplier } from "../db/queries/expenses";
 import { currencies, exchangeRateDay, getExchangeRate, type Currency } from "../lib/exchangeRate";
 import { asCurrency, expenseMoney, type ExpenseMoney } from "../lib/expenseCurrency";
+import { categoryName as categoryLabel } from "../lib/categoryName";
+import { useAppStore } from "../stores/app-store";
+import { useNarrow } from "../hooks/useNarrow";
 import { formatMoney } from "../lib/money";
 import { SortHeader, sortRows, type SortState } from "../components/ui/SortHeader";
 import { useT } from "../i18n/useT";
@@ -52,6 +55,8 @@ type SortKey = "reference" | "supplier" | "category_code" | "invoice_date" | "am
 
 export function ExpensesPage() {
   const t = useT();
+  const lang = useAppStore((s) => s.language);
+  const [pageRef, narrow] = useNarrow<HTMLDivElement>();
   const expensesQuery = useExpenses();
   const { data: expenses } = expensesQuery;
   const { data: categories } = useExpenseCategories();
@@ -91,9 +96,9 @@ export function ExpensesPage() {
   const expenseFields = useMemo<FilterableField[]>(() => [
     { key: "reference", label: t.reference, type: "string" },
     { key: "supplier", label: t.supplier, type: "string" },
-    { key: "category_code", label: t.category, type: "select", options: (categories ?? []).map((c) => ({ value: c.code, label: c.name_fr })) },
+    { key: "category_code", label: t.category, type: "select", options: (categories ?? []).map((c) => ({ value: c.code, label: categoryLabel(c, lang) })) },
     { key: "amount", label: t.amount, type: "number" },
-  ], [t, categories]);
+  ], [t, categories, lang]);
 
   // Map lookup instead of a linear find per rendered row
   const categoryMap = useMemo(
@@ -101,7 +106,10 @@ export function ExpensesPage() {
     [categories]
   );
 
-  const categoryName = (code: string) => categoryMap.get(code)?.name_fr ?? code;
+  const categoryName = (code: string) => {
+    const category = categoryMap.get(code);
+    return category ? categoryLabel(category, lang) : code;
+  };
 
 
   const filtered = useMemo(() => {
@@ -196,7 +204,7 @@ export function ExpensesPage() {
   };
 
   return (
-    <div className="relative">
+    <div ref={pageRef} className="relative">
       {isDragging && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-accent-tint-strong border-2 border-dashed border-accent rounded-lg pointer-events-none">
           <div className="flex flex-col items-center gap-2 text-accent-text">
@@ -363,7 +371,7 @@ export function ExpensesPage() {
       {!showInbox && (
       <QueryState query={expensesQuery} skeleton={<TableSkeleton columns={9} />} errorMessage={t.load_error_expenses}>
       {(all) => (
-      <Table>
+      <Table singleLine density={narrow ? "compact" : "default"}>
         <Table.Head>
           <Table.SelectAll all={bulk.isAllSelected} some={bulk.selected.size > 0} onToggle={bulk.toggleAll} label={t.select_all} />
           <SortHeader label={t.reference} sortKey="reference" current={sort} onSort={setSort} />
@@ -401,10 +409,10 @@ export function ExpensesPage() {
                     >
                       <Table.Select checked={bulk.selected.has(exp.id)} onToggle={(shift) => bulk.toggleItem(exp.id, shift)} label={t.select_row.replace("{name}", exp.reference || exp.supplier)} />
                       <Table.Td className="font-medium">{exp.reference}</Table.Td>
-                      <Table.Td>{exp.supplier}</Table.Td>
-                      <Table.Td>
+                      <Table.Td className={narrow ? "w-full max-w-0 truncate" : ""} title={narrow ? exp.supplier : undefined}>{exp.supplier}</Table.Td>
+                      <Table.Td title={narrow ? categoryName(exp.category_code) : undefined}>
                         <Tag name={exp.category_code} color={categoryMap.get(exp.category_code)?.color || undefined} />
-                        <span className="ml-1 text-xs text-muted">{categoryName(exp.category_code)}</span>
+                        <span className={narrow ? "sr-only" : "ml-1 text-xs text-muted"}>{categoryName(exp.category_code)}</span>
                       </Table.Td>
                       <Table.Td muted>{formatDisplayDate(exp.invoice_date)}</Table.Td>
                       <Table.Td className={exp.paid_date ? "text-[var(--color-success-text)]" : "text-[var(--color-danger-text)]"}>
@@ -620,7 +628,7 @@ export function NewExpenseForm({
   onSave,
   onCancel,
 }: {
-  categories: { code: string; name_fr: string }[];
+  categories: { code: string; name_fr: string; name_en: string }[];
   pastSuppliers: PastSupplier[];
   prefill: ExpensePrefill | null;
   /** The saved expense to edit; without it, the form makes a new one. */
@@ -642,6 +650,7 @@ export function NewExpenseForm({
   onCancel: () => void;
 }) {
   const t = useT();
+  const lang = useAppStore((s) => s.language);
   const [form, setForm] = useState(() => (expense ? formOf(expense) : initialForm(prefill, categories, pastSuppliers)));
   // While currency and date are the saved expense's, its stored rate stands: it is what was booked.
   const storedRate =
@@ -871,7 +880,7 @@ export function NewExpenseForm({
           >
             {categories.map((c) => (
               <option key={c.code} value={c.code}>
-                {c.code} - {c.name_fr}
+                {c.code} - {categoryLabel(c, lang)}
               </option>
             ))}
           </Select>
