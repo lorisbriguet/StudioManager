@@ -2,9 +2,7 @@ import { useEffect } from "react";
 import type { FallbackProps } from "react-error-boundary";
 import { useT } from "../i18n/useT";
 import { logError } from "../lib/log";
-import { Button } from "./ui/Button";
-import { ICONS } from "./ui/icons";
-import { EmptyState } from "./ui/EmptyState";
+import { Button, ICONS, EmptyState } from "./ui";
 
 /**
  * What an error boundary shows. The error goes to the log, never on screen.

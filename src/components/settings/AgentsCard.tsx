@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
-import { SettingRow, SettingsCard } from "../ui/Settings";
-import { Toggle } from "../ui/Toggle";
-import { Button } from "../ui/Button";
-import { Input } from "../ui/Input";
-import { FormActions } from "../ui/Form";
+import { SettingRow, SettingsCard, Toggle, Button, Input, FormActions } from "../ui";
 import { useConfirm } from "../../lib/confirm";
 import { useAppStore } from "../../stores/app-store";
 import { useT } from "../../i18n/useT";

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronsUpDown } from "lucide-react";
-import { ICONS, ICON_SIZE } from "../ui/icons";
-import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { ICONS, ICON_SIZE, ContextMenu, type ContextMenuItem } from "../ui";
 import { useOrgStore } from "../../stores/org-store";
 import { useTimerActions } from "../../hooks/useTimerActions";
 import { switchOrganisation, defaultSwitchDeps } from "../../lib/switchOrganisation";

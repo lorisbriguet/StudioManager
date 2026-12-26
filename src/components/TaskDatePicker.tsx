@@ -2,9 +2,19 @@ import { useState } from "react";
 import { format } from "date-fns";
 import { ArrowRight, type LucideIcon } from "lucide-react";
 import { formatDisplayDate } from "../utils/formatDate";
-import { Button, ICONS, ICON_SIZE, Input, Select, Toggle } from "./ui";
-import { Calendar, DateShortcuts, parseLocalDate } from "./ui/DatePicker";
-import { Popover, usePopover } from "./ui/Popover";
+import {
+  Button,
+  ICONS,
+  ICON_SIZE,
+  Input,
+  Select,
+  Toggle,
+  Calendar,
+  DateShortcuts,
+  parseLocalDate,
+  Popover,
+  usePopover,
+} from "./ui";
 import { useT } from "../i18n/useT";
 
 import type { ReminderOption } from "../types/task";

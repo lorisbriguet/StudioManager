@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useCountUp } from "../../hooks/useCountUp";
-import { StatTile } from "../ui/StatTile";
+import { StatTile } from "../ui";
 import { useDashboardKPIs } from "../../db/hooks/useFinance";
 import { useInvoices } from "../../db/hooks/useInvoices";
 import { useQuotes } from "../../db/hooks/useQuotes";

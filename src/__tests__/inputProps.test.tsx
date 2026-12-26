@@ -2,8 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { createRef } from "react";
 import { Search } from "lucide-react";
-import { Input } from "../components/ui/Input";
-import { FormField } from "../components/ui/FormField";
+import { Input, FormField } from "../components/ui";
 
 afterEach(cleanup);
 

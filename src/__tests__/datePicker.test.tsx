@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { useState } from "react";
-import { Calendar, DatePicker, parseLocalDate } from "../components/ui/DatePicker";
+import { Calendar, DatePicker, parseLocalDate } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 
 afterEach(cleanup);

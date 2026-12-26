@@ -1,4 +1,4 @@
-import { sortRows, type SortDir } from "../components/ui/SortHeader";
+import { sortRows, type SortDir } from "../components/ui";
 import { isDraftReference } from "../types/invoice";
 
 /**

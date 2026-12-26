@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { StrictMode, useState } from "react";
-import { Dropdown, DropdownSelect, type DropdownOption } from "../components/ui/Dropdown";
-import { Select } from "../components/ui/Select";
+import { Dropdown, DropdownSelect, type DropdownOption, Select } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 
 afterEach(cleanup);

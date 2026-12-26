@@ -4,7 +4,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { useT } from "../i18n/useT";
 import { logError } from "../lib/log";
 import { isDemoBuild } from "../lib/demoBuild";
-import { Button } from "./ui/Button";
+import { Button } from "./ui";
 
 export function UpdateChecker() {
   const t = useT();

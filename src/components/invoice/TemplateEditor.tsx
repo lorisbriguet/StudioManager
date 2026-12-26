@@ -1,7 +1,21 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { PDFViewer } from "@react-pdf/renderer";
 import { notify } from "../../lib/notify";
-import { Checkbox, Button, ICONS, Input, Select, IconButton, FormField, FormLayout, FormSection, FormGrid, FormGroup, FormActions } from "../ui";
+import {
+  Checkbox,
+  Button,
+  ICONS,
+  Input,
+  Select,
+  IconButton,
+  FormField,
+  FormLayout,
+  FormSection,
+  FormGrid,
+  FormGroup,
+  FormActions,
+  SegmentedControl,
+} from "../ui";
 import { InvoicePDF } from "./InvoicePDF";
 import { useT } from "../../i18n/useT";
 import {
@@ -10,7 +24,6 @@ import {
   useSetDefaultTemplate,
 } from "../../db/hooks/useInvoiceTemplates";
 import type { InvoiceTemplate } from "../../types/invoice-template";
-import { SegmentedControl } from "../ui/SegmentedControl";
 import { useBusinessProfile } from "../../db/hooks/useBusinessProfile";
 import { sampleClient, sampleInvoice, sampleLineItems, templatePreviewProfile } from "./templateSample";
 

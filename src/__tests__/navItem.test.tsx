@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { NavItem, navItemClass } from "../components/ui/NavItem";
+import { NavItem, navItemClass } from "../components/ui";
 
 afterEach(cleanup);
 

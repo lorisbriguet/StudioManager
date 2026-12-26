@@ -1,8 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { FolderOpen } from "lucide-react";
-import { QueryState, type QueryLike } from "../components/ui/QueryState";
-import { EmptyState } from "../components/ui/EmptyState";
+import { QueryState, type QueryLike, EmptyState } from "../components/ui";
 
 function q<T>(over: Partial<QueryLike<T>>): QueryLike<T> {
   return { data: undefined, isPending: true, isError: false, isFetching: false, refetch: vi.fn(), ...over };

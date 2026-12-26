@@ -1,9 +1,16 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
-import { FormLayout, FormGrid, FormGridItem, FormSection, FormActions, FormModal } from "../components/ui/Form";
-import { FormField } from "../components/ui/FormField";
-import { Input } from "../components/ui/Input";
-import { Button } from "../components/ui/Button";
+import {
+  FormLayout,
+  FormGrid,
+  FormGridItem,
+  FormSection,
+  FormActions,
+  FormModal,
+  FormField,
+  Input,
+  Button,
+} from "../components/ui";
 
 afterEach(cleanup);
 

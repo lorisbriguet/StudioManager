@@ -1,9 +1,7 @@
 import type { RefObject } from "react";
-import { Tag } from "../ui/Tag";
-import { Select } from "../ui/Select";
+import { Tag, Select, Checkbox, DatePicker, EditTrigger, Input, PILL_XS } from "../ui";
 import type { TableColumnDef, ProjectTableRow } from "../../types/project-table";
 
-import { Checkbox, DatePicker, EditTrigger, Input, PILL_XS } from "../ui";
 interface Props {
   row: ProjectTableRow;
   col: TableColumnDef;

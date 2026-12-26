@@ -2,8 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import { createRef } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import { IconButton } from "../components/ui/IconButton";
-import { usePopover } from "../components/ui/Popover";
+import { IconButton, usePopover } from "../components/ui";
 
 afterEach(cleanup);
 

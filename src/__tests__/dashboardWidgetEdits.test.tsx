@@ -39,7 +39,7 @@ import { useUndoStore } from "../stores/undo-store";
 import { useAppStore } from "../stores/app-store";
 import { DashboardPage } from "../pages/DashboardPage";
 import { notify, TOAST_DURATION } from "../lib/notify";
-import { Toaster } from "../components/ui/Toaster";
+import { Toaster } from "../components/ui";
 
 const saved = JSON.parse(preset.layout_json) as { widgets: DashboardWidget[]; layout: LayoutItem[] };
 const store = () => useDashboardStore.getState();

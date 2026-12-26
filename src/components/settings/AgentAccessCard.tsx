@@ -2,13 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openExternal } from "../../lib/openExternal";
-import { SettingRow, SettingsCard } from "../ui/Settings";
-import { Toggle } from "../ui/Toggle";
-import { Button } from "../ui/Button";
-import { SectionLabel } from "../ui/SectionLabel";
-import { Checkbox } from "../ui/Checkbox";
-import { FormActions } from "../ui/Form";
-import { EmptyState } from "../ui/EmptyState";
+import {
+  SettingRow,
+  SettingsCard,
+  Toggle,
+  Button,
+  SectionLabel,
+  Checkbox,
+  FormActions,
+  EmptyState,
+} from "../ui";
 import { ErrorCallout } from "../shared/ErrorCallout";
 import { logError } from "../../lib/log";
 import { errorDetails, getLabels } from "../../lib/notify";

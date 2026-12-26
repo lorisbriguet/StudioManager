@@ -1,6 +1,31 @@
 import { formatMoney } from "../lib/money";
 import React, { useState, useMemo, useCallback } from "react";
-import { ICONS, ICON_SIZE, PageHeader, SearchBar, Button, DatePicker, EmptyState, QueryState, NoResults, FormField, FormGrid, FormModal, Input, Select, Table, TableSkeleton, IconButton, Tag } from "../components/ui";
+import {
+  ICONS,
+  ICON_SIZE,
+  PageHeader,
+  SearchBar,
+  Button,
+  DatePicker,
+  EmptyState,
+  QueryState,
+  NoResults,
+  FormField,
+  FormGrid,
+  FormModal,
+  Input,
+  Select,
+  Table,
+  TableSkeleton,
+  IconButton,
+  Tag,
+  SortHeader,
+  sortRows,
+  type SortState,
+  ContextMenu,
+  type ContextMenuState,
+  BulkActionBar,
+} from "../components/ui";
 import * as v from "../lib/validate";
 import { deleteWithUndo } from "../lib/undo";
 import { notify } from "../lib/notify";
@@ -17,9 +42,6 @@ import {
   useDeleteIncome,
 } from "../db/hooks/useIncome";
 import { nextIncomeReferenceFor } from "../db/queries/income";
-import { SortHeader, sortRows, type SortState } from "../components/ui/SortHeader";
-import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
-import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { useReceiptDrop } from "../hooks/useReceiptDrop";
 import { useNewItem } from "../hooks/useNewItem";
 import { useDetectedFields } from "../hooks/useDetectedFields";

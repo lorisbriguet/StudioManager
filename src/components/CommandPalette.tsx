@@ -188,7 +188,7 @@ export function CommandPalette() {
           )}
         </Command.List>
 
-        <div className="flex items-center gap-4 px-4 py-2 border-t border-[var(--color-border-divider)] text-[10px] text-muted">
+        <div className="flex items-center gap-4 px-4 py-2 border-t border-[var(--color-border-divider)] text-xs text-muted">
           <span className="flex items-center gap-1">
             <Kbd>&uarr;&darr;</Kbd>
             {t.palette_navigate}

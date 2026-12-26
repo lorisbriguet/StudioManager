@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { createRef } from "react";
-import { Input, Textarea, fieldClass } from "../components/ui/Input";
+import { Input, Textarea, fieldClass } from "../components/ui";
 
 afterEach(cleanup);
 

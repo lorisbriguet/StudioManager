@@ -24,12 +24,26 @@ import { useT } from "../i18n/useT";
 import { notify } from "../lib/notify";
 import { useChanged, useChangedOrMount } from "../hooks/useChanged";
 import { scrollBehavior } from "../lib/motion";
-import { ICONS, ICON_SIZE, Badge, Button, Dropdown, EmptyState, FORM_WIDTH, PageHeader, Popover, IconButton, SectionLabel, Input, HEADING_1 } from "../components/ui";
+import {
+  ICONS,
+  ICON_SIZE,
+  Badge,
+  Button,
+  Dropdown,
+  EmptyState,
+  FORM_WIDTH,
+  PageHeader,
+  Popover,
+  IconButton,
+  SectionLabel,
+  Input,
+  HEADING_1,
+  MENU_ITEM,
+  Select,
+  Skeleton,
+} from "../components/ui";
 import { WIKI_HEADER_ROW } from "../components/wiki/wikiLayout";
 import { TagInput } from "../components/shared/TagInput";
-import { MENU_ITEM } from "../components/ui/Dropdown";
-import { Select } from "../components/ui/Select";
-import { Skeleton } from "../components/ui/Skeleton";
 import { undoable } from "../lib/undo";
 import {
   useWikiFolders,

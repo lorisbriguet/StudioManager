@@ -9,7 +9,7 @@ import { useAppStore } from "../../stores/app-store";
 import { useOrgStore } from "../../stores/org-store";
 import { useT } from "../../i18n/useT";
 import { useExitMode } from "../../hooks/useExitMode";
-import { ICONS, ICON_SIZE } from "../ui/icons";
+import { ICONS, ICON_SIZE } from "../ui";
 import { ErrorBoundary } from "react-error-boundary";
 import { ErrorFallback } from "../ErrorFallback";
 

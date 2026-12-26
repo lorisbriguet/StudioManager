@@ -2,9 +2,18 @@ import { useState, useRef, useEffect, type RefObject } from "react";
 import { Filter } from "lucide-react";
 import { notify } from "../../lib/notify";
 import { deleteWithUndo } from "../../lib/undo";
-import { Button, ICONS, Select, FilterChip, Input, InlineRename } from "../ui";
-import { SegmentedControl, type SegmentedOption } from "../ui/SegmentedControl";
-import { ContextMenu } from "../ui/ContextMenu";
+import {
+  Button,
+  ICONS,
+  Select,
+  FilterChip,
+  Input,
+  InlineRename,
+  SegmentedControl,
+  type SegmentedOption,
+  ContextMenu,
+  IconButton,
+} from "../ui";
 import {
   useSavedFilters,
   useCreateSavedFilter,
@@ -14,7 +23,6 @@ import {
 } from "../../db/hooks/useSavedFilters";
 import { useT } from "../../i18n/useT";
 import type { SavedFilter, SavedFilterData, FilterCondition, FilterableField, FilterOperator, ConditionLogic } from "../../types/saved-filter";
-import { IconButton } from "../ui/IconButton";
 import { useChanged } from "../../hooks/useChanged";
 
 const STRING_OPERATORS: FilterOperator[] = ["eq", "neq", "contains"];

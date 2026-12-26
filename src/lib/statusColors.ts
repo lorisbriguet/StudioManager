@@ -1,4 +1,4 @@
-import { variantClasses, type BadgeVariant } from "../components/ui/Badge";
+import { variantClasses, type BadgeVariant } from "../components/ui";
 import type { InvoiceStatus } from "../types/invoice";
 import type { QuoteStatus } from "../types/quote";
 import type { TaskStatus } from "../types/task";

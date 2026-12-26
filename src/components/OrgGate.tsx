@@ -3,7 +3,7 @@ import { useOrgStore } from "../stores/org-store";
 import { useAppStore } from "../stores/app-store";
 import { getActiveDb, getInitError } from "../lib/orgs";
 import { showFatalDbError, switchDb } from "../db";
-import { PageSpinner } from "./ui/Spinner";
+import { PageSpinner } from "./ui";
 
 const PROD_DB = "studiomanager.db";
 

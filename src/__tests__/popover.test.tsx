@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { StrictMode, useState } from "react";
-import { DropdownSelect } from "../components/ui/Dropdown";
-import { Popover, usePopover } from "../components/ui/Popover";
+import { DropdownSelect, Popover, usePopover } from "../components/ui";
 
 afterEach(cleanup);
 

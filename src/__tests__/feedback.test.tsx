@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
-import { ProgressBar, Callout, ConfirmButton, DragHandle } from "../components/ui/Feedback";
-import { Tooltip } from "../components/ui/Tooltip";
+import { ProgressBar, Callout, ConfirmButton, DragHandle, Tooltip } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 
 afterEach(cleanup);

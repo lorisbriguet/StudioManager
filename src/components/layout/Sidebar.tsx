@@ -15,8 +15,7 @@ import { setNeedsCount } from "../../lib/agents";
 import { useTimerActions } from "../../hooks/useTimerActions";
 import { useT } from "../../i18n/useT";
 import type { UIKey } from "../../i18n/ui";
-import { BOTTOM_BAR, CountBadge, ICONS, IconButton, Tooltip } from "../ui";
-import { navIcon, navItemClass } from "../ui/NavItem";
+import { BOTTOM_BAR, CountBadge, ICONS, IconButton, Tooltip, navIcon, navItemClass } from "../ui";
 
 type NavItem = { to: string; icon: LucideIcon; labelKey: UIKey };
 type SidebarItem = NavItem | { divider: true };

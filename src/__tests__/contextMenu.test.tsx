@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { StrictMode, useState } from "react";
-import { ContextMenu, type ContextMenuItem } from "../components/ui/ContextMenu";
+import { ContextMenu, type ContextMenuItem } from "../components/ui";
 
 // All renders are wrapped in StrictMode on purpose: the focus capture/restore
 // logic must survive React 19's double render and double effect invocation.

@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { Table } from "../components/ui/Table";
-import { SortHeader } from "../components/ui/SortHeader";
-import { IconButton } from "../components/ui/IconButton";
+import { Table, SortHeader, IconButton } from "../components/ui";
 import { Trash2 } from "lucide-react";
 
 afterEach(cleanup);

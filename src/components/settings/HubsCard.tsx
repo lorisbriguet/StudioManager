@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { SettingRow, SettingsCard } from "../ui/Settings";
-import { Button, ICONS } from "../ui";
+import { SettingRow, SettingsCard, Button, ICONS } from "../ui";
 import { useConfirm } from "../../lib/confirm";
 import { useT } from "../../i18n/useT";
 import { useNow } from "../../hooks/useNow";

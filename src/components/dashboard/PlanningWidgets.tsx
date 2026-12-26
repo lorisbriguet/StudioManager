@@ -1,8 +1,6 @@
 import { useMemo, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ICONS, ICON_SIZE } from "../ui/icons";
-import { StatTile } from "../ui/StatTile";
-import { Textarea } from "../ui/Input";
+import { ICONS, ICON_SIZE, StatTile, Textarea, EmptyState, ListSkeleton } from "../ui";
 import { useProjects } from "../../db/hooks/useProjects";
 import { useChanged } from "../../hooks/useChanged";
 // V1.11 C1: task-list widgets (today, overdue, deadlines, this-week, stale,
@@ -16,8 +14,6 @@ import { useDashboardStore } from "../../stores/dashboard-store";
 import { effectivePriority } from "../../types/task";
 import { useT } from "../../i18n/useT";
 import { WidgetShell, WidgetTitle } from "./WidgetShell";
-import { EmptyState } from "../ui/EmptyState";
-import { ListSkeleton } from "../ui/Skeleton";
 import { KPI_TILE, PriorityDot } from "./widgetParts";
 
 // ── This week events ──

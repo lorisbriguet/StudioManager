@@ -2,9 +2,8 @@ import { useState, useRef, useEffect, useCallback, memo } from "react";
 import type { WorkloadColumn, SelectOption } from "../../types/workload";
 import { SelectTagPicker } from "./SelectTagPicker";
 import { evaluateFormula } from "../../lib/formulaEval";
-import { Tag } from "../ui/Tag";
+import { Tag, Checkbox, EditTrigger, Input } from "../ui";
 
-import { Checkbox, EditTrigger, Input } from "../ui";
 import { useChanged } from "../../hooks/useChanged";
 interface Props {
   column: WorkloadColumn;

@@ -1,10 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { PageHeader } from "../components/ui/PageHeader";
-import { PeekHeader } from "../components/ui/PeekHeader";
-import { SidebarTitle } from "../components/ui/SidebarTitle";
-import { PanelTitle } from "../components/ui/PanelTitle";
-import { HEADING_1, HEADING_2 } from "../components/ui/tokens";
+import { PageHeader, PeekHeader, SidebarTitle, PanelTitle, HEADING_1, HEADING_2 } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 
 beforeEach(() => {

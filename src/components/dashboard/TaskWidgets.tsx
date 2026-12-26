@@ -2,8 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import { ICONS, ICON_SIZE } from "../ui/icons";
-import { StatTile } from "../ui/StatTile";
+import { ICONS, ICON_SIZE, StatTile, EmptyState, ListSkeleton } from "../ui";
 import { useProjects } from "../../db/hooks/useProjects";
 // V1.11 C1: task-list widgets (today, overdue, deadlines, this-week, stale,
 // free-days, recently-completed) use useVisibleTasks so tasks of cancelled/
@@ -19,8 +18,6 @@ import { useAppStore } from "../../stores/app-store";
 import { shortWeekdayNames } from "../../lib/monthNames";
 import { useT } from "../../i18n/useT";
 import { WidgetShell, WidgetTitle } from "./WidgetShell";
-import { EmptyState } from "../ui/EmptyState";
-import { ListSkeleton } from "../ui/Skeleton";
 import { qk } from "../../db/queryKeys";
 import { useNow } from "../../hooks/useNow";
 import { KPI_TILE, PriorityDot } from "./widgetParts";

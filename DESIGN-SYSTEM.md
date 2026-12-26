@@ -177,6 +177,8 @@ The two default themes mirror `src/index.css` value for value, except their acce
 **Scale rule:** the only permitted sizes are `text-xl`, `text-sm`, `text-xs`,
 and the 10px section label (`text-[10px]`). No other `text-[Npx]` arbitrary
 sizes — 9px/11px/13px were folded into this scale (2026-08, audit item 345).
+10px is for labels in a small box (`SectionLabel`, `PILL_XS`, `Kbd`), never for
+a sentence: fine print is `text-xs`. ESLint refuses any other `text-[…]` size.
 
 ### Headings
 
@@ -441,7 +443,7 @@ Priorities use colored `dot` class, never text symbols:
 
 Always use shared components from `src/components/ui/`. Never write raw HTML equivalents with custom classes.
 
-Import them from the index, `src/components/ui/index.ts` (`from "../components/ui"`), never from a component file: it exports every component and the shared classes, including the menu row classes (`MENU_ITEM`, `MENU_DIVIDER`, `MENU_GROUP_LABEL`, `MENU_TONE`), `Labelled`, and `TabList` / `tabIds`. Files inside `src/components/ui/` import each other directly (`./Dropdown`), never through the index, so the index never imports itself in a loop.
+Import them from the index, `src/components/ui/index.ts` (`from "../components/ui"`), never from a component file: it exports every component and the shared classes, including the menu row classes (`MENU_ITEM`, `MENU_DIVIDER`, `MENU_GROUP_LABEL`, `MENU_TONE`), `Labelled`, and `TabList` / `tabIds`. Files inside `src/components/ui/` import each other directly (`./Dropdown`), never through the index, so the index never imports itself in a loop. ESLint (`no-restricted-imports`) refuses a component file imported from anywhere else.
 
 ### Card
 ```tsx
@@ -719,14 +721,14 @@ import { Modal, Kbd } from "../components/ui";
 
 ### Toggle
 ```tsx
-import { Toggle } from "../components/ui/Toggle";
+import { Toggle } from "../components/ui";
 <Toggle checked={value} onChange={setValue} />
 ```
 Use for boolean settings. Don't use checkboxes for settings toggles. The knob is white when off and `on-accent` when on, so it reads on a pale accent.
 
 ### Skeleton
 ```tsx
-import { Skeleton } from "../components/ui/Skeleton";
+import { Skeleton } from "../components/ui";
 <Skeleton width="60%" height={14} rounded="md" />
 ```
 Use while data is loading. Match the shape of what will appear: `ListSkeleton`, `CardGridSkeleton`, `DetailSkeleton` and `TableSkeleton` are ready-made; see [Empty, loading and error states](#empty-loading-and-error-states). `inline` renders a span, for a placeholder inside text or a button (a tab label still loading). Never show an empty state ("nothing here yet") before the data has loaded.

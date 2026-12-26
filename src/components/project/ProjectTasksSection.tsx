@@ -30,9 +30,19 @@ import { useTimerActions } from "../../hooks/useTimerActions";
 import { useT } from "../../i18n/useT";
 import { PriorityBadge } from "./PriorityBadge";
 import { SortableSubtaskRow } from "./SortableSubtaskRow";
-import { AddRow, Checkbox, ICONS, IconButton, FilterChip, EditTrigger, InlineRename, EmptyState } from "../ui";
+import {
+  AddRow,
+  Checkbox,
+  ICONS,
+  IconButton,
+  FilterChip,
+  EditTrigger,
+  InlineRename,
+  EmptyState,
+  ContextMenu,
+  type ContextMenuState,
+} from "../ui";
 import { useDraftKeys } from "../../stores/draft-store";
-import { ContextMenu, type ContextMenuState } from "../ui/ContextMenu";
 import { useStartAgentOn } from "../../hooks/useStartAgentOn";
 import { StageChip, AgentResultButton } from "./StageChip";
 import { TaskAgentPanel } from "./TaskAgentPanel";

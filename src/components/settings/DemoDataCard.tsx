@@ -2,16 +2,13 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useConfirm } from "../../lib/confirm";
-import { ICONS } from "../ui/icons";
-import { Button } from "../ui/Button";
-import { Select } from "../ui/Select";
+import { ICONS, Button, Select, SettingRow, SettingsCard } from "../ui";
 import { PERSONAS, PERSONA_IDS, type PersonaId } from "../../db/seeds/personas";
 import { loadPersona } from "../../db/queries/seeds";
 import { useAppStore } from "../../stores/app-store";
 import { useOrgStore } from "../../stores/org-store";
 import { notify } from "../../lib/notify";
 import { useT } from "../../i18n/useT";
-import { SettingRow, SettingsCard } from "../ui/Settings";
 
 /** Demo build only: replace the active organisation's data with a persona seed. */
 export function DemoDataCard() {

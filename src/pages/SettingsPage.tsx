@@ -21,8 +21,22 @@ import { useT } from "../i18n/useT";
 import type { AppLanguage } from "../i18n/ui";
 import { UpdateChecker } from "../components/UpdateChecker";
 import { WorkloadTemplateManager } from "../components/workload/WorkloadTemplateManager";
-import { ICONS, ICON_SIZE, Select, Button, IconButton, SectionLabel, SidebarTitle, SettingRow, SettingsCard, NavItem, Tooltip, FieldError, Spinner } from "../components/ui";
-import { Toggle } from "../components/ui/Toggle";
+import {
+  ICONS,
+  ICON_SIZE,
+  Select,
+  Button,
+  IconButton,
+  SectionLabel,
+  SidebarTitle,
+  SettingRow,
+  SettingsCard,
+  NavItem,
+  Tooltip,
+  FieldError,
+  Spinner,
+  Toggle,
+} from "../components/ui";
 import { logError } from "../lib/log";
 import { UpkeepSettingsCard } from "../components/settings/UpkeepSettingsCard";
 import { AgentAccessCard } from "../components/settings/AgentAccessCard";
@@ -395,7 +409,7 @@ export function SettingsPage() {
           ))}
         </nav>
         {appVersion && (
-          <p className="text-[10px] text-muted px-5 mt-6">v{appVersion}</p>
+          <p className="text-xs text-muted px-5 mt-6">v{appVersion}</p>
         )}
       </div>
 

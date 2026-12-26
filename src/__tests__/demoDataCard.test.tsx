@@ -8,7 +8,7 @@ import { useAppStore } from "../stores/app-store";
 import { useOrgStore } from "../stores/org-store";
 import { setInvokeHandler } from "../__mocks__/tauri-api";
 import { notify } from "../lib/notify";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
+import { ConfirmHost } from "../components/ui";
 
 const seedPersona = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
 vi.mock("../db/seeds/personas", async (orig) => ({ ...(await orig<object>()), seedPersona: (...a: unknown[]) => seedPersona(...a) }));

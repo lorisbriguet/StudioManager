@@ -4,8 +4,17 @@ import { undoableFromStore, undoTop } from "../../lib/undo";
 import { ListChecks } from "lucide-react";
 import { useT } from "../../i18n/useT";
 import { useCustomLists, useCustomListItems, useCreateCustomList, useUpdateCustomList, useDeleteCustomList, useSetCustomListItems } from "../../db/hooks/useCustomLists";
-import { AddRow, Button, ICONS, IconButton, InlineRename, FormActions, FORM_GAP, EmptyState } from "../ui";
-import { navItemClass } from "../ui/NavItem";
+import {
+  AddRow,
+  Button,
+  ICONS,
+  IconButton,
+  InlineRename,
+  FormActions,
+  FORM_GAP,
+  EmptyState,
+  navItemClass,
+} from "../ui";
 import { OptionsEditor } from "../shared/OptionsEditor";
 import { useChanged } from "../../hooks/useChanged";
 

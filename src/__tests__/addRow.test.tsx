@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
-import { AddRow } from "../components/ui/AddRow";
+import { AddRow } from "../components/ui";
 
 afterEach(cleanup);
 

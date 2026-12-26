@@ -11,8 +11,22 @@ import { ErrorBoundary } from "react-error-boundary";
 import { WidgetErrorFallback } from "../components/ErrorFallback";
 import { DashboardYearContext } from "../components/dashboard/DashboardYearContext";
 import { VatThresholdCallout } from "../components/dashboard/VatThresholdCallout";
-import { ICONS, ICON_SIZE, MenuItem, PageHeader, Button, EmptyState, Select, Popover, IconButton, SectionLabel, AddRow, Card } from "../components/ui";
-import { MENU_ITEM, MENU_DIVIDER } from "../components/ui/Dropdown";
+import {
+  ICONS,
+  ICON_SIZE,
+  MenuItem,
+  PageHeader,
+  Button,
+  EmptyState,
+  Select,
+  Popover,
+  IconButton,
+  SectionLabel,
+  AddRow,
+  Card,
+  MENU_ITEM,
+  MENU_DIVIDER,
+} from "../components/ui";
 import { useT } from "../i18n/useT";
 import { deleteWithUndo, pushUndoable } from "../lib/undo";
 import { useDashboardPresets, useCreateDashboardPreset, useUpdateDashboardPreset, useDeleteDashboardPreset } from "../db/hooks/useDashboardPresets";

@@ -119,7 +119,7 @@ export function Calendar({ selected, selectedEnd, onSelect, month: monthProp, on
       </div>
       <div className="grid grid-cols-7 mb-1" aria-hidden="true">
         {weekdayNames(locale).map((d) => (
-          <div key={d} className="text-center text-[10px] text-muted font-medium py-1">
+          <div key={d} className="text-center text-xs text-muted font-medium py-1">
             {d}
           </div>
         ))}

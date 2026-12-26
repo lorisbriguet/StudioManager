@@ -2,10 +2,8 @@ import { useState } from "react";
 import type { SelectOption } from "../../types/workload";
 import { TAG_COLOR_NAMES } from "../../lib/tagColors";
 import { useT } from "../../i18n/useT";
-import { Popover } from "../ui/Popover";
-import { Tag } from "../ui/Tag";
+import { Popover, Tag, Input, ICONS, ICON_SIZE } from "../ui";
 
-import { Input, ICONS, ICON_SIZE } from "../ui";
 interface Props {
   options: SelectOption[];
   value: string[];

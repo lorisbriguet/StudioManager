@@ -1,11 +1,10 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { TabItem } from "../ui/TabItem";
+import { TabItem, ICONS, IconButton } from "../ui";
 import { useTabStore, predictNextActiveTab, type Tab } from "../../stores/tab-store";
 import { confirmIfDirty } from "../../lib/dirty-guard";
 import { tabTitle } from "../../lib/tabTitle";
 import { useT } from "../../i18n/useT";
-import { ICONS, IconButton } from "../ui";
 
 export function TabBar() {
   const t = useT();

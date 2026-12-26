@@ -4,9 +4,8 @@ import { useT } from "../../i18n/useT";
 import { parseWikiArticleId, parseWikiFileKey } from "../../lib/wikiLinks";
 import { useProjectDoc, type ProjectDoc } from "../../db/hooks/useProjectDocs";
 import type { WikiRef } from "../../lib/wikiTabs";
-import { EmptyState, FORM_WIDTH, IconButton, HEADING_1, ICONS } from "../ui";
+import { EmptyState, FORM_WIDTH, IconButton, HEADING_1, ICONS, Skeleton } from "../ui";
 import { WIKI_HEADER_ROW } from "./wikiLayout";
-import { Skeleton } from "../ui/Skeleton";
 
 /** True when the rendered Markdown opens with its own level-1 title (`# …`). */
 function startsWithH1(html: string): boolean {

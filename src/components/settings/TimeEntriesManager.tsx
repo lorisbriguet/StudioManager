@@ -3,8 +3,22 @@ import { useT } from "../../i18n/useT";
 import { useTimeEntriesWithDetails, useUpdateTimeEntry, useDeleteTimeEntry } from "../../db/hooks/useTimeEntries";
 import { useProjects } from "../../db/hooks/useProjects";
 import { deleteWithUndo } from "../../lib/undo";
-import { Button, DatePicker, ICONS, Select, IconButton, Input, Table, TableSkeleton, FormField, FORM_GAP, EmptyState, NoResults, QueryError } from "../ui";
-import { SectionHeader } from "../ui/Settings";
+import {
+  Button,
+  DatePicker,
+  ICONS,
+  Select,
+  IconButton,
+  Input,
+  Table,
+  TableSkeleton,
+  FormField,
+  FORM_GAP,
+  EmptyState,
+  NoResults,
+  QueryError,
+  SectionHeader,
+} from "../ui";
 import { formatDisplayDate } from "../../utils/formatDate";
 
 function formatDuration(minutes: number): string {

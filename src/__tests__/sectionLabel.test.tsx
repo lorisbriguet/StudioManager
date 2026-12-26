@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
-import { SectionLabel, SECTION_LABEL } from "../components/ui/SectionLabel";
+import { SectionLabel, SECTION_LABEL } from "../components/ui";
 
 afterEach(cleanup);
 

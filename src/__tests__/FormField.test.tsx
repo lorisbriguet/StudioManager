@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { FormField } from "../components/ui/FormField";
-import { Input, Select } from "../components/ui";
+import { FormField, Input, Select } from "../components/ui";
 
 describe("FormField", () => {
   it("associates the visible label with the child input", () => {

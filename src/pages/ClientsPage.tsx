@@ -3,17 +3,38 @@ import { Link, useNavigate } from "react-router-dom";
 import { notify } from "../lib/notify";
 import { useClients, useCreateClient, useDeleteClient, getNextClientId } from "../db/hooks/useClients";
 import { useProjects } from "../db/hooks/useProjects";
-import { SortHeader, sortRows, type SortState } from "../components/ui/SortHeader";
+import {
+  SortHeader,
+  sortRows,
+  type SortState,
+  ContextMenu,
+  type ContextMenuState,
+  BulkActionBar,
+  ICONS,
+  Checkbox,
+  Button,
+  Badge,
+  Input,
+  Select,
+  FormField,
+  FormGrid,
+  FormGridItem,
+  FormModal,
+  PageHeader,
+  SearchBar,
+  Table,
+  TableSkeleton,
+  EmptyState,
+  QueryState,
+  NoResults,
+} from "../components/ui";
 import { useT } from "../i18n/useT";
 import { useAppStore } from "../stores/app-store";
-import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
-import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { SavedFilterBar } from "../components/shared/SavedFilterBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useNewItem } from "../hooks/useNewItem";
 import { useOpenTab } from "../hooks/useOpenTab";
 import { useListNavigation } from "../hooks/useListNavigation";
-import { ICONS, Checkbox, Button, Badge, Input, Select, FormField, FormGrid, FormGridItem, FormModal, PageHeader, SearchBar, Table, TableSkeleton, EmptyState, QueryState, NoResults } from "../components/ui";
 import * as v from "../lib/validate";
 import { useClientRemoval } from "../hooks/useClientRemoval";
 import { useBulkDelete } from "../hooks/useBulkDelete";

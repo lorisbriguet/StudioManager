@@ -1,5 +1,4 @@
-import { Checkbox, FormField, Input, Select } from "../ui";
-import { FORM_GAP } from "../ui/tokens";
+import { Checkbox, FormField, Input, Select, FORM_GAP } from "../ui";
 import { readNonNegative } from "../../lib/numericInput";
 import { useT } from "../../i18n/useT";
 import type { InvoiceTemplate } from "../../types/invoice-template";

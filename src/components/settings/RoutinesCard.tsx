@@ -1,6 +1,20 @@
 import { useEffect, useState } from "react";
-import { SettingRow, SettingsCard } from "../ui/Settings";
-import { Button, FIELD_LABEL, FormActions, FormField, FormLayout, ICONS, IconButton, Input, Radio, SectionLabel, Select, Textarea } from "../ui";
+import {
+  SettingRow,
+  SettingsCard,
+  Button,
+  FIELD_LABEL,
+  FormActions,
+  FormField,
+  FormLayout,
+  ICONS,
+  IconButton,
+  Input,
+  Radio,
+  SectionLabel,
+  Select,
+  Textarea,
+} from "../ui";
 import { useConfirm } from "../../lib/confirm";
 import { ModelMenu } from "../agents/ModelMenu";
 import { slugifyName, typedName } from "../agents/StartAgentForm";

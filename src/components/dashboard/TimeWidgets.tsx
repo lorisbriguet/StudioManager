@@ -15,10 +15,8 @@ import {
   Legend,
 } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import { ICONS } from "../ui/icons";
+import { ICONS, StatTile, STAT_VALUE, EmptyState, ListSkeleton } from "../ui";
 import { useCountUp } from "../../hooks/useCountUp";
-import { StatTile } from "../ui/StatTile";
-import { STAT_VALUE } from "../ui/tokens";
 import { toLocalISO } from "../../utils/localDate";
 import { getPlannedVsActual } from "../../db/queries/tasks";
 import {
@@ -32,8 +30,6 @@ import { useChartTheme } from "../../hooks/useChartTheme";
 import { useT } from "../../i18n/useT";
 import { tagHash } from "../../lib/tagColors";
 import { WidgetShell, WidgetTitle } from "./WidgetShell";
-import { EmptyState } from "../ui/EmptyState";
-import { ListSkeleton } from "../ui/Skeleton";
 import { qk } from "../../db/queryKeys";
 import { KPI_TILE } from "./widgetParts";
 

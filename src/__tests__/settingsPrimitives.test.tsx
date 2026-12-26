@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
-import { SettingRow, SettingsCard } from "../components/ui/Settings";
+import { SettingRow, SettingsCard } from "../components/ui";
 
 afterEach(cleanup);
 

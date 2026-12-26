@@ -1,5 +1,21 @@
 import { useMemo, useCallback, useState, useRef, useEffect, type MouseEvent as ReactMouseEvent } from "react";
-import { IconButton } from "../components/ui/IconButton";
+import {
+  IconButton,
+  ICONS,
+  ICON_SIZE,
+  Button,
+  Select,
+  Popover,
+  Input,
+  FormActions,
+  PageHeader,
+  Callout,
+  FilterChip,
+  SegmentedControl,
+  MENU_ITEM,
+  ContextMenu,
+  type ContextMenuState,
+} from "../components/ui";
 import { useNavigate } from "react-router-dom";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -10,8 +26,6 @@ import { calendarLocale, CALENDAR_TIME_FORMAT, CALENDAR_VIEWS } from "../lib/cal
 import { formatDisplayDate } from "../utils/formatDate";
 import { nowMs } from "../lib/clock";
 import type { DateClickArg, EventResizeDoneArg } from "@fullcalendar/interaction";
-import { ICONS, ICON_SIZE } from "../components/ui/icons";
-import { Button, Select, Popover, Input, FormActions, PageHeader, Callout, FilterChip } from "../components/ui";
 import { useT } from "../i18n/useT";
 import { useTasksWithDueDate, useUpdateTask, useUpdateSubtask, useCreateTask, useCreateSubtask, useTasksByProject } from "../db/hooks/useTasks";
 import { useProjects, useUpdateProject } from "../db/hooks/useProjects";
@@ -31,9 +45,6 @@ import { effectiveDue } from "../lib/upkeep/schedule";
 import { upkeepEventTitle } from "../lib/upkeep/calendar";
 import type { WorkloadColumn } from "../types/workload";
 import { DEFAULT_WORKLOAD_COLUMNS } from "../types/workload";
-import { SegmentedControl } from "../components/ui/SegmentedControl";
-import { MENU_ITEM } from "../components/ui/Dropdown";
-import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
 import { useStartAgentOn } from "../hooks/useStartAgentOn";
 import { agentMenuItems, calendarAgentTarget, type AgentTarget } from "../lib/agentStart";
 import type { EventMountArg } from "@fullcalendar/core";

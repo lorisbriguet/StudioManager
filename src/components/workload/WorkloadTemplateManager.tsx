@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { notify } from "../../lib/notify";
-import { Button, Card, Tag, InlineRename, EmptyState, ICONS } from "../ui";
+import { Button, Card, Tag, InlineRename, EmptyState, ICONS, IconButton } from "../ui";
 import {
   useWorkloadTemplates,
   useCreateWorkloadTemplate,
@@ -12,7 +12,6 @@ import { WorkloadColumnEditor } from "./WorkloadColumnEditor";
 import { DEFAULT_WORKLOAD_COLUMNS } from "../../types/workload";
 import type { WorkloadColumn } from "../../types/workload";
 import { useT } from "../../i18n/useT";
-import { IconButton } from "../ui/IconButton";
 import { deleteWithUndo } from "../../lib/undo";
 import type { WorkloadTemplate } from "../../types/workload";
 
@@ -170,7 +169,7 @@ export function WorkloadTemplateManager() {
                         </div>
                       )}
                     {col.type === "formula" && (
-                      <span className="text-muted font-mono text-[10px] truncate flex-1">
+                      <span className="text-muted font-mono text-xs truncate flex-1">
                         {col.formula}
                       </span>
                     )}

@@ -18,11 +18,25 @@ import {
 import type { WorkloadColumn } from "../types/workload";
 import { DEFAULT_WORKLOAD_COLUMNS } from "../types/workload";
 import type { ProjectStatus } from "../types/project";
-import { ContextMenu, type ContextMenuState } from "./ui/ContextMenu";
+import {
+  ContextMenu,
+  type ContextMenuState,
+  Badge,
+  Button,
+  DatePicker,
+  ICONS,
+  InlineRename,
+  PageHeader,
+  Select,
+  Textarea,
+  EmptyState,
+  QueryError,
+  DetailSkeleton,
+  ListSkeleton,
+  ProgressBar,
+} from "./ui";
 import { useInvoices, useInvoicesByProject, useUpdateInvoice } from "../db/hooks/useInvoices";
 import { useQuotes, useQuotesByProject, useUpdateQuote } from "../db/hooks/useQuotes";
-import { Badge, Button, DatePicker, ICONS, InlineRename, PageHeader, Select, Textarea, EmptyState, QueryError, DetailSkeleton, ListSkeleton } from "./ui";
-import { ProgressBar } from "./ui/Feedback";
 import { invoiceStatusVariant, quoteStatusVariant } from "../lib/statusColors";
 import { useOpenTab } from "../hooks/useOpenTab";
 import { open as openDirectory } from "@tauri-apps/plugin-dialog";

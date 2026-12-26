@@ -1,8 +1,30 @@
 import { useEffect, useState, useCallback, useMemo, lazy, Suspense } from "react";
-import { IconButton } from "../components/ui/IconButton";
+import {
+  IconButton,
+  ICONS,
+  ICON_SIZE,
+  Button,
+  FormField,
+  FormLayout,
+  FormSection,
+  FormGrid,
+  FormGroup,
+  FormActions,
+  Input,
+  DetailSkeleton,
+  PageSpinner,
+  EmptyState,
+  QueryError,
+  SectionLabel,
+  SidebarTitle,
+  FORM_GAP,
+  FORM_WIDTH,
+  FIELD_LABEL,
+  Toggle,
+  NavItem,
+} from "../components/ui";
 import { useForm, useWatch } from "react-hook-form";
 import { Landmark, type LucideIcon } from "lucide-react";
-import { ICONS, ICON_SIZE } from "../components/ui/icons";
 import { isUntranslatedActivity } from "../lib/activityNudge";
 import { notify } from "../lib/notify";
 import { deleteWithUndo } from "../lib/undo";
@@ -16,8 +38,6 @@ import type { Activity } from "../types/activity";
 import { confirmDelete } from "../lib/confirm";
 import { useT } from "../i18n/useT";
 import type { UIKey } from "../i18n/ui";
-import { Button, FormField, FormLayout, FormSection, FormGrid, FormGroup, FormActions, Input, DetailSkeleton, PageSpinner, EmptyState, QueryError, SectionLabel, SidebarTitle, FORM_GAP, FORM_WIDTH, FIELD_LABEL } from "../components/ui";
-import { Toggle } from "../components/ui/Toggle";
 import { useChanged } from "../hooks/useChanged";
 // Lazy: the template editor's live preview carries @react-pdf.
 const TemplateEditor = lazy(() =>
@@ -28,7 +48,6 @@ import {
   useDeleteInvoiceTemplate,
 } from "../db/hooks/useInvoiceTemplates";
 import type { InvoiceTemplate } from "../types/invoice-template";
-import { NavItem } from "../components/ui/NavItem";
 
 type FormData = Omit<BusinessProfile, "id">;
 
