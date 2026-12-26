@@ -177,7 +177,9 @@ describe("PromptAnswer", () => {
     render(<PromptAnswer shortId="abcd1234" onOpenTerminal={() => {}} />);
     await screen.findByText("Run this command?");
     expect(screen.queryByRole("button", { name: /Type something/ })).toBeNull();
-    expect(screen.getByText("Answer this one in the terminal")).toBeInTheDocument();
+    // Yes and No work here: only an answer of one's own needs the terminal.
+    expect(screen.getByText("To write your own answer, use the terminal")).toBeInTheDocument();
+    expect(screen.queryByText("Answer this one in the terminal")).toBeNull();
   });
 
   it("buttons disabled while answering", async () => {
