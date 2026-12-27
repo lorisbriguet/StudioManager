@@ -323,13 +323,13 @@ pub fn head_of(g: &dyn Git, worktree: &str) -> Result<String, String> {
     }
 }
 
-fn gh(g: &dyn Git, folder: &str, a: &[&str]) -> CommandOutcome {
+pub(super) fn gh(g: &dyn Git, folder: &str, a: &[&str]) -> CommandOutcome {
     let args: Vec<String> = a.iter().map(|s| s.to_string()).collect();
     g.run("gh", &args, folder)
 }
 
 /// Why a `gh` call failed, from its first line.
-fn gh_failure(o: &CommandOutcome, fallback: &str) -> String {
+pub(super) fn gh_failure(o: &CommandOutcome, fallback: &str) -> String {
     if o.timed_out {
         return "gh took too long".to_string();
     }
@@ -339,8 +339,13 @@ fn gh_failure(o: &CommandOutcome, fallback: &str) -> String {
 /// The url must be a pull request of the repository `origin` points at, read in `folder` (the
 /// project folder or the worktree: the same config, see the module doc).
 pub fn check_url(g: &dyn Git, worktree: &str, url: &str) -> Result<(), String> {
+    pr_url_ok(url).ok_or_else(|| "Not a GitHub pull request url".to_string())?;
+    url_in_repo(url, &origin_repo(g, worktree)?)
+}
+
+/// The two checks of a pull request url: its form, and that it is in the repository `(owner, repo)`.
+pub(super) fn url_in_repo(url: &str, (o, r): &(String, String)) -> Result<(), String> {
     let (owner, repo, _) = pr_url_ok(url).ok_or_else(|| "Not a GitHub pull request url".to_string())?;
-    let (o, r) = origin_repo(g, worktree)?;
     if o.eq_ignore_ascii_case(&owner) && r.eq_ignore_ascii_case(&repo) {
         Ok(())
     } else {
