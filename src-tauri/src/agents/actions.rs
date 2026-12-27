@@ -427,7 +427,7 @@ pub(super) fn cli(login: &super::pty::LoginCache) -> Result<super::cli::RealCli,
     super::cli::real_cli(login).ok_or_else(|| "claude not found".to_string())
 }
 
-/// The server file of an agent started from a task in the dev build.
+/// The server file of a worker (every build) and of an agent started from a task (dev build).
 pub const TASK_AGENT_MCP_FILE: &str = "task-agent-mcp.json";
 
 /// (Re)writes `<app data folder>/task-agent-mcp.json`: the StudioManager server of this build,
@@ -447,16 +447,24 @@ pub fn prepare_task_agent_config(app_dir: &Path, mcp_path: &str) -> Result<PathB
     Ok(file)
 }
 
-/// The extra `claude` arguments of an agent started from a task. Only the dev build adds any:
+/// `--mcp-config` with this build's own StudioManager server. Not strict: the session keeps the
+/// user's other servers. What the server may do is unchanged: it reads agent access (the
+/// organisations, the money switch) on every call.
+pub fn own_server_args(app_dir: &Path, mcp_path: &str) -> Result<Vec<String>, String> {
+    let file = prepare_task_agent_config(app_dir, mcp_path)?;
+    Ok(vec!["--mcp-config".to_string(), file.to_string_lossy().into_owned()])
+}
+
+/// The extra `claude` arguments of an agent a person starts from a task. Only the dev build adds any:
 /// there the server added to Claude Code reads the installed app's data, so the session is
 /// given this build's own server under the same name (a config file's server wins over the
-/// user's one of the same name; tried by hand on 2026-11-13). Elsewhere: none.
+/// user's one of the same name; tried by hand on 2026-11-13). Elsewhere: none, the person's own registration is used. The
+/// watcher's workers get `own_server_args` in every build: nobody is there to see it missing.
 pub fn task_agent_args(dev: bool, own_server: bool, app_dir: &Path, mcp_path: &str) -> Result<Vec<String>, String> {
     if !(dev && own_server) {
         return Ok(vec![]);
     }
-    let file = prepare_task_agent_config(app_dir, mcp_path)?;
-    Ok(vec!["--mcp-config".to_string(), file.to_string_lossy().into_owned()])
+    own_server_args(app_dir, mcp_path)
 }
 
 #[tauri::command]

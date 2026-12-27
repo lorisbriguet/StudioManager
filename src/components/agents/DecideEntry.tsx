@@ -144,6 +144,7 @@ export function DecideEntry({ entry: e }: { entry: NeedsYouEntry }) {
       {words && !simple && (
         <div className="mt-2 flex flex-col items-start gap-2">
           <Textarea
+            verbatim
             aria-label={t.decide_answer_words}
             value={draft}
             onChange={(ev) => setDraft(ev.target.value)}

@@ -155,7 +155,7 @@ export function StartAgentForm({ onStarted, onCancel }: StartAgentFormProps) {
         </div>
       </FormField>
       <FormField label={t.agents_task}>
-        <Textarea value={task} maxLength={8000} rows={5} onChange={(e) => changeTask(e.target.value)} />
+        <Textarea verbatim value={task} maxLength={8000} rows={5} onChange={(e) => changeTask(e.target.value)} />
       </FormField>
       <FormGrid>
         <FormField label={t.agents_model}>
@@ -163,6 +163,7 @@ export function StartAgentForm({ onStarted, onCancel }: StartAgentFormProps) {
         </FormField>
         <FormField label={t.agents_name}>
           <Input
+            verbatim
             value={name}
             maxLength={64}
             onChange={(e) => {

@@ -678,7 +678,7 @@ One size: `CONTROL_BOX` (`px-2.5 py-1.25 text-xs leading-4 border`) and `rounded
 
 #### SearchBar
 
-**`verbatim`:** on `Input`, for text that must stay as typed (links, hosts, paths, IBANs, searches): no spelling marks, no macOS corrections, no automatic capitals. `SearchBar` and the Dropdown search have it.
+**`verbatim`:** on `Input`, `Textarea`, `AddRow` and `InlineRename`, for text that must stay as typed (links, hosts, paths, IBANs, searches, commands and their arguments, and everything an agent is sent: messages, briefs, captures, task titles): no spelling marks, no macOS corrections or substitutions (`--` into a dash, straight quotes into curly ones), no automatic capitals. `SearchBar` and the Dropdown search have it. It is `spellCheck={false}` that stops the substitutions in WebKit; `autoCorrect="off"` alone does not. Write it first in the tag: `verbatimFields.test.tsx` checks the fields that need it.
 
 `SearchBar` is `Input` with `icon={Search}` and `onClear`, 256px wide by default (`className` sets the width). See [SearchBar](#searchbar).
 

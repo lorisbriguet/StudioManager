@@ -280,11 +280,12 @@ pub fn worker_denied(hook_settings: &Path) -> Result<Vec<String>, String> {
     Ok(vec!["Edit(.git)".to_string(), "Edit(**/.git/**)".to_string(), format!("Edit(/{path})")])
 }
 
-/// The extra `claude --bg` arguments: this build's own server in the dev build (part 2), the
+/// The extra `claude --bg` arguments: `server` (`actions::own_server_args`: a worker must be able
+/// to read its task, ask and report, whatever was added to Claude Code by hand), the
 /// tools and commands allowed without a prompt (`branch` is the worker's own), the edits denied,
 /// the hook file, and edits without a prompt.
-pub fn worker_args(dev: bool, app_dir: &Path, mcp_path: &str, hook_settings: &Path, branch: &str) -> Result<Vec<String>, String> {
-    let mut a = actions::task_agent_args(dev, true, app_dir, mcp_path)?;
+pub fn worker_args(server: Vec<String>, hook_settings: &Path, branch: &str) -> Result<Vec<String>, String> {
+    let mut a = server;
     // Each list ends at the next flag.
     a.push("--allowedTools".to_string());
     a.extend(WORKER_TOOLS.iter().map(|t| t.to_string()));
@@ -359,7 +360,7 @@ pub fn start_worker(
     let base = git::base_ref(env.git, folder)?;
     let wt = git::add_worktree(env.git, folder, item.kind, item.id, &base)?;
     let hook = hook_settings(d.app_dir, env.mcp_path, env.dev, org, &wt.path, &wt.branch)?;
-    let args = worker_args(env.dev, d.app_dir, env.mcp_path, &hook, &wt.branch)?;
+    let args = worker_args(actions::own_server_args(d.app_dir, env.mcp_path)?, &hook, &wt.branch)?;
     let name = worker_name(item.kind, item.id);
     let prompt = worker_prompt(org, item, &wt);
     let started = actions::start_with(cli, &(env.trusted)(), &wt.path, &prompt, "opus", &name, &args);
@@ -1028,7 +1029,7 @@ mod tests {
     // ------------------------------------------------------------ the start
 
     #[test]
-    fn the_start_argv_has_settings_and_no_mcp_config_outside_dev() {
+    fn the_start_argv_has_settings_and_the_apps_own_server_in_every_build() {
         let f = fx("argv", vec![started("0a1b2c3d")]);
         go(&f, &[], &mut Memory::default());
         let (argv, cwd) = f.cli.calls.lock().unwrap()[0].clone();
@@ -1069,15 +1070,19 @@ mod tests {
         assert!(argv[denied + 3].starts_with("Edit(//"), "{}", argv[denied + 3]);
         assert_eq!(&argv[allowed + 1..allowed + 1 + WORKER_TOOLS.len()], WORKER_TOOLS);
         assert!(WORKER_TOOLS.contains(&"mcp__studiomanager__ask") && WORKER_TOOLS.contains(&"mcp__studiomanager__report_result"));
-        assert!(pos("--mcp-config").is_none());
+        // The installed app too: without it a worker has a StudioManager server only when the
+        // user added one to Claude Code for that folder, and can never report.
+        let mcp = pos("--mcp-config").expect("the app's own server");
+        let config = f.dir.join("task-agent-mcp.json");
+        assert_eq!(argv[mcp + 1], config.to_string_lossy());
+        assert_eq!(mcp + 2, allowed, "the config list ends at the next flag");
+        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&config).unwrap()).unwrap();
+        assert_eq!(v["mcpServers"]["studiomanager"]["command"], MCP);
+        assert_eq!(v["mcpServers"]["studiomanager"]["env"]["STUDIOMANAGER_DATA_DIR"], f.dir.to_string_lossy().as_ref());
         assert_eq!(argv[argv.len() - 2], "--");
         assert!(argv.last().unwrap().contains("Branch: sm/task-1"));
         assert!(hook.exists());
         assert!(f.git.commands().iter().any(|c| c == &format!("worktree add -b sm/task-1 -- {} origin/main", worktree_of(&f))));
-        // The dev build gives the worker its own server as well.
-        let dev = worker_args(true, &f.dir, MCP, &hook, "sm/task-1").unwrap();
-        assert_eq!(dev[0], "--mcp-config");
-        assert!(dev.contains(&"--settings".to_string()));
     }
 
     #[test]
@@ -1112,7 +1117,7 @@ mod tests {
             "sm/task-1 ",
         ] {
             assert!(push_rules(bad).is_empty(), "{bad:?}");
-            let a = worker_args(false, std::path::Path::new("/x"), MCP, hook, bad).unwrap();
+            let a = worker_args(vec![], hook, bad).unwrap();
             let start = a.iter().position(|x| x == "--allowedTools").unwrap();
             let end = a.iter().position(|x| x == "--disallowedTools").unwrap();
             assert_eq!(a[start + 1..end].len(), WORKER_TOOLS.len() + 2, "{bad:?}: the tools and the two commands, no push");
@@ -1339,9 +1344,9 @@ mod tests {
     #[test]
     fn a_hook_file_path_that_would_break_a_deny_rule_is_refused() {
         for bad in ["/x/a(b)/h.json", "/x/a*b/h.json", "/x/a?b/h.json", "/x/a[b]/h.json", "/x/a\\b/h.json", "/x/a\nb/h.json", "relative/h.json"] {
-            assert!(worker_args(false, Path::new("/x"), MCP, Path::new(bad), "sm/task-1").is_err(), "{bad}");
+            assert!(worker_args(vec![], Path::new(bad), "sm/task-1").is_err(), "{bad}");
         }
-        let ok = worker_args(false, Path::new("/x"), MCP, Path::new("/Users/a b/Library/Application Support/x/h.json"), "sm/task-1").unwrap();
+        let ok = worker_args(vec![], Path::new("/Users/a b/Library/Application Support/x/h.json"), "sm/task-1").unwrap();
         assert!(ok.contains(&"Edit(//Users/a b/Library/Application Support/x/h.json)".to_string()));
     }
 
@@ -1381,7 +1386,7 @@ mod tests {
         assert!(p.contains(&format!("`{command}`")), "{p}");
         assert!(p.contains("Do not merge anything"));
         let hook = std::path::Path::new("/x/hook.json");
-        let args = worker_args(false, std::path::Path::new("/x"), MCP, hook, &wt.branch).unwrap();
+        let args = worker_args(vec![], hook, &wt.branch).unwrap();
         assert!(args.contains(&format!("Bash({command})")));
         assert!(
             p.contains("one shell command per tool call") && p.contains("never chained with `&&` or `;`"),

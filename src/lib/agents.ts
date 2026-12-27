@@ -352,6 +352,14 @@ export function startFolders(): Promise<StartFolder[]> {
 }
 
 /**
+ * Whether Claude Code trusts `folder`. It reads that folder only: `startFolders` looks at every
+ * folder Claude knows, and macOS holds it until its question about Documents is answered.
+ */
+export function isFolderTrusted(folder: string): Promise<boolean> {
+  return invoke<boolean>("agents_folder_trusted", { folder });
+}
+
+/**
  * Trusts `folder` for Claude Code (what answering Yes to Claude's own trust question
  * does). Only after the person confirmed it. Resolves to the folder as written.
  */

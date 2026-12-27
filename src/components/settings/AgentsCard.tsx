@@ -13,9 +13,8 @@ import {
   leadFolder,
   briefingLines,
   getAgentsSettings,
-  isInside,
+  isFolderTrusted,
   setAgentsBriefing,
-  startFolders,
   trustFolder,
   installStatusLine,
   removeStatusLine,
@@ -160,8 +159,7 @@ export function AgentsCard() {
     setError(null);
     try {
       const folder = await briefingFolder();
-      const folders = await startFolders();
-      if (!folders.some((f) => f.trusted && isInside(folder, f.path))) {
+      if (!(await isFolderTrusted(folder))) {
         if (!(await confirmTrust(folder, false))) return;
         await trustFolder(folder);
       }
@@ -180,8 +178,7 @@ export function AgentsCard() {
       setError(null);
       try {
         const folder = await leadFolder();
-        const folders = await startFolders();
-        if (!folders.some((f) => f.trusted && isInside(folder, f.path))) {
+        if (!(await isFolderTrusted(folder))) {
           if (await confirmTrust(folder, false)) await trustFolder(folder);
           else if (!(info?.watcher ?? false)) return;
         }

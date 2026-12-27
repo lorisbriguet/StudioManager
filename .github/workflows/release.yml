@@ -47,8 +47,9 @@ concurrency:
 env:
   VERSION: ${{ inputs.version }}
   # The signer the sign job installs. Must match @tauri-apps/cli in
-  # package-lock.json (the build job checks).
-  TAURI_CLI_VERSION: 2.12.4
+  # package-lock.json (the build job checks, and releaseWorkflow.test.ts on
+  # every pull request).
+  TAURI_CLI_VERSION: 2.13.1
 
 jobs:
   audit:

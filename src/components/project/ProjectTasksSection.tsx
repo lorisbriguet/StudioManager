@@ -133,7 +133,7 @@ export function ProjectTasksSection({ projectId, project, tasks, allSubtasks }: 
         </div>
       </div>
 
-      <AddRow className="mb-3" placeholder={t.new_task} draftKey={draftKey("task", projectId)} onAdd={addTask} />
+      <AddRow verbatim className="mb-3" placeholder={t.new_task} draftKey={draftKey("task", projectId)} onAdd={addTask} />
 
       <div className="space-y-0.5">
         {tasks.filter((tk) => taskFilter === "all" ? true : taskFilter === "done" ? tk.status === "done" : tk.status !== "done").map((tk) => {
@@ -168,6 +168,7 @@ export function ProjectTasksSection({ projectId, project, tasks, allSubtasks }: 
                 />
                 {editingTask === tk.id ? (
                   <InlineRename
+                    verbatim
                     value={tk.title}
                     label={t.rename}
                     onSave={(title) => {
@@ -253,6 +254,7 @@ export function ProjectTasksSection({ projectId, project, tasks, allSubtasks }: 
                       />
                       {editingSubtask === s.id ? (
                         <InlineRename
+                          verbatim
                           value={s.title}
                           label={t.rename}
                           onSave={(title) => {
@@ -291,6 +293,7 @@ export function ProjectTasksSection({ projectId, project, tasks, allSubtasks }: 
                   </SortableContext>
                   </DndContext>
                   <AddRow
+                    verbatim
                     className="mt-1"
                     placeholder={t.new_subtask}
                     draftKey={draftKey("subtask", tk.id)}

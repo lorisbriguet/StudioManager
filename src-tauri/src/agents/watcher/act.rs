@@ -206,7 +206,7 @@ fn resume(env: &Env, d: &Deps, mem: &mut Memory, budget: &Budget, db: &Path, lin
         (env.send)(agent, CONTINUE)
     } else {
         // Not running: start the session again on Opus with the worker's own arguments (the hook,
-        // edits without a prompt, the dev server), the link follows the copy, then type into it.
+        // edits without a prompt, the app's own server), the link follows the copy, then type into it.
         (env.cli)().and_then(|cli| {
             // The same rules as the start, for the same branch: it is named from the item. The
             // guard is told the worktree of the link (the folder the session runs in, when the
@@ -214,7 +214,7 @@ fn resume(env: &Env, d: &Deps, mem: &mut Memory, budget: &Budget, db: &Path, lin
             let branch = super::git::branch_name(link.kind, link.item_id);
             let worktree = link.worktree.as_deref().filter(|w| !w.trim().is_empty()).unwrap_or(&agent.cwd);
             let hook = super::start::hook_settings(d.app_dir, env.mcp_path, env.dev, &link.org, worktree, &branch)?;
-            let extra = super::start::worker_args(env.dev, d.app_dir, env.mcp_path, &hook, &branch)?;
+            let extra = super::start::worker_args(actions::own_server_args(d.app_dir, env.mcp_path)?, &hook, &branch)?;
             let new_id = actions::resume_with(&*cli, &actions::home_dir(), agent, "opus", &extra)?;
             // Recorded before anything is typed: the old agent's "done" must not close the link.
             {
@@ -620,6 +620,8 @@ mod tests {
                 "opus",
                 "--name",
                 "sm-w-task-1",
+                "--mcp-config",
+                f.dir.join("task-agent-mcp.json").to_string_lossy().as_ref(),
                 "--allowedTools",
                 "mcp__studiomanager__list_tasks",
                 "mcp__studiomanager__get_project",

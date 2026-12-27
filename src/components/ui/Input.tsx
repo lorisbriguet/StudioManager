@@ -87,7 +87,11 @@ export function fieldClass({
     .trim();
 }
 
-/** Text kept as typed: no spelling marks, no macOS correction bubble, no automatic capitals. */
+/**
+ * Text kept as typed: no spelling marks, no macOS correction bubble, no automatic capitals, and no
+ * substitution ("--" into a dash, straight quotes into curly ones). `spellCheck` is what stops the
+ * substitutions: WebKit skips them, with the spelling, only where it is off.
+ */
 const VERBATIM = { spellCheck: false, autoCorrect: "off", autoCapitalize: "off" } as const;
 
 interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "width"> {
@@ -108,7 +112,7 @@ interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" 
   clearLabel?: string;
   /** A trailing control of your own (DatePicker's calendar button). */
   trailing?: ReactNode;
-  /** Searches, references, addresses, paths, codes: macOS must not correct what is typed. */
+  /** Searches, references, addresses, paths, codes, text for an agent: macOS must not change what is typed. */
   verbatim?: boolean;
   /** See fieldClass. An error border still wins. */
   detected?: boolean;
@@ -236,6 +240,8 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   textareaClassName?: string;
   /** The most rows it grows to before it scrolls. */
   maxRows?: number;
+  /** As on Input: messages to an agent, arguments of a command. */
+  verbatim?: boolean;
   /** Fill the parent's height (the dashboard note): no growing, no resize handle. */
   fill?: boolean;
 }
@@ -262,6 +268,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       attachments,
       highlight = false,
       textareaClassName = "",
+      verbatim = false,
       style,
       onInput,
       readOnly,
@@ -302,6 +309,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           onInput?.(e);
         }}
         className={`${cls} leading-relaxed resize-none ${grow}`.trim()}
+        {...(verbatim ? VERBATIM : {})}
         {...props}
       />
     );

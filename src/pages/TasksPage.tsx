@@ -423,6 +423,7 @@ export function TasksPage() {
                       />
                       {editingTask === tk.id ? (
                         <InlineRename
+                          verbatim
                           value={tk.title}
                           label={t.rename}
                           onSave={(title) => {
@@ -510,6 +511,7 @@ export function TasksPage() {
                             />
                             {editingSubtask === s.id ? (
                               <InlineRename
+                                verbatim
                                 value={s.title}
                                 label={t.rename}
                                 onSave={(title) => {
@@ -551,6 +553,7 @@ export function TasksPage() {
                           </Fragment>
                         ))}
                         <AddRow
+                          verbatim
                           className="mt-1"
                           placeholder={t.new_subtask}
                           draftKey={draftKey("subtask", tk.id)}
@@ -576,6 +579,7 @@ export function TasksPage() {
             </div>}
             {!collapsedProjects.has(g.projectId) && (
               <AddRow
+                verbatim
                 className="px-4 py-2 border-t border-[var(--color-border-divider)]"
                 placeholder={t.new_task}
                 draftKey={draftKey("task", g.projectId)}

@@ -29,6 +29,8 @@ interface InlineRenameProps {
   validate?: (name: string) => string | null | undefined;
   /** An error from outside (a failed save). */
   error?: string | null;
+  /** As on Input: the text goes to an agent (task titles). */
+  verbatim?: boolean;
   /** Fires on every keystroke; clear an outside error here. */
   onChange?: (draft: string) => void;
   /** On the wrapper: width (flex-1) and the row's text size / weight. */
@@ -43,6 +45,7 @@ export function InlineRename({
   label,
   validate,
   error,
+  verbatim,
   onChange,
   className = "",
   "data-testid": testId,
@@ -78,6 +81,7 @@ export function InlineRename({
   return (
     <span className={`flex flex-col min-w-0 ${className}`.trim()}>
       <Input
+        verbatim={verbatim}
         variant="inline"
         autoFocus
         onFocus={(e) => e.currentTarget.select()}

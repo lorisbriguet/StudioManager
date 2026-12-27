@@ -35,6 +35,8 @@ interface AddRowProps {
   children?: ReactNode;
   autoFocus?: boolean;
   disabled?: boolean;
+  /** As on Input: the text goes to an agent (task titles). */
+  verbatim?: boolean;
   /** Runs after AddRow's own Enter handling (Esc to close, for one). */
   onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
   /** Keeps the unsent text under this key in the draft store; Esc clears it. */
@@ -52,6 +54,7 @@ export function AddRow({
   children,
   autoFocus,
   disabled,
+  verbatim,
   onKeyDown,
   draftKey,
   className = "",
@@ -93,6 +96,7 @@ export function AddRow({
   return (
     <div className={`flex items-center gap-2 ${className}`.trim()}>
       <Input
+        verbatim={verbatim}
         ref={inputRef}
         value={text}
         onChange={(e) => setText(e.target.value)}
