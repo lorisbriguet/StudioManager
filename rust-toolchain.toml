@@ -3,6 +3,6 @@
 # src-tauri/mcp, scripts/build-mcp.sh). Bump it on purpose, in its own PR, and
 # keep the `toolchain:` lines in .github/workflows/ci.yml and release.yml equal.
 [toolchain]
-channel = "1.93.1"
+channel = "1.94.1"
 components = ["clippy"]
 targets = ["aarch64-apple-darwin", "x86_64-apple-darwin"]

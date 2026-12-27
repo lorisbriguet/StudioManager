@@ -11,8 +11,8 @@ NAME=studiomanager-mcp
 
 ver="$(rustc --version | sed -n 's/^rustc \([0-9]*\)\.\([0-9]*\).*/\1 \2/p')"
 major="${ver% *}"; minor="${ver#* }"
-if [ -z "$ver" ] || [ "$major" -lt 1 ] || { [ "$major" -eq 1 ] && [ "$minor" -lt 88 ]; }; then
-  echo "build-mcp: Rust 1.88 or newer is required (found: $(rustc --version 2>&1)). Run: rustup update stable" >&2
+if [ -z "$ver" ] || [ "$major" -lt 1 ] || { [ "$major" -eq 1 ] && [ "$minor" -lt 89 ]; }; then
+  echo "build-mcp: Rust 1.89 or newer is required (found: $(rustc --version 2>&1)). Run: rustup update stable" >&2
   exit 1
 fi
 

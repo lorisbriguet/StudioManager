@@ -85,6 +85,20 @@ All 12 checklist items pass after three fixes found by the pass:
 - [x] Test Mode and Presentation Mode are demo-build tools now: their Settings category is hidden in the real app (banners and exit paths stay for anyone mid-mode at update time); the Snapshot card moved under Backup
 - [x] Docs: guide, [README](README.md) and landing page no longer point testers at Presentation Mode
 
+## V3.6.0 — Done (agents that take work, editable expenses, quote currencies, UI review)
+
+The full list is in [CHANGELOG.md](CHANGELOG.md), section 3.6.0.
+
+- [x] Agents: capture, Inbox, briefs and the Reminders import; a task carries its agent ([#159](https://github.com/lorisbriguet/StudioManager/pull/159), [#160](https://github.com/lorisbriguet/StudioManager/pull/160), [#161](https://github.com/lorisbriguet/StudioManager/pull/161), [#162](https://github.com/lorisbriguet/StudioManager/pull/162))
+- [x] Agents: Needs you, the watcher, lead sessions and merging alone; the app opens the pull request, a guard on the watcher's agents ([#164](https://github.com/lorisbriguet/StudioManager/pull/164), [#165](https://github.com/lorisbriguet/StudioManager/pull/165), [#166](https://github.com/lorisbriguet/StudioManager/pull/166), [#167](https://github.com/lorisbriguet/StudioManager/pull/167), [#170](https://github.com/lorisbriguet/StudioManager/pull/170), [#176](https://github.com/lorisbriguet/StudioManager/pull/176), [#178](https://github.com/lorisbriguet/StudioManager/pull/178))
+- [x] Hubs: connect one, see its count in Needs you ([#171](https://github.com/lorisbriguet/StudioManager/pull/171), [#177](https://github.com/lorisbriguet/StudioManager/pull/177))
+- [x] Run a saved routine from outside the app ([#182](https://github.com/lorisbriguet/StudioManager/pull/182))
+- [x] Data: exchange rates, backup folder, stored invoice PDFs, long names, shared equipment; Restore keeps every file ([#197](https://github.com/lorisbriguet/StudioManager/pull/197), [#200](https://github.com/lorisbriguet/StudioManager/pull/200))
+- [x] UI: edit an expense, quote currency, unsaved forms, renaming, tabs, narrow windows ([#201](https://github.com/lorisbriguet/StudioManager/pull/201))
+- [x] UI review: keyboard and focus, messages, motion, row heights, control height, dark accent, Network and Settings layout ([#202](https://github.com/lorisbriguet/StudioManager/pull/202))
+- [x] Dependencies: npm and cargo audits green, SQLite 3.54, sqlx 0.9 and rusqlite 0.43 (the block noted on 0.33 is gone), Tauri 2.13, Rust 1.94.1
+- [ ] Left out on purpose: the hub calendar layer and capture into a hub ([plan](docs/superpowers/plans/2026-11-13-agent-orchestrator-4-hubs.md)), proposed for 3.7.0
+
 ## V3.5.0 — Done (archive clients, foreign currencies, per-document language, safer backups, new updater key)
 
 The full list is in [CHANGELOG.md](CHANGELOG.md), section 3.5.0.
@@ -342,7 +356,7 @@ Full-coverage pass: deterministic tooling (npm/cargo audit, knip, jscpd, clippy,
 ### Do now (safe batch) — Done (2026-08-14)
 - [x] `npm audit fix` — 14 vulnerabilities → 0
 - [x] `npm update` — ~36 minor/patch bumps within current majors (incl. happy-dom CVE fixes, all Tauri plugins, React 19.2.8, TanStack Query 5.101, tiptap 3.30)
-- [x] `cargo update` + rusqlite 0.31 → 0.32 (bundled SQLite 3.45 → 3.46.1). 0.33+ blocked: tauri-plugin-sql's sqlx pins libsqlite3-sys 0.30 and Cargo's `links` rule forbids two SQLite copies — revisit when the plugin moves past sqlx 0.8
+- [x] `cargo update` + rusqlite 0.31 → 0.32 (bundled SQLite 3.45 → 3.46.1). 0.33+ blocked: tauri-plugin-sql's sqlx pins libsqlite3-sys 0.30 and Cargo's `links` rule forbids two SQLite copies — done in 3.6.0 with plugin 2.7 (sqlx 0.9)
 - [x] lucide-react 0.577 → 1.31 (no renamed icons in use)
 - [x] @testing-library/jest-dom 6 → 7 (dev-only)
 

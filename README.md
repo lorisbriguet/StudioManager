@@ -80,7 +80,7 @@ Built with **Tauri v2** (Rust backend) and **React** (TypeScript frontend), it d
 - Invoice aging dashboard widget (0-30/31-60/61-90/90+ day overdue brackets)
 
 ### Quotes
-- Quote creation mirroring the invoice workflow
+- Quote creation mirroring the invoice workflow, in CHF or another currency
 - PDF preview and export with client/supplier name in filename
 - Convert accepted quotes to invoices with one click
 - Quote-to-project wizard — generate projects with tasks from accepted quotes
@@ -88,7 +88,7 @@ Built with **Tauri v2** (Rust backend) and **React** (TypeScript frontend), it d
 - Status tracking: draft, sent, accepted, rejected, expired
 
 ### Expense Tracking
-- Categorized expenses following Swiss tax declaration structure
+- Categorized expenses following Swiss tax declaration structure, editable from the list
 - Customizable expense categories (add/edit/delete in Settings)
 - Drag-and-drop receipt upload (PDF, PNG, JPG, HEIC)
 - Receipt OCR (French/German/English) — auto-fills supplier, amount, and dates from dropped PDFs and images
@@ -160,6 +160,7 @@ Built with **Tauri v2** (Rust backend) and **React** (TypeScript frontend), it d
 - **Smooth Animations** — page transitions, card fade-ins, counter animations (with reduce-motion support)
 - **Agent access** — let AI agents (Claude Desktop, Claude Code, other MCP apps) read and update your projects, tasks, clients and wiki: off by default, per organisation, never deletes, backs up before the first change; invoices and expenses only on request, read-only ([docs](docs/agent-access.md))
 - **Agents** — an optional page that lists your Claude Code agents by needs you / working / idle / done, labelled by project, with answer buttons, a terminal attached to the agent and a Mac notification when one waits; right-click a task, subtask, project or calendar event to start an agent on it in one click ([how](docs/agents.md#start-from-a-task)): off by default, needs the `claude` CLI ([docs](docs/agents.md))
+- **Capture and Needs you** — note an idea from any app (Control-Option-Space), have it filed on its project with a brief, and see in one list what agents need from you; an optional watcher starts agents on ready tasks and checks their work ([how](docs/agents.md#the-watcher-and-the-lead)); connect another store of work as a hub ([docs](docs/hub-connector.md))
 - **Menu bar** — an optional panel in the Mac menu bar with your agents, Claude plan limits with alerts, and daily routines you run by hand or on a schedule; keeps running when the window is closed ([docs](docs/menu-bar.md))
 - **Organisations** — run several fully separate businesses in one install (own database, documents, bank details, preferences and backups per organisation); switch with Cmd+Shift+O
 - **Batch Operations** — multi-select with bulk actions on all list pages
@@ -279,7 +280,7 @@ cd StudioManager
 npm install
 
 # Build the bundled MCP server once; cargo commands in src-tauri
-# (test, clippy, build) fail without it (needs Rust 1.88+)
+# (test, clippy, build) fail without it (needs Rust 1.89+)
 bash scripts/build-mcp.sh
 
 # Run in development mode (same data folder as the installed app)

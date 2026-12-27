@@ -1,6 +1,6 @@
 [package]
 name = "studiomanager"
-version = "3.5.0"
+version = "3.6.0"
 description = "Freelance studio management app"
 authors = ["Loris Briguet"]
 edition = "2021"
@@ -18,15 +18,15 @@ serde_json = { version = "1", features = ["preserve_order"] }
 serde = { version = "1", features = ["derive"] }
 plist = "1"
 log = "0.4"
-# 0.32 is the newest rusqlite whose libsqlite3-sys (0.30) still unifies with
-# tauri-plugin-sql's sqlx-sqlite; 0.33+ needs libsqlite3-sys >0.30 and the
-# `links = "sqlite3"` constraint forbids two copies in one binary.
-rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+# 0.43 is the newest rusqlite whose libsqlite3-sys (0.40) still unifies with
+# tauri-plugin-sql's sqlx-sqlite 0.9 (<0.41); the `links = "sqlite3"`
+# constraint forbids two copies in one binary. Same version in mcp/Cargo.toml.
+rusqlite = { version = "0.43", features = ["bundled", "backup"] }
 # `macos-private-api` (with `app.macOSPrivateApi` in tauri.conf.json) is what lets the menu bar
 # panel's window be transparent, so its frame can have rounded corners.
 tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
 tauri-plugin-log = "2"
-tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+tauri-plugin-sql = { version = "2.7", features = ["sqlite"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-shell = "2.3.5"

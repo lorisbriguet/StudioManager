@@ -14,6 +14,68 @@ One line for the updater: what this release is about.
 ### Under the hood
 ```
 
+## 3.6.0 (2026-12-27)
+
+Agents that take work from a captured note to a checked pull request, editable expenses, quotes in other currencies, and a full pass over the interface.
+
+### Before updating
+
+- **3.5.0 first.** This is the first release signed with the new updater key. An app on 3.4.0 or older can't install it from within the app: replace it by hand with the `.dmg` (your data stays where it is).
+- **Back up first** (Settings › Backup › Back up now). The first start upgrades every organisation's database.
+- **Backup folder:** if yours is outside Documents, Downloads, Desktop and the cloud drives, pick it once more in Settings › Backup. From then on it is kept.
+- **If you use Agent access,** open the app once with each organisation: the agent tools refuse a database the app has not upgraded yet.
+
+### Features
+
+- **Capture.** Control-Option-Space opens a field over any app; the menu bar panel has one too, and an Apple Reminders list can feed it from the phone. Captures wait in an Inbox on the Agents page, and an optional brief session files them on the right project with a short brief ([guide](docs/agents.md#capture)).
+- **A task carries its agent.** Tasks and subtasks started with an agent show a stage (Briefed, Ready, Running, To check), the agent's result and its pull request; Accept marks the item done ([guide](docs/agents.md#a-task-carries-its-agent)).
+- **Needs you.** One list, on the Agents page and counted in the sidebar and the menu bar: questions to decide, finished work to check, and what was decided alone.
+- **The watcher** (off by default) starts an agent on each Ready task in its own worktree, runs the project's check command on the result and opens the pull request itself. It stays under your plan's weekly pace and 5-hour limit. Per project, it may merge a small checked change alone; that is off by default too ([guide](docs/agents.md#the-watcher-and-the-lead)).
+- **Hubs.** Connect another store of work through a small program you approve, and see its count in Needs you ([writing a connector](docs/hub-connector.md)).
+- **Run a routine from outside the app,** for example from a Stream Deck key ([how](docs/agents.md#run-a-routine-from-outside-the-app)).
+- **Edit an expense,** in the form New uses: from the row menu or with a click on the row.
+- **Quotes in other currencies,** as invoices have: in the form, the list, the PDF and the invoice made from the quote. Existing quotes stay in CHF. New Quote gains Save & Preview.
+- **Rename a project** from its title or its card's menu.
+- **Unsaved text is safe.** A form asks "Discard changes?" on Escape, the close button and the backdrop. Deleting a sent quote or an invoice template, and cancelling an invoice, ask first.
+- **Keyboard and reading.** A clear focus ring in every theme, larger click areas, names and cells that open with Enter or F2, errors read out by screen readers, and hints that say why a button is off or show cut text in full.
+- **Look.** Slightly taller controls, a lighter accent in the default dark theme, stronger field edges, page titles aligned on every page, a title bar that follows the theme, and dialogs and menus that fade out (without motion when macOS asks for less).
+- **Narrow windows.** The dashboard shows two tiles per row, and Expenses, Machines and Time Entries keep one line per row with their amounts in view.
+- Network shows "Upkeep due" first. The Finances chart has a legend.
+
+### Fixes
+
+- **Exchange rates load again:** the rate service had moved. The forms name the source and the day, and a CHF amount typed by hand stays when no rate comes back.
+- **Restore** no longer skips receipts with two dots in their name, and lists any file it could not restore. A backup restored into another organisation no longer keeps links to the first one's Apple Calendar events.
+- **Stored invoice PDFs:** download, email and bulk export give the PDF of an issued invoice as it was sent. The form warns when an invoice is already issued and says what a change does to its PDF.
+- **Invoice PDFs:** a long billing name wraps in its own block; a payer over the QR bill's limits is left blank so the payment part still prints; a cancelled invoice is stamped in its own language and has no payment part; missing profile details are named in the form.
+- **Bulk "Mark as sent"** applies to drafts only. Rates can't be negative, and Overdue is offered only after the due date.
+- Shared equipment: Upkeep no longer fails after the setting changes.
+- Calendar: with sync off, upkeep changes no longer open Apple Calendar; month view headers are weekday names only.
+- Tabs opened in the background show their own page, with its title or the record's name; the arrow keys change page only from the sidebar.
+- Command palette: it opens empty and finds machines. Cmd+N works on Resources.
+- Dashboard: Undo brings back a removed widget, a changed preset keeps its name, and Unpaid Invoices is tall enough.
+- PDF and CSV downloads ask where to save.
+- Template editor: each column prints once after a reorder, and titles use the template's font.
+- "From receipt" marks only what was read from a receipt.
+- Upkeep: snoozing says until when; shared machines name their owner.
+- Trustee lists have their French accents and are sorted by date; French counts and expense categories follow the language.
+- macOS no longer corrects searches, links, paths and IBANs.
+- Agents: routines and limit alerts follow the Agents switch; starting an agent in a repository now needs the repository itself trusted in Claude Code, not only a folder above it.
+- The Time Overview switch is gone from Settings: it had no page.
+
+### Data
+
+- The upgrade adds captures, agent links, Needs you and the currency of quotes (migrations 016 to 019). Once a file has been opened by 3.6.0, older versions can't open it.
+
+### Under the hood
+
+- Security updates: SQLite 3.54 (from 3.46), Tauri 2.13, sqlx 0.9, serde_json, url and cookie on the Rust side; cross-spawn, es-toolkit, minimatch, semver and ws on the npm side. Rust 1.94.1.
+- Agent access gains tools for captures, briefs, results and Needs you ([list](docs/agent-access.md#tools)).
+- A guard on the agents the watcher starts: they commit and push only to their own branch, and leave the pull request to the app.
+- A development build with its own data folder (`npm run dev:test`).
+
+After updating: in Claude Code, reconnect the StudioManager agent tools (`/mcp` › studiomanager › Reconnect).
+
 ## 3.5.0 (2026-11-09)
 
 Archive clients, foreign-currency expenses, per-document language, safer backups and a new updater key: install this update before the next one.
