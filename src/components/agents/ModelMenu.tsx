@@ -1,3 +1,4 @@
+import { useT } from "../../i18n/useT";
 import { DropdownSelect } from "../ui";
 
 export const MODELS = ["haiku", "sonnet", "opus", "fable"];
@@ -26,13 +27,14 @@ const OPTIONS = MODELS.map((m) => ({ value: m, label: MODEL_LABELS[m] ?? m }));
 
 /** The model picker: a DropdownSelect named by `label`, showing the exact model when known. */
 export function ModelMenu({ value, currentLabel, onChange, label, disabled, id }: ModelMenuProps) {
+  const t = useT();
   return (
     <DropdownSelect
       id={id}
       aria-label={label}
       options={OPTIONS}
       value={value ?? ""}
-      placeholder={label}
+      placeholder={t.agents_model_unknown}
       disabled={disabled}
       align="end"
       renderValue={currentLabel ? () => currentLabel : undefined}

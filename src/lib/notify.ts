@@ -139,7 +139,10 @@ export const notify = {
         onClick: async () => {
           try {
             await onUndo();
-            notify.success(t.action_undone);
+            // It appears under the pointer that clicked Undo, and sonner stops a
+            // toast's clock while the pointer rests on it: close it ourselves.
+            const id = toast.success(t.action_undone, { duration: TOAST_DURATION.success });
+            window.setTimeout(() => toast.dismiss(id), TOAST_DURATION.success);
           } catch (e) {
             notify.error(t.failed_to_undo, e);
           }

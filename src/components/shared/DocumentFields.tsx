@@ -1,5 +1,6 @@
 import { Checkbox, FormField, Input, Select } from "../ui";
 import { FORM_GAP } from "../ui/tokens";
+import { readNonNegative } from "../../lib/numericInput";
 import { useT } from "../../i18n/useT";
 import type { InvoiceTemplate } from "../../types/invoice-template";
 
@@ -65,8 +66,9 @@ export function GlobalRateControl({
           <Input
             numeric
             step="0.01"
+            min={0}
             value={rate || ""}
-            onChange={(e) => onRateChange(e.target.value ? Number(e.target.value) : 0)}
+            onChange={(e) => onRateChange(readNonNegative(e.target) ?? 0)}
             placeholder={t.global_rate}
             aria-label={t.global_rate}
             unit={currency}

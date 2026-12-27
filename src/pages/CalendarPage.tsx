@@ -6,7 +6,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import type { EventInput, EventContentArg, EventDropArg, DateSelectArg } from "@fullcalendar/core";
-import { calendarLocale, CALENDAR_TIME_FORMAT } from "../lib/calendarLocale";
+import { calendarLocale, CALENDAR_TIME_FORMAT, CALENDAR_VIEWS } from "../lib/calendarLocale";
 import { formatDisplayDate } from "../utils/formatDate";
 import { nowMs } from "../lib/clock";
 import type { DateClickArg, EventResizeDoneArg } from "@fullcalendar/interaction";
@@ -569,7 +569,7 @@ export function CalendarPage() {
             initialView={storedView}
             headerToolbar={false}
             locale={calendarLocale(language)}
-            dayHeaderFormat={{ weekday: "short", day: "numeric" }}
+            views={CALENDAR_VIEWS}
             slotLabelFormat={CALENDAR_TIME_FORMAT}
             eventTimeFormat={CALENDAR_TIME_FORMAT}
             events={events}

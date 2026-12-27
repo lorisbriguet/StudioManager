@@ -108,6 +108,10 @@ export function PdfDocumentLayout({
     ? (() => { try { return JSON.parse(template.columns) as string[]; } catch { return ["designation", "rate", "unit", "qty", "amount"]; } })()
     : ["designation", "rate", "unit", "qty", "amount"];
 
+  // react-pdf's live preview adds a moved cell without taking the old one out, so
+  // a changed column order would print cells twice: new keys remake the rows.
+  const orderKey = columnOrder.join("|");
+
   // Detect global rate: all items share the same non-null rate and same unit
   const allSameRate = lineItems.length > 0 && lineItems.every((item) => item.rate != null && item.rate === lineItems[0].rate);
   const allSameUnit = lineItems.length > 0 && lineItems.every((item) => item.unit === lineItems[0].unit);
@@ -122,6 +126,10 @@ export function PdfDocumentLayout({
     address_line2: client.address_line2,
     postal_city: client.postal_city,
   };
+  // Only the parts that are filled in, so an empty profile prints no lone comma.
+  const senderAddress = [profile.address, [profile.postal_code, profile.city].filter(Boolean).join(" ")]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <Document>
@@ -139,12 +147,10 @@ export function PdfDocumentLayout({
           {/* Header: business info left, client right */}
           <View style={styles.header}>
             <View style={styles.businessInfo}>
-              <Text style={styles.businessName}>{profile.owner_name}</Text>
-              <Text>
-                {profile.address}, {profile.postal_code} {profile.city}
-              </Text>
-              <Text>{profile.email}</Text>
-              <Text>{profile.phone}</Text>
+              {profile.owner_name && <Text style={styles.businessName}>{profile.owner_name}</Text>}
+              {senderAddress && <Text>{senderAddress}</Text>}
+              {profile.email && <Text>{profile.email}</Text>}
+              {profile.phone && <Text>{profile.phone}</Text>}
             </View>
             <View style={styles.clientBlock}>
               <Text style={styles.clientName}>{addr.billing_name || client.name}</Text>
@@ -202,7 +208,7 @@ export function PdfDocumentLayout({
 
           {/* Line items table */}
           <View style={styles.table}>
-            <View style={styles.tableHeader}>
+            <View key={`head-${orderKey}`} style={styles.tableHeader}>
               {columnOrder.map((col) => {
                 if (col === "designation") return <Text key={col} style={[styles.thText, styles.colDesignation]}>{t.designation}</Text>;
                 if (col === "rate" && hasRate) return <Text key={col} style={[styles.thText, styles.colRate]}>{t.rate}</Text>;
@@ -213,7 +219,7 @@ export function PdfDocumentLayout({
               })}
             </View>
             {lineItems.map((item, i) => (
-              <View key={i} style={styles.tableRow}>
+              <View key={`${i}-${orderKey}`} style={styles.tableRow}>
                 {columnOrder.map((col) => {
                   if (col === "designation") return <Text key={col} style={styles.colDesignation}>{item.designation}</Text>;
                   if (col === "rate" && hasRate) return <Text key={col} style={styles.colRate}>{item.rate != null ? formatAmount(item.rate) : ""}</Text>;
@@ -270,11 +276,11 @@ export function PdfDocumentLayout({
             <View style={styles.footer}>
               <View style={styles.footerRow}>
                 {footerBlock}
-                {showBankDetails && profile.bank_name && (
+                {showBankDetails && (profile.bank_name || profile.iban) && (
                   <View style={styles.bankSection}>
                     <Text style={styles.bankTitle}>{t.bank_details}</Text>
-                    <Text>{profile.bank_name}</Text>
-                    <Text>IBAN: {profile.iban}</Text>
+                    {profile.bank_name && <Text>{profile.bank_name}</Text>}
+                    {profile.iban && <Text>IBAN: {profile.iban}</Text>}
                     {profile.bic_swift && <Text>{t.bic}: {profile.bic_swift}</Text>}
                   </View>
                 )}

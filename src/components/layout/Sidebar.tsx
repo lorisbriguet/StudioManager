@@ -1,11 +1,11 @@
-import { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import { useEffect, useState, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { BrandLogo, BrandMark } from "../BrandLogo";
 import { OrgSwitcher } from "./OrgSwitcher";
 import { OrgCreateDialog } from "../OrgCreateDialog";
 import { useAppStore } from "../../stores/app-store";
-import { useTabStore } from "../../stores/tab-store";
+import { useOpenTab } from "../../hooks/useOpenTab";
 import { confirmIfDirty } from "../../lib/dirty-guard";
 import { useUnreadNotificationCount } from "../../db/hooks/useNotifications";
 import { useUpkeepOverview } from "../../db/hooks/useUpkeep";
@@ -62,7 +62,7 @@ export function Sidebar() {
   useEffect(() => {
     setNeedsCount(agentsCount).catch(() => {});
   }, [agentsCount]);
-  const openTab = useTabStore((s) => s.openTab);
+  const openTab = useOpenTab();
   const t = useT();
   const navigate = useNavigate();
   const location = useLocation();
@@ -79,105 +79,50 @@ export function Sidebar() {
     });
   }, [showTasksPage, showIncome, agentsEnabled, showNetworkPage]);
 
-  // Track keyboard focus index (-1 = no keyboard focus)
-  const [focusIdx, setFocusIdx] = useState(-1);
   const navRef = useRef<HTMLElement>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const keyNavRef = useRef(false); // true when navigation was triggered by keyboard
+  const navLinks = () => Array.from(navRef.current?.querySelectorAll<HTMLElement>("[data-nav-link]") ?? []);
 
-  // Reset focus index when navigating via click (not keyboard)
-  useEffect(() => {
-    if (keyNavRef.current) {
-      keyNavRef.current = false;
-      return;
+  // Up/Down go through the pages while a sidebar link has the focus (Tab, or
+  // Left in Settings and Profile). Anywhere else the arrows belong to the page.
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const links = navLinks();
+    const idx = links.indexOf(e.target as HTMLElement);
+    if (idx === -1) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const len = visibleLinks.length;
+      const next = (idx + (e.key === "ArrowDown" ? 1 : -1) + len) % len;
+      const { to } = visibleLinks[next];
+      void confirmIfDirty(to).then((ok) => {
+        if (!ok) return;
+        links[next].focus();
+        links[next].scrollIntoView?.({ block: "nearest" });
+        navigate(to);
+      });
+    } else if (e.key === "ArrowRight" && ["/settings", "/profile"].includes(visibleLinks[idx].to)) {
+      // Into the page's own sidebar, which listens while nothing has the focus.
+      e.preventDefault();
+      const { to } = visibleLinks[idx];
+      void confirmIfDirty(to).then((ok) => {
+        if (!ok) return;
+        links[idx].blur();
+        navigate(to);
+      });
+    } else if (e.key === "Escape") {
+      links[idx].blur();
     }
-    setFocusIdx(-1);
-  }, [location.pathname]);
+  };
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      // Skip if user is typing in an input, textarea, or contentEditable
-      const tag = (e.target as HTMLElement).tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if ((e.target as HTMLElement).isContentEditable) return;
-
-      // Skip if modifier keys are held (except shift for potential combos)
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-
-      // Skip arrow keys on pages with their own sub-sidebar navigation
-      // (unless sidebar has focus from ArrowLeft return)
-      if (focusIdx === -1 && (location.pathname === "/settings" || location.pathname === "/profile")) return;
-
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        const len = visibleLinks.length;
-        let next: number;
-        if (focusIdx === -1) {
-          const currentIdx = visibleLinks.findIndex(
-            (item) => item.to === location.pathname || (item.to === "/" && location.pathname === "/")
-          );
-          if (e.key === "ArrowDown") {
-            next = currentIdx >= 0 ? (currentIdx + 1) % len : 0;
-          } else {
-            next = currentIdx >= 0 ? (currentIdx - 1 + len) % len : len - 1;
-          }
-        } else {
-          if (e.key === "ArrowDown") next = (focusIdx + 1) % len;
-          else next = (focusIdx - 1 + len) % len;
-        }
-        // Auto-navigate immediately (like settings sub-sidebar) — but ask
-        // first if the current page holds a dirty form
-        const item = visibleLinks[next];
-        if (item) {
-          void confirmIfDirty(item.to).then((ok) => {
-            if (!ok) return;
-            setFocusIdx(next);
-            keyNavRef.current = true;
-            navigate(item.to);
-          });
-        }
-      } else if (e.key === "ArrowRight" && focusIdx >= 0) {
-        // If focused on settings/profile, enter the sub-sidebar
-        const item = visibleLinks[focusIdx];
-        if (item && (item.to === "/settings" || item.to === "/profile")) {
-          e.preventDefault();
-          void confirmIfDirty(item.to).then((ok) => {
-            if (!ok) return;
-            keyNavRef.current = true;
-            navigate(item.to);
-            setFocusIdx(-1); // Hand off to sub-sidebar
-          });
-        }
-      } else if (e.key === "Escape" && focusIdx >= 0) {
-        setFocusIdx(-1);
-      }
-    },
-    [visibleLinks, focusIdx, navigate, location.pathname]
-  );
-
-  useEffect(() => {
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
-
-  // Listen for sidebar-focus event from sub-sidebars (ArrowLeft)
+  // Settings and Profile hand the focus back with Left.
   useEffect(() => {
     const handler = () => {
-      const currentIdx = visibleLinks.findIndex(
-        (item) => item.to === location.pathname
-      );
-      if (currentIdx >= 0) setFocusIdx(currentIdx);
+      navLinks()[visibleLinks.findIndex((item) => item.to === location.pathname)]?.focus();
     };
     window.addEventListener("sidebar-focus", handler);
     return () => window.removeEventListener("sidebar-focus", handler);
   }, [visibleLinks, location.pathname]);
-
-  // Scroll focused item into view
-  useEffect(() => {
-    if (focusIdx < 0 || !navRef.current) return;
-    const links = navRef.current.querySelectorAll("[data-nav-link]");
-    links[focusIdx]?.scrollIntoView({ block: "nearest" });
-  }, [focusIdx]);
 
   // All items (including dividers) for rendering
   const allVisible = useMemo(() => {
@@ -190,16 +135,6 @@ export function Sidebar() {
       return true;
     });
   }, [showTasksPage, showIncome, agentsEnabled, showNetworkPage]);
-
-  // Map from allVisible index to visibleLinks index (for focus matching)
-  const linkIndexMap = useMemo(() => {
-    const map = new Map<number, number>();
-    let counter = 0;
-    allVisible.forEach((item, i) => {
-      if (!("divider" in item)) map.set(i, counter++);
-    });
-    return map;
-  }, [allVisible]);
 
   return (
     <aside
@@ -215,14 +150,13 @@ export function Sidebar() {
         <OrgSwitcher collapsed={collapsed} onCreate={() => setCreateOpen(true)} />
       </div>
       <OrgCreateDialog open={createOpen} onClose={() => setCreateOpen(false)} />
-      <nav ref={navRef} aria-label={t.main_navigation} className="flex-1 py-2 overflow-y-auto">
+      <nav ref={navRef} onKeyDown={handleKeyDown} aria-label={t.main_navigation} className="flex-1 py-2 overflow-y-auto">
         {allVisible.map((item, i) => {
           if ("divider" in item) {
             return (
               <div key={`d-${i}`} className="my-2 mx-3 border-t border-[var(--color-border-divider)]" />
             );
           }
-          const currentLinkIdx = linkIndexMap.get(i) ?? -1;
           const label = t[item.labelKey];
           const isNotifications = item.labelKey === "notifications";
           const isUpkeep = item.labelKey === "upkeep";
@@ -237,7 +171,6 @@ export function Sidebar() {
                 : isAgents
                   ? agentsCount
                   : 0;
-          const isFocused = focusIdx === currentLinkIdx;
           // Collapsed, the link is only an icon: it takes its name from aria-label and shows it in a Tooltip.
           const collapsedName = badgeCount > 0 ? `${label} (${badgeCount})` : label;
           const link = (
@@ -249,11 +182,11 @@ export function Sidebar() {
               onAuxClick={(e) => {
                 if (e.button === 1) {
                   e.preventDefault();
-                  openTab(item.to, t[item.labelKey]);
+                  void openTab(item.to);
                 }
               }}
               className={({ isActive }) =>
-                `${navItemClass({ active: isActive, size: "md", fill: false })} mx-2${isFocused ? " focus-row" : ""}`
+                `${navItemClass({ active: isActive, size: "md", fill: false })} mx-2`
               }
             >
               <span className="relative">

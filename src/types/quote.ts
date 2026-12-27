@@ -18,6 +18,8 @@ export interface Quote {
   discount_applied: number;
   discount_rate: number;
   total: number;
+  /** What the amounts are in; the CHF value is worked out on the invoice. */
+  currency: string;
   billing_address_id: number | null;
   converted_to_invoice_id: number | null;
   converted_to_project_id: number | null;

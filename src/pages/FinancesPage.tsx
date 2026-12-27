@@ -33,6 +33,7 @@ import type { Invoice } from "../types/invoice";
 import { getMonthlyData } from "../db/queries/finance";
 import { missingChfEquivalent } from "../lib/chfEquivalent";
 import { logError } from "../lib/log";
+import { categoryName } from "../lib/categoryName";
 import { shortMonthNames } from "../lib/monthNames";
 
 /** The export's PDF code, loaded on first use so @react-pdf stays out of the main chunk. */
@@ -80,7 +81,8 @@ export function FinancesPage() {
   const { data: profile } = useBusinessProfile();
   const chart = useChartTheme();
   const exportLang = useAppStore((s) => s.exportLanguage);
-  const months = shortMonthNames(useAppStore((s) => s.language));
+  const lang = useAppStore((s) => s.language);
+  const months = shortMonthNames(lang);
   const [exporting, setExporting] = useState(false);
 
   const exportForTrustee = async () => {
@@ -268,7 +270,7 @@ export function FinancesPage() {
   const pieData = pl
     ? [...pl.operating_expenses, ...pl.social_charge_categories]
         .filter((c) => c.total > 0)
-        .map((c) => ({ name: c.category_code, value: c.total, label: c.name_fr }))
+        .map((c) => ({ name: c.category_code, value: c.total, label: categoryName(c, lang) }))
     : [];
 
   // Counted foreign-currency invoices without a CHF equivalent fall back to
@@ -306,15 +308,26 @@ export function FinancesPage() {
       {/* Monthly revenue vs expenses chart */}
       <SectionLabel className="mb-2">{t.finances_overview}</SectionLabel>
       <Card className="mb-4">
-        <Card.Header title={t.revenue_vs_expenses} />
+        <Card.Header
+          title={t.revenue_vs_expenses}
+          action={
+            <ChartLegend
+              items={[
+                { label: t.revenue_label, color: "var(--color-chart-2)" },
+                { label: t.expenses_label, color: "var(--color-chart-4)" },
+              ]}
+            />
+          }
+        />
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={chartData} barGap={2}>
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} />
             <XAxis dataKey="name" tick={{ fontSize: 11, fill: chart.tickFill }} />
             <YAxis tick={{ fontSize: 11, fill: chart.tickFill }} />
             <Tooltip
-              formatter={(value) => [formatMoney(Number(value ?? 0), "CHF"), ""]}
+              formatter={(value, name) => [formatMoney(Number(value ?? 0), "CHF"), name]}
               contentStyle={chart.tooltipStyle}
+              itemStyle={chart.pieItemStyle}
               cursor={{ fill: chart.cursorFill }}
             />
             <Bar dataKey="revenue" fill="var(--color-chart-2)" radius={[3, 3, 0, 0]} name={t.revenue_label} />
@@ -326,9 +339,12 @@ export function FinancesPage() {
       <SectionLabel className="mb-2">{t.finances_breakdown}</SectionLabel>
       <div className={`grid grid-cols-2 ${CARD_GAP}`}>
         {/* Expense breakdown pie chart */}
-        {pieData.length > 0 && (
-          <Card>
-            <Card.Header title={t.expense_breakdown} />
+        <Card>
+          <Card.Header title={t.expense_breakdown} />
+          {pieData.length === 0 ? (
+            <EmptyState size="sm" icon={ICONS.expense} message={t.no_expenses_in_year.replace("{year}", String(year))} />
+          ) : (
+          <>
             <ResponsiveContainer width="100%" height={200}>
               <PieChart>
                 <Pie
@@ -354,19 +370,10 @@ export function FinancesPage() {
                 />
               </PieChart>
             </ResponsiveContainer>
-            <div className="flex flex-wrap gap-3 mt-2 justify-center">
-              {pieData.map((d) => (
-                <div key={d.name} className="flex items-center gap-1.5 text-xs">
-                  <div
-                    className="dot"
-                    style={{ backgroundColor: getPieColor(d.name) }}
-                  />
-                  <span className="text-muted">{d.name}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-        )}
+            <ChartLegend className="mt-2 justify-center" items={pieData.map((d) => ({ label: d.name, color: getPieColor(d.name) }))} />
+          </>
+          )}
+        </Card>
 
         {/* P&L statement */}
         {pl && (
@@ -384,7 +391,7 @@ export function FinancesPage() {
               {pl.operating_expenses.map((cat) => (
                 <PLLine
                   key={cat.category_code}
-                  label={`${cat.category_code} - ${cat.name_fr}`}
+                  label={`${cat.category_code} - ${categoryName(cat, lang)}`}
                   value={-cat.total}
                   negative
                 />
@@ -406,6 +413,20 @@ export function FinancesPage() {
           </Card>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The coloured dots that name a chart's series. */
+function ChartLegend({ items, className = "" }: { items: { label: string; color: string }[]; className?: string }) {
+  return (
+    <div className={`flex flex-wrap gap-3 ${className}`}>
+      {items.map((item) => (
+        <div key={item.label} className="flex items-center gap-1.5 text-xs">
+          <div className="dot" style={{ backgroundColor: item.color }} />
+          <span className="text-muted">{item.label}</span>
+        </div>
+      ))}
     </div>
   );
 }

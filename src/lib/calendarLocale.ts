@@ -18,3 +18,9 @@ export const CALENDAR_TIME_FORMAT: FormatterInput = {
   minute: "2-digit",
   hour12: false,
 };
+
+/** Column headers: a month's columns are weekdays, a week's or day's are dates. */
+export const CALENDAR_VIEWS = {
+  dayGridMonth: { dayHeaderFormat: { weekday: "short" } },
+  timeGrid: { dayHeaderFormat: { weekday: "short", day: "numeric" } },
+} as const;

@@ -78,7 +78,7 @@ describe("upkeep queries", () => {
   });
 
   it("snooze sets snooze_until and clears overdue_notified_for", async () => {
-    await snoozeUpkeep(7, 3, "2026-10-28");
+    expect(await snoozeUpkeep(7, 3, "2026-10-28")).toBe("2026-10-31");
     const upd = executedStatements.find((s) => s.sql.includes("UPDATE upkeep_items"));
     expect(upd).toBeDefined();
     expect(upd!.params).toContain("2026-10-31");

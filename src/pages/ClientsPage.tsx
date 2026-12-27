@@ -11,7 +11,7 @@ import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { SavedFilterBar } from "../components/shared/SavedFilterBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useNewItem } from "../hooks/useNewItem";
-import { useTabStore } from "../stores/tab-store";
+import { useOpenTab } from "../hooks/useOpenTab";
 import { useListNavigation } from "../hooks/useListNavigation";
 import { ICONS, Checkbox, Button, Badge, Input, Select, FormField, FormGrid, FormGridItem, FormModal, PageHeader, SearchBar, Table, TableSkeleton, EmptyState, QueryState, NoResults } from "../components/ui";
 import * as v from "../lib/validate";
@@ -30,7 +30,7 @@ export function ClientsPage() {
   const { data: clients } = clientsQuery;
   const { data: projects } = useProjects();
   const navigate = useNavigate();
-  const openTab = useTabStore((s) => s.openTab);
+  const openTab = useOpenTab();
   const createClient = useCreateClient();
   const deleteClient = useDeleteClient();
   const clientRemoval = useClientRemoval();
@@ -254,7 +254,7 @@ export function ClientsPage() {
           onClose={() => setCtxMenu(null)}
           items={[
             { label: t.view_details, icon: ICONS.preview, onClick: () => navigate(`/clients/${ctxMenu.item.id}`) },
-            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => openTab(`/clients/${ctxMenu.item.id}`, ctxMenu.item.name) },
+            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => void openTab(`/clients/${ctxMenu.item.id}`, ctxMenu.item.name) },
             { label: "", divider: true, onClick: () => {} },
             ctxMenu.item.archived_at
               ? { label: t.restore_client, icon: ICONS.restore, onClick: () => clientRemoval.restore(ctxMenu.item) }

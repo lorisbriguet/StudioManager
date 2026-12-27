@@ -411,6 +411,7 @@ export function ArticleEditor({
   onModeChange,
   nav,
   onContentChange,
+  onTitleChange,
   onSaveStateChange,
   status,
 }: {
@@ -430,6 +431,8 @@ export function ArticleEditor({
   nav?: { canBack: boolean; canForward: boolean; onBack: () => void; onForward: () => void; folderName?: string };
   /** The editor's HTML as it is typed, before the autosave writes it. */
   onContentChange?: (html: string) => void;
+  /** The title as it is typed (an empty one reads "Untitled"), before it is saved. */
+  onTitleChange?: (id: number, title: string) => void;
   /** "saving" while an edit waits for the autosave, "saved" once written. */
   onSaveStateChange?: (state: SaveState) => void;
 }) {
@@ -491,6 +494,13 @@ export function ArticleEditor({
     }
     if (articleProjectChanged) setProjectId(article.project_id);
   }
+
+  const onTitleChangeRef = useRef(onTitleChange);
+  useKeepCurrent(onTitleChangeRef, onTitleChange);
+  const loadedId = article?.id;
+  useEffect(() => {
+    if (loadedId !== undefined) onTitleChangeRef.current?.(loadedId, title || t.untitled);
+  }, [loadedId, title, t.untitled]);
 
   // Live values for the saves below, which run from timers and on quit.
   const titleRef = useRef(title);
@@ -816,7 +826,7 @@ export function ArticleEditor({
               {part} <span className="opacity-50">/</span>{" "}
             </span>
           ))}
-          <span className="text-[var(--color-text)]">{article.title}</span>
+          <span className="text-[var(--color-text)]">{title || t.untitled}</span>
         </div>
         {status != null && <span className="shrink-0 mr-2">{status}</span>}
         <div className="flex items-center gap-2 shrink-0">
@@ -995,6 +1005,9 @@ export function WikiPage() {
   // The open article's HTML as typed, so the outline and word count don't
   // wait for the 2s autosave.
   const [live, setLive] = useState<{ id: number; html: string } | null>(null);
+  // Its title as typed, for the list beside it.
+  const [liveTitle, setLiveTitle] = useState<{ id: number; title: string } | null>(null);
+  const handleTitleChange = useCallback((id: number, title: string) => setLiveTitle({ id, title }), []);
   const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The graph's zoom and pan, kept while the page is open.
   const graphViewRef = useRef<GraphBox | null>(null);
@@ -1275,6 +1288,7 @@ export function WikiPage() {
             articles={allArticles}
             docs={docs}
             activeRef={activeRef}
+            openTitle={activeArticle && liveTitle?.id === activeId ? liveTitle.title : undefined}
             colors={colors}
             creating={createArticle.isPending}
             onOpen={openRef}
@@ -1331,6 +1345,7 @@ export function WikiPage() {
               mode={mode}
               onModeChange={setMode}
               onContentChange={handleContentChange}
+              onTitleChange={handleTitleChange}
               onSaveStateChange={setSaveState}
               status={
                 <>

@@ -5,6 +5,7 @@ import {
   IconButton, Table, MUTED_INTERACTIVE, TABLE_ROW_H, TABLE_TH, TABLE_X,
 } from "../ui";
 import { notify } from "../../lib/notify";
+import { saveFileAs } from "../../lib/saveFileAs";
 import {
   DndContext,
   closestCenter,
@@ -361,7 +362,7 @@ export function WorkloadTable({ projectId, onEditColumn }: Props) {
 
   const rowIds = useMemo(() => sortedRows.map((r) => r.id), [sortedRows]);
 
-  const handleExportCsv = useCallback(() => {
+  const handleExportCsv = useCallback(async () => {
     if (!sortedRows.length || columns.length === 0) return;
     const escape = (v: unknown): string => {
       if (v === null || v === undefined) return "";
@@ -391,14 +392,11 @@ export function WorkloadTable({ projectId, onEditColumn }: Props) {
       });
       lines.push([...systemVals, ...customVals].join(","));
     }
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `workload-${projectId}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    notify.success(t.csv_exported);
+    try {
+      if (await saveFileAs(`workload-${projectId}.csv`, lines.join("\n"))) notify.success(t.csv_exported);
+    } catch (e) {
+      notify.error(t.export_failed, e);
+    }
   }, [sortedRows, columns, projectId, t]);
 
   // Compute summary row (sum of number & formula columns + system duration/planned)

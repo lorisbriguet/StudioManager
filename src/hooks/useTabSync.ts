@@ -3,37 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTabStore, predictNextActiveTab } from "../stores/tab-store";
 import { confirmIfDirty } from "../lib/dirty-guard";
 
-// Map route paths to tab labels
-function labelFromPath(path: string): string {
-  const segments = path.split("/").filter(Boolean);
-  if (segments.length === 0) return "Dashboard";
-  const base = segments[0];
-  const labels: Record<string, string> = {
-    clients: "Clients",
-    projects: "Projects",
-    tasks: "Tasks",
-    calendar: "Calendar",
-    invoices: "Invoices",
-    quotes: "Quotes",
-    expenses: "Expenses",
-    income: "Income",
-    finances: "Finances",
-    resources: "Resources",
-    notifications: "Notifications",
-    settings: "Settings",
-    profile: "Profile",
-  };
-  let label = labels[base] ?? base;
-  // Add detail indicators
-  if (segments.length >= 2) {
-    if (segments[1] === "new") label += " (new)";
-    else if (segments[2] === "edit") label += ` #${segments[1]}`;
-    else if (segments[2] === "preview") label += ` #${segments[1]}`;
-    else label += ` #${segments[1]}`;
-  }
-  return label;
-}
-
 export function useTabSync() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -46,8 +15,7 @@ export function useTabSync() {
       isTabNavRef.current = false;
       return;
     }
-    const label = labelFromPath(location.pathname);
-    updateActiveTab(location.pathname, label);
+    updateActiveTab(location.pathname);
   }, [location.pathname, updateActiveTab]);
 
   // Keyboard shortcuts
@@ -60,7 +28,7 @@ export function useTabSync() {
         e.preventDefault();
         void confirmIfDirty("/").then((ok) => {
           if (!ok) return;
-          openTab("/", "Dashboard");
+          openTab("/");
           navigate("/");
         });
         return;

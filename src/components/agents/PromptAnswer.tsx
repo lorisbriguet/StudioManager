@@ -104,16 +104,16 @@ export function PromptAnswer({ shortId, onOpenTerminal }: PromptAnswerProps) {
     if (gen.current === mine) pollRef.current();
   };
 
+  const buttons = prompt ? prompt.options.filter((o) => !TERMINAL_ONLY.has(o.label.trim().toLowerCase())) : [];
   const terminalHint = (
     <div className="flex items-center gap-3">
-      <span className="text-sm text-muted">{t.agents_answer_in_terminal}</span>
+      <span className="text-sm text-muted">{buttons.length > 0 ? t.agents_own_answer_in_terminal : t.agents_answer_in_terminal}</span>
       <Button variant="outline" onClick={() => onOpenTerminal(shortId)}>
         {t.agents_open_terminal}
       </Button>
     </div>
   );
 
-  const buttons = prompt ? prompt.options.filter((o) => !TERMINAL_ONLY.has(o.label.trim().toLowerCase())) : [];
   const hasTerminalOnly = !prompt || buttons.length < prompt.options.length || buttons.length === 0;
 
   // A live region that stays mounted from the first render, so the question is read out

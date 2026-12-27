@@ -4,6 +4,7 @@ import { Button, FIELD_LABEL, FormActions, FormField, FormLayout, ICONS, IconBut
 import { useConfirm } from "../../lib/confirm";
 import { ModelMenu } from "../agents/ModelMenu";
 import { slugifyName, typedName } from "../agents/StartAgentForm";
+import { useAppStore } from "../../stores/app-store";
 import { useT } from "../../i18n/useT";
 import { startFolders, type StartFolder } from "../../lib/agents";
 import { AGENTS_OFF, getRoutines, saveRoutines, type Routine, type Routines, type Section } from "../../lib/routines";
@@ -357,16 +358,26 @@ export function RoutinesCard() {
   const [data, setData] = useState<Routines | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string | null>(null);
+  // The switch is in the card above: read again when it changes.
+  const agentsEnabled = useAppStore((s) => s.agentsEnabled);
 
   useEffect(() => {
     let alive = true;
     getRoutines()
-      .then((r) => alive && setData(r))
-      .catch((e) => alive && setError(msg(e)));
+      .then((r) => {
+        if (!alive) return;
+        setData(r);
+        setError(null);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        setError(msg(e));
+        if (msg(e) === AGENTS_OFF) setData(null);
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [agentsEnabled]);
 
   /** Saves `next`; true when it went through. */
   const save = async (next: Routines): Promise<boolean> => {
@@ -401,7 +412,7 @@ export function RoutinesCard() {
 
   const deleteSection = async (s: Section) => {
     if (!data) return;
-    if (!(await confirm({ title: t.routines_delete_section_confirm.replace("{name}", s.name), confirmLabel: t.delete, tone: "danger" }))) return;
+    if (!(await confirm({ title: t.routines_delete_section_confirm.replace("{name}", s.name), message: t.routines_delete_section_message, confirmLabel: t.delete, tone: "danger" }))) return;
     const id = s.id;
     void save({
       sections: data.sections.filter((s) => s.id !== id),
@@ -411,7 +422,7 @@ export function RoutinesCard() {
 
   const deleteRoutine = async (r: Routine) => {
     if (!data) return;
-    if (!(await confirm({ title: t.routines_delete_confirm.replace("{title}", r.title), confirmLabel: t.delete, tone: "danger" }))) return;
+    if (!(await confirm({ title: t.routines_delete_confirm.replace("{title}", r.title), message: t.routines_delete_message, confirmLabel: t.delete, tone: "danger" }))) return;
     void save({ ...data, routines: data.routines.filter((x) => x.id !== r.id) });
   };
 

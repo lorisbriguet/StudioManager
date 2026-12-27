@@ -51,15 +51,25 @@ describe("InvoicesListPDF", () => {
 
   it("totals in CHF without cancelled invoices: 1000 + 1250", () => {
     expect(out).toMatch(/Total\|CHF\s?2.250\.00/);
-    expect(out).toMatch(/Encaisse\|CHF\s?1.000\.00/);
-    expect(out).toContain("Les factures annulees sont listees mais pas comptees dans les totaux.");
+    expect(out).toMatch(/Encaissé\|CHF\s?1.000\.00/);
+    expect(out).toContain("Les factures annulées sont listées mais pas comptées dans les totaux.");
   });
 
   it("prints statuses in the export language", () => {
-    expect(out).toContain("Payee");
-    expect(out).toContain("Envoyee");
-    expect(out).toContain("Annulee");
+    expect(out).toContain("Payée");
+    expect(out).toContain("Envoyée");
+    expect(out).toContain("Annulée");
     expect(out).not.toMatch(/\|paid\||\|sent\||\|cancelled\|/);
+  });
+
+  it("lists invoices by date, then by reference", () => {
+    const mixed = [
+      inv({ id: 1, reference: "2026-004", invoice_date: "2026-05-02" }),
+      inv({ id: 2, reference: "2026-003", invoice_date: "2026-05-02" }),
+      inv({ id: 3, reference: "2026-001", invoice_date: "2026-01-15" }),
+    ];
+    const printed = texts(InvoicesListPDF({ year: 2026, invoices: mixed, clientNames: {}, profile, lang: "FR" }));
+    expect(printed.filter((s) => /^2026-\d{3}$/.test(s))).toEqual(["2026-001", "2026-003", "2026-004"]);
   });
 
   it("names an invoice paid before it was numbered as a draft, not DRAFT-<uuid>", () => {

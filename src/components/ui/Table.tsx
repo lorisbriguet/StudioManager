@@ -31,13 +31,15 @@ export const useTableDensity = () => useContext(DensityContext);
 
 interface TableProps extends HTMLAttributes<HTMLTableElement> {
   density?: TableDensity;
+  /** One line per row: cells never wrap, and a table wider than its place scrolls sideways. */
+  singleLine?: boolean;
 }
 
-function TableRoot({ density = "default", className = "", children, ...rest }: TableProps) {
+function TableRoot({ density = "default", singleLine = false, className = "", children, ...rest }: TableProps) {
   return (
     <DensityContext.Provider value={density}>
       <div className="overflow-x-auto">
-        <table className={`w-full text-sm border-collapse ${className}`} {...rest}>
+        <table className={`w-full text-sm border-collapse ${singleLine ? "whitespace-nowrap " : ""}${className}`} {...rest}>
           {children}
         </table>
       </div>

@@ -18,6 +18,7 @@ import { SortHeader, sortRows, type SortState } from "../components/ui/SortHeade
 import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
 import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
+import { useNewItem } from "../hooks/useNewItem";
 import { useBulkDelete } from "../hooks/useBulkDelete";
 import { useT } from "../i18n/useT";
 import { undoableFromStore, undoTop } from "../lib/undo";
@@ -44,6 +45,7 @@ export function ResourcesPage() {
   const deleteResource = useDeleteResource();
 
   const [showForm, setShowForm] = useState(false);
+  useNewItem("/resources", () => setShowForm(true));
   const [search, setSearch] = useState("");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<SortState<SortKey>>({ key: "name", dir: "asc" });
