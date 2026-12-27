@@ -469,8 +469,9 @@ pub fn pr_url_of(db: &Path, link_id: i64) -> Result<Option<String>, String> {
 }
 
 /// Stores the pull request url the app opened (or found) for a link, replacing any other: the
-/// app's url wins over a worker's. The caller has checked it (`merge::check_url`).
-pub fn set_pr_url(db: &Path, link_id: i64, url: &str) -> Result<(), String> {
+/// app's url wins over a worker's. The caller has checked it (`merge::url_in_repo`). None drops a
+/// worker's url that failed that check.
+pub fn set_pr_url(db: &Path, link_id: i64, url: Option<&str>) -> Result<(), String> {
     let conn = super::super::capture::open(db)?;
     conn.execute("UPDATE task_agents SET pr_url = ?1 WHERE id = ?2", params![url, link_id])
         .map_err(|e| format!("Failed to write the pull request url: {e}"))?;

@@ -421,63 +421,105 @@ pub const PR_BODY_CAP: usize = 4000;
 /// The most characters of the task's title that go into the pull request's title.
 pub const PR_TITLE_CAP: usize = 200;
 
-/// The arguments of `gh pr create`. The title and the body are each one `--option=value` argument
-/// (so a leading dash is never an option), run without a shell, and never a file option. An empty
-/// title becomes the branch name; both are cut on a character.
-fn pr_create_args(branch: &str, base: &str, title: &str, body: &str) -> Vec<String> {
-    let title: String = title.trim().chars().take(PR_TITLE_CAP).collect();
+/// The arguments of `gh pr create` in `repo` (`owner/name`: without it `gh` may pick another remote
+/// or a fork's parent). The title and the body are each one `--option=value` argument (so a leading
+/// dash is never an option), run without a shell, and never a file option. The title is one line, an
+/// empty one becomes the branch name; both are cut on a character.
+fn pr_create_args(repo: &str, branch: &str, base: &str, title: &str, body: &str) -> Vec<String> {
+    let words: String = title.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+    let title: String = words.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(PR_TITLE_CAP).collect();
     let title = if title.is_empty() { branch.to_string() } else { title };
-    let body: String = body.chars().take(PR_BODY_CAP).collect();
-    ["pr", "create", "--head", branch, "--base", base].iter().map(|s| s.to_string()).chain([format!("--title={title}"), format!("--body={body}")]).collect()
+    // No argument can hold a NUL.
+    let body: String = body.chars().filter(|c| *c != '\0').take(PR_BODY_CAP).collect();
+    ["pr", "create", "--repo", repo, "--head", branch, "--base", base]
+        .iter()
+        .map(|s| s.to_string())
+        .chain([format!("--title={title}"), format!("--body={body}")])
+        .collect()
 }
 
-/// The url a pull request command printed: its last line that is not empty.
-fn last_line(tail: &str) -> &str {
-    tail.lines().map(str::trim).rev().find(|l| !l.is_empty()).unwrap_or("")
+/// The commit origin holds for `branch`, from `git ls-remote`. The output interleaves stdout and
+/// stderr: only a line that is a sha and this very ref counts, never a warning.
+fn remote_head<'a>(tail: &'a str, branch: &str) -> Option<&'a str> {
+    let full = format!("refs/heads/{branch}");
+    tail.lines().find_map(|l| {
+        let (sha, name) = l.trim().split_once('\t')?;
+        (name == full && sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit())).then_some(sha)
+    })
 }
 
-/// The url of the open pull request of `branch`, from `gh pr list --head <branch> --state open --json url`.
-fn listed_url(g: &dyn Git, worktree: &str, branch: &str) -> Result<String, String> {
-    let o = merge::gh(g, worktree, &["pr", "list", "--head", branch, "--state", "open", "--json", "url"]);
+/// The url `gh pr create` printed: the last line that is a pull request url (a notice may follow).
+fn printed_url(tail: &str) -> Option<String> {
+    tail.lines().map(str::trim).rev().find(|l| merge::pr_url_ok(l).is_some()).map(str::to_string)
+}
+
+/// The url of the open pull request of `branch`, from `gh pr list`. `--head` matches the branch
+/// name only, so a pull request from a fork (`isCrossRepository`) is left out.
+fn listed_url(g: &dyn Git, worktree: &str, repo: &str, branch: &str) -> Result<String, String> {
+    let o = merge::gh(g, worktree, &["pr", "list", "--repo", repo, "--head", branch, "--state", "open", "--json", "url,isCrossRepository"]);
     if !git::succeeded(&o) {
         return Err(merge::gh_failure(&o, "gh pr list failed"));
     }
     // The output interleaves stdout and stderr: the JSON is the last line that reads as a list.
-    let list = o.tail.lines().rev().find_map(|l| serde_json::from_str::<Vec<serde_json::Value>>(l.trim()).ok());
-    list.and_then(|v| v.first().and_then(|e| e["url"].as_str().map(str::to_string))).ok_or_else(|| "No open pull request found".to_string())
+    let list = o.tail.lines().rev().find_map(|l| serde_json::from_str::<Vec<serde_json::Value>>(l.trim()).ok()).unwrap_or_default();
+    list.iter()
+        .filter(|e| e["isCrossRepository"].as_bool() == Some(false))
+        .find_map(|e| e["url"].as_str().map(str::to_string))
+        .ok_or_else(|| "No open pull request found".to_string())
 }
 
-/// Opens the pull request of a pushed branch, or finds the one that is open. Err is the line the
-/// Check entry carries. Nothing is stored here.
-fn open_pull_request(g: &dyn Git, link: &WatcherLink, worktree: &str, title: &str, result: &str) -> Result<String, String> {
-    let branch = git::branch_name(link.kind, link.item_id);
-    let head = merge::head_of(g, worktree).map_err(|e| format!("The worktree's commit could not be read ({e}): no pull request opened."))?;
+/// Whether origin holds the worktree's commit on `branch`; Err says why not.
+fn is_pushed(g: &dyn Git, branch: &str, worktree: &str) -> Result<(), String> {
+    let head = merge::head_of(g, worktree).map_err(|e| format!("The worktree's commit could not be read ({e})"))?;
     let pushed = git::git(g, worktree, &["ls-remote", "origin", &format!("refs/heads/{branch}")]);
     if !git::succeeded(&pushed) {
-        let why = git::first_line(&pushed, "git ls-remote failed");
-        return Err(format!("The branch could not be looked up on origin ({why}): no pull request opened."));
+        return Err(format!("The branch could not be looked up on origin ({})", git::first_line(&pushed, "git ls-remote failed")));
     }
-    match pushed.tail.lines().find_map(|l| l.split_whitespace().next()) {
-        None => return Err("The branch is not pushed: no pull request opened.".to_string()),
-        Some(sha) if sha != head => return Err("The pushed branch is not at the worktree's commit: no pull request opened.".to_string()),
-        Some(_) => {}
+    match remote_head(&pushed.tail, branch) {
+        None => Err("The branch is not pushed".to_string()),
+        Some(sha) if sha != head => Err("The pushed branch is not at the worktree's commit".to_string()),
+        Some(_) => Ok(()),
     }
-    let failed = |e: String| format!("The pull request could not be opened: {e}");
+}
+
+/// Opens the pull request of a pushed branch in `origin` (the owner and the name of its
+/// repository), or finds the one that is open. Err is the line the Check entry carries. Nothing is
+/// stored here.
+fn open_pull_request(
+    g: &dyn Git,
+    link: &WatcherLink,
+    worktree: &str,
+    origin: &(String, String),
+    title: &str,
+    result: &str,
+) -> Result<String, String> {
+    let branch = git::branch_name(link.kind, link.item_id);
+    is_pushed(g, &branch, worktree).map_err(|e| format!("{e}: no pull request opened."))?;
     let Some(base) = link.base_ref.as_deref().map(|b| b.strip_prefix("origin/").unwrap_or(b)).filter(|b| git::ref_ok(b)) else {
-        return Err(failed("the link has no usable base branch".to_string()));
+        return Err(not_opened("the link has no usable base branch"));
     };
-    let args = pr_create_args(&branch, base, title, result);
-    let o = g.run("gh", &args, worktree);
-    let url = if git::succeeded(&o) {
-        last_line(&o.tail).to_string()
-    } else {
+    let repo = format!("{}/{}", origin.0, origin.1);
+    let o = g.run("gh", &pr_create_args(&repo, &branch, base, title, result), worktree);
+    let printed = if git::succeeded(&o) { printed_url(&o.tail) } else { None };
+    let url = match printed {
+        Some(url) => url,
         // A pull request that exists already (or one a pass that was killed before it stored the
-        // url opened) is found by its branch. If that fails too, the create error is the one said.
-        listed_url(g, worktree, &branch).map_err(|_| failed(merge::gh_failure(&o, "gh pr create failed")))?
+        // url opened, or one whose url was not printed) is found by its branch. If that fails too,
+        // what `gh pr create` said is the reason given.
+        None => listed_url(g, worktree, &repo, &branch).map_err(|_| {
+            not_opened(&if git::succeeded(&o) {
+                "gh did not print a pull request url".to_string()
+            } else {
+                merge::gh_failure(&o, "gh pr create failed")
+            })
+        })?,
     };
-    merge::pr_url_ok(&url).ok_or_else(|| failed("gh did not print a pull request url".to_string()))?;
-    merge::check_url(g, worktree, &url).map_err(failed)?;
+    merge::url_in_repo(&url, origin).map_err(|e| not_opened(&e))?;
     Ok(url)
+}
+
+fn not_opened(why: &str) -> String {
+    format!("The pull request could not be opened: {why}")
 }
 
 fn failure_output(run: &CheckRun) -> String {
@@ -489,32 +531,45 @@ fn failure_output(run: &CheckRun) -> String {
     }
 }
 
-/// Opens the pull request of a link that has no url yet and stores the url. Returns the line the
-/// Check entry carries when that did not work; the next report of the worker (which clears the
-/// check state) is the next try, since the url is still empty.
+/// Opens the pull request of a link and stores its url. A stored url is trusted, and nothing is
+/// opened, only when it is a pull request of `origin`'s repository (`report_result` stores no url for
+/// a worker, but a link of an older version may hold one). The entry then says when the last work is
+/// not pushed. One that is not is replaced, or dropped when no pull request
+/// could be opened. Returns the line the Check entry carries when that did not work; the next report
+/// of the worker (which clears the check state) is the next try.
 fn ensure_pull_request(env: &Env, db: &Path, link: &WatcherLink, worktree: &str, title: &str, result: &str) -> Option<String> {
-    let has = {
+    let stored = {
         let _shared = crate::org_shared();
         store::pr_url_of(db, link.id)
     };
-    match has {
-        Ok(Some(_)) => return None,
-        Ok(None) => {}
+    let stored = match stored {
+        Ok(url) => url,
         Err(e) => {
             log::warn!("[watcher] pull request of link {}: {e}", link.id);
-            return None;
+            return Some(not_opened(&e));
         }
-    }
-    let url = match open_pull_request(env.git, link, worktree, title, result) {
-        Ok(url) => url,
-        Err(line) => return Some(line),
+    };
+    let origin = match (merge::origin_repo(env.git, worktree), &stored) {
+        (Ok(o), Some(url)) if merge::url_in_repo(url, &o).is_ok() => {
+            let branch = git::branch_name(link.kind, link.item_id);
+            return is_pushed(env.git, &branch, worktree).err().map(|e| format!("{e}: the pull request does not show this work."));
+        }
+        (Ok(o), _) => o,
+        // Nothing says the stored url is wrong: it stays.
+        (Err(e), Some(_)) => return Some(format!("The stored pull request link could not be checked: {e}")),
+        (Err(e), None) => return Some(not_opened(&e)),
+    };
+    let (url, line) = match open_pull_request(env.git, link, worktree, &origin, title, result) {
+        Ok(url) => (Some(url), None),
+        Err(line) if stored.is_none() => return Some(line),
+        Err(line) => (None, Some(line)),
     };
     let _shared = crate::org_shared();
-    match store::set_pr_url(db, link.id, &url) {
-        Ok(()) => None,
+    match store::set_pr_url(db, link.id, url.as_deref()) {
+        Ok(()) => line,
         Err(e) => {
             log::warn!("[watcher] could not store the pull request url of link {}: {e}", link.id);
-            Some(format!("The pull request could not be opened: {e}"))
+            line.or_else(|| Some(format!("The pull request is open, but its link could not be stored: {e}")))
         }
     }
 }
@@ -602,7 +657,7 @@ fn handle(
         return (write(c, None), false);
     };
     // The app opens the pull request, before the check runs: the entry and the lead see its url. A
-    // link that has one is left alone; a failure is a line in the entry and is never fatal.
+    // link that has a good one is left alone; a failure is a line in the entry and is never fatal.
     if let Some(line) = ensure_pull_request(env, db, link, worktree, &facts.title, &facts.result) {
         base.body = if base.body.trim().is_empty() { line } else { format!("{}\n\n{line}", base.body) };
     }
@@ -717,6 +772,9 @@ mod tests {
             "diff --numstat --no-renames --no-ext-diff --no-textconv --ignore-submodules=none abc123 --" => out(0, numstat),
             "diff --name-status --no-renames --no-ext-diff --no-textconv --ignore-submodules=none abc123 --" => out(0, "M\ta.txt\nD\tb.txt\n"),
             "diff --no-color --no-renames --no-ext-diff --no-textconv --ignore-submodules=none abc123 --" => out(0, &diff),
+            "remote get-url origin" => out(0, "git@github.com:studio-a/poster-tool.git\n"),
+            "rev-parse HEAD" => out(0, &format!("{SHA}\n")),
+            "ls-remote origin refs/heads/sm/task-1" => out(0, &pushed_at(SHA)),
             _ => out(0, ""),
         })
     }
@@ -1441,8 +1499,8 @@ mod tests {
     const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
     const OTHER_SHA: &str = "fedcba9876543210fedcba9876543210fedcba98";
     const PR: &str = "https://github.com/studio-a/poster-tool/pull/12";
-    const CREATE_LINE: &str = "pr create --head sm/task-1 --base main --title=Poster tool --body=Made the poster tool.";
-    const LIST_LINE: &str = "pr list --head sm/task-1 --state open --json url";
+    const CREATE_LINE: &str = "pr create --repo studio-a/poster-tool --head sm/task-1 --base main --title=Poster tool --body=Made the poster tool.";
+    const LIST_LINE: &str = "pr list --repo studio-a/poster-tool --head sm/task-1 --state open --json url,isCrossRepository";
 
     /// `f` with a git that knows the worktree's commit, what origin holds for the branch and its
     /// own url, and a `gh` that answers as `gh` says.
@@ -1529,36 +1587,20 @@ mod tests {
 
     #[test]
     fn an_existing_pull_request_is_found_through_gh_pr_list() {
+        // Also the state after the app quit between opening one and storing its url.
         let mut f = fx("pr-exists", Some("true"));
         with_pr_git(&mut f, pushed_at(SHA), |c| {
             if c.starts_with("pr create") {
                 out(1, &format!("a pull request for branch \"sm/task-1\" into branch \"main\" already exists:\n{PR}\n"))
             } else {
                 assert_eq!(c, LIST_LINE);
-                out(0, &format!("[{{\"url\":\"{PR}\"}}]\n"))
+                out(0, &format!("[{{\"isCrossRepository\":false,\"url\":\"{PR}\"}}]\n"))
             }
         });
         go(&f, DONE, &mut Memory::default(), 10);
         assert_eq!(f.git.gh_commands(), vec![CREATE_LINE.to_string(), LIST_LINE.to_string()]);
         assert_eq!(stored(&f).as_deref(), Some(PR));
         assert!(!entry_body(&f).contains("could not be opened"));
-    }
-
-    #[test]
-    fn a_pass_after_the_app_quit_between_create_and_store_finds_the_pull_request() {
-        let mut f = fx("pr-quit", Some("true"));
-        with_pr_git(&mut f, pushed_at(SHA), |c| {
-            if c.starts_with("pr create") {
-                out(1, "a pull request for branch \"sm/task-1\" into branch \"main\" already exists:\n")
-            } else {
-                out(0, &format!("[{{\"url\":\"{PR}\"}}]"))
-            }
-        });
-        // The first pass created it on GitHub and was killed before the url was stored: the link
-        // has no url and no entry.
-        assert_eq!(stored(&f), None);
-        go(&f, DONE, &mut Memory::default(), 10);
-        assert_eq!(stored(&f).as_deref(), Some(PR));
     }
 
     #[test]
@@ -1619,12 +1661,12 @@ mod tests {
             if c.starts_with("pr create") {
                 out(1, "already exists")
             } else {
-                out(0, "[{\"url\":\"https://github.com/studio-b/other-tool/pull/3\"}]")
+                out(0, "[{\"isCrossRepository\":false,\"url\":\"https://github.com/studio-b/other-tool/pull/3\"}]")
             }
         });
         go(&f, DONE, &mut Memory::default(), 10);
         assert_eq!(stored(&f), None);
-        assert!(entry_body(&f).contains("The pull request could not be opened: "), "{}", entry_body(&f));
+        assert!(entry_body(&f).contains("The pull request could not be opened: The pull request is not in this project's repository"), "{}", entry_body(&f));
     }
 
     #[test]
@@ -1634,7 +1676,7 @@ mod tests {
         Connection::open(&f.db).unwrap().execute("UPDATE task_agents SET pr_url = ?1", [PR]).unwrap();
         go(&f, DONE, &mut Memory::default(), 10);
         assert!(f.git.gh_commands().is_empty());
-        assert!(!f.git.commands().iter().any(|c| c.starts_with("ls-remote")), "{:?}", f.git.commands());
+        assert_eq!(entry_body(&f), "Made the poster tool.");
         assert_eq!(stored(&f).as_deref(), Some(PR));
         assert_eq!(entries(&f), 1);
     }
@@ -1642,16 +1684,19 @@ mod tests {
     #[test]
     fn the_title_and_the_body_are_one_argument_each() {
         let hostile_title = "--head=evil\nsecond \"quoted\" 'single' $(touch pwned) `id` ; rm -rf /";
-        let args = pr_create_args("sm/task-1", "main", hostile_title, "-F /etc/passwd\n--body-file=x\n$(id)");
-        assert_eq!(args.len(), 8, "{args:?}");
-        assert_eq!(&args[..6], ["pr", "create", "--head", "sm/task-1", "--base", "main"]);
-        assert_eq!(args[6], format!("--title={hostile_title}"));
-        assert_eq!(args[7], "--body=-F /etc/passwd\n--body-file=x\n$(id)");
-        assert!(!args.iter().any(|a| a == "--body-file" || a == "--template" || a == "-F" || a == "--fill"));
+        let args = pr_create_args("studio-a/poster-tool", "sm/task-1", "main", hostile_title, "-F /etc/passwd\n--body-file=x\n$(id)");
+        assert_eq!(args.len(), 10, "{args:?}");
+        assert_eq!(&args[..8], ["pr", "create", "--repo", "studio-a/poster-tool", "--head", "sm/task-1", "--base", "main"]);
+        // The title is one line; the body keeps its own.
+        assert_eq!(args[8], "--title=--head=evil second \"quoted\" 'single' $(touch pwned) `id` ; rm -rf /");
+        assert_eq!(args[9], "--body=-F /etc/passwd\n--body-file=x\n$(id)");
+        // A NUL cannot be part of an argument: it is dropped rather than failing the call.
+        let args = pr_create_args("studio-a/poster-tool", "sm/task-1", "main", "a\0b", "c\0d\te");
+        assert_eq!((args[8].as_str(), args[9].as_str()), ("--title=a b", "--body=cd\te"));
     }
 
     #[test]
-    fn a_hostile_task_is_passed_whole_and_a_long_body_is_cut() {
+    fn a_hostile_task_reaches_gh_as_plain_text_and_a_long_body_is_cut() {
         let mut f = fx("pr-hostile", Some("true"));
         with_pr_git(&mut f, pushed_at(SHA), |_| out(0, &format!("{PR}\n")));
         let title = "-Dash \"q\" $(touch pwned)\nline two";
@@ -1664,17 +1709,17 @@ mod tests {
         let calls = creates(&f);
         assert_eq!(calls.len(), 1);
         let want_body: String = long.chars().take(PR_BODY_CAP).collect();
-        assert_eq!(calls[0], format!("pr create --head sm/task-1 --base main --title={title} --body={want_body}"));
+        let want_title = "-Dash \"q\" $(touch pwned) line two";
+        assert_eq!(calls[0], format!("pr create --repo studio-a/poster-tool --head sm/task-1 --base main --title={want_title} --body={want_body}"));
         assert_eq!(want_body.chars().count(), PR_BODY_CAP);
-        assert!(!Path::new(&f.wt).join("pwned").exists());
         assert_eq!(stored(&f).as_deref(), Some(PR));
     }
 
     #[test]
     fn an_empty_title_falls_back_to_the_branch_and_a_long_body_is_cut_on_a_character() {
-        let args = pr_create_args("sm/task-1", "main", "   ", "é".repeat(PR_BODY_CAP + 5).as_str());
-        assert_eq!(args[6], "--title=sm/task-1");
-        assert_eq!(args[7].chars().count(), "--body=".len() + PR_BODY_CAP);
+        let args = pr_create_args("studio-a/poster-tool", "sm/task-1", "main", "   ", "é".repeat(PR_BODY_CAP + 5).as_str());
+        assert_eq!(args[8], "--title=sm/task-1");
+        assert_eq!(args[9].chars().count(), "--body=".len() + PR_BODY_CAP);
     }
 
     #[test]
@@ -1685,7 +1730,7 @@ mod tests {
         go(&f, DONE, &mut Memory::default(), 10);
         assert_eq!(
             creates(&f),
-            vec!["pr create --head sm/task-1 --base release/2 --title=Poster tool --body=Made the poster tool.".to_string()]
+            vec!["pr create --repo studio-a/poster-tool --head sm/task-1 --base release/2 --title=Poster tool --body=Made the poster tool.".to_string()]
         );
         let mut g = fx("pr-flagbase", Some("true"));
         Connection::open(&g.db).unwrap().execute("UPDATE task_agents SET base_ref = 'origin/--delete'", []).unwrap();
@@ -1693,5 +1738,159 @@ mod tests {
         go(&g, DONE, &mut Memory::default(), 10);
         assert!(g.git.gh_commands().is_empty());
         assert_eq!(stored(&g), None);
+    }
+
+    fn store_url(f: &Fx, url: &str) {
+        Connection::open(&f.db).unwrap().execute("UPDATE task_agents SET pr_url = ?1", [url]).unwrap();
+    }
+
+    /// Urls a worker could hand in that are not a pull request of the project's repository.
+    const NOT_OURS: [&str; 4] = [
+        "https://github.com/studio-b/other-tool/pull/3",
+        "https://example.com/studio-a/poster-tool/pull/12",
+        "https://github.com/studio-a/poster-tool/issues/12",
+        "https://github.com/studio-a/poster-tool/pull/12/files",
+    ];
+
+    #[test]
+    fn a_stored_url_that_is_not_this_repositorys_is_replaced_by_the_apps() {
+        for (n, bad) in NOT_OURS.iter().enumerate() {
+            let mut f = fx(&format!("pr-pre-{n}"), Some("true"));
+            with_pr_git(&mut f, pushed_at(SHA), |_| out(0, &format!("{PR}\n")));
+            store_url(&f, bad);
+            go(&f, DONE, &mut Memory::default(), 10);
+            assert_eq!(f.git.gh_commands(), vec![CREATE_LINE.to_string()], "{bad}");
+            assert_eq!(stored(&f).as_deref(), Some(PR), "{bad}");
+            assert_eq!(entries(&f), 1);
+        }
+    }
+
+    #[test]
+    fn a_stored_url_that_is_not_this_repositorys_is_dropped_when_none_can_be_opened() {
+        // Kept, the entry and the lead would show it as the pull request the app opened.
+        let mut f = fx("pr-pre-unpushed", Some("true"));
+        with_pr_git(&mut f, String::new(), |c| panic!("no gh call expected: {c}"));
+        store_url(&f, NOT_OURS[0]);
+        go(&f, DONE, &mut Memory::default(), 10);
+        assert_eq!(stored(&f), None);
+        assert!(entry_body(&f).contains("The branch is not pushed"), "{}", entry_body(&f));
+        let mut f = fx("pr-pre-fails", Some("true"));
+        with_pr_git(&mut f, pushed_at(SHA), |_| out(1, "HTTP 401: Bad credentials\n"));
+        store_url(&f, NOT_OURS[1]);
+        go(&f, DONE, &mut Memory::default(), 10);
+        assert_eq!(stored(&f), None);
+        assert!(entry_body(&f).contains("The pull request could not be opened: HTTP 401"), "{}", entry_body(&f));
+    }
+
+    #[test]
+    fn a_stored_url_stays_when_origin_cannot_be_read() {
+        // Nothing says the url is wrong: a git that failed once must not lose the app's own.
+        let mut f = fx("pr-pre-noorigin", Some("true"));
+        f.git = FakeGit::new(|c| if c == "remote get-url origin" { out(128, "fatal: cannot run git\n") } else { out(0, "") })
+            .with_gh(|c| panic!("no gh call expected: {c}"));
+        store_url(&f, PR);
+        go(&f, DONE, &mut Memory::default(), 10);
+        assert_eq!(stored(&f).as_deref(), Some(PR));
+        let body = entry_body(&f);
+        assert!(body.contains("The stored pull request link could not be checked: fatal: cannot run git"), "{body}");
+    }
+
+    #[test]
+    fn a_repository_without_a_github_origin_gets_the_line_and_no_call() {
+        for (n, code, tail, why) in [
+            ("none", 2, "error: No such remote 'origin'\n", "error: No such remote 'origin'"),
+            ("other", 0, "https://gitlab.com/studio-a/poster-tool.git\n", "The origin is not a GitHub repository"),
+        ] {
+            let mut f = fx(&format!("pr-origin-{n}"), Some("true"));
+            with_pr_git(&mut f, pushed_at(SHA), |_| out(0, ""));
+            f.git = FakeGit::new(move |c| match c {
+                "remote get-url origin" => out(code, tail),
+                "rev-parse HEAD" => out(0, &format!("{SHA}\n")),
+                _ => out(0, ""),
+            })
+            .with_gh(|c| panic!("no gh call expected: {c}"));
+            go(&f, DONE, &mut Memory::default(), 10);
+            assert_eq!(stored(&f), None);
+            assert!(entry_body(&f).contains(&format!("The pull request could not be opened: {why}")), "{}", entry_body(&f));
+        }
+    }
+
+    #[test]
+    fn a_warning_around_the_ls_remote_answer_is_not_read_as_a_commit() {
+        // git's stderr is in the same output.
+        let warning = "Warning: Permanently added 'github.com' (ED25519) to the list of known hosts.\n";
+        for (n, said) in [format!("{warning}{}", pushed_at(SHA)), format!("{}{warning}", pushed_at(SHA))].into_iter().enumerate() {
+            let mut f = fx(&format!("pr-lswarn-{n}"), Some("true"));
+            with_pr_git(&mut f, said, |_| out(0, &format!("{PR}\n")));
+            go(&f, DONE, &mut Memory::default(), 10);
+            assert_eq!(stored(&f).as_deref(), Some(PR), "{}", entry_body(&f));
+        }
+        let mut f = fx("pr-lswarn-only", Some("true"));
+        with_pr_git(&mut f, warning.to_string(), |c| panic!("no gh call expected: {c}"));
+        go(&f, DONE, &mut Memory::default(), 10);
+        assert!(entry_body(&f).contains("The branch is not pushed: no pull request opened."), "{}", entry_body(&f));
+    }
+
+    #[test]
+    fn the_created_url_is_found_among_other_lines() {
+        let mut f = fx("pr-notice", Some("true"));
+        with_pr_git(&mut f, pushed_at(SHA), |_| {
+            out(0, &format!("{PR}\n\nA new release of gh is available: 2.80.0\nhttps://github.com/cli/cli/releases/tag/v2.81.0\n"))
+        });
+        go(&f, DONE, &mut Memory::default(), 10);
+        assert_eq!(f.git.gh_commands(), vec![CREATE_LINE.to_string()]);
+        assert_eq!(stored(&f).as_deref(), Some(PR));
+    }
+
+    #[test]
+    fn a_created_pull_request_whose_url_cannot_be_read_is_looked_up() {
+        let mut f = fx("pr-nourl", Some("true"));
+        with_pr_git(&mut f, pushed_at(SHA), |c| {
+            if c.starts_with("pr create") {
+                out(0, "Done.\n")
+            } else {
+                assert_eq!(c, LIST_LINE);
+                out(0, &format!("[{{\"isCrossRepository\":false,\"url\":\"{PR}\"}}]\n"))
+            }
+        });
+        go(&f, DONE, &mut Memory::default(), 10);
+        assert_eq!(stored(&f).as_deref(), Some(PR));
+        assert!(!entry_body(&f).contains("could not be opened"), "{}", entry_body(&f));
+    }
+
+    #[test]
+    fn a_pull_request_from_a_fork_with_the_same_branch_name_is_not_taken() {
+        let mut f = fx("pr-fork", Some("true"));
+        with_pr_git(&mut f, pushed_at(SHA), |c| {
+            if c.starts_with("pr create") {
+                out(1, "already exists\n")
+            } else {
+                out(
+                    0,
+                    &format!(
+                        "[{{\"isCrossRepository\":true,\"url\":\"https://github.com/studio-a/poster-tool/pull/99\"}},{{\"isCrossRepository\":false,\"url\":\"{PR}\"}}]"
+                    ),
+                )
+            }
+        });
+        go(&f, DONE, &mut Memory::default(), 10);
+        assert_eq!(stored(&f).as_deref(), Some(PR));
+    }
+
+    #[test]
+    fn a_link_with_a_url_says_when_the_last_work_is_not_pushed() {
+        // A second round: the worker fixed and committed, and reported without a push.
+        for (n, said, why) in [
+            ("old", pushed_at(OTHER_SHA), "The pushed branch is not at the worktree's commit"),
+            ("none", String::new(), "The branch is not pushed"),
+        ] {
+            let mut f = fx(&format!("pr-stale-{n}"), Some("true"));
+            with_pr_git(&mut f, said, |c| panic!("no gh call expected: {c}"));
+            store_url(&f, PR);
+            go(&f, DONE, &mut Memory::default(), 10);
+            assert_eq!(stored(&f).as_deref(), Some(PR));
+            let body = entry_body(&f);
+            assert!(body.contains(&format!("{why}: the pull request does not show this work.")), "{body}");
+        }
     }
 }

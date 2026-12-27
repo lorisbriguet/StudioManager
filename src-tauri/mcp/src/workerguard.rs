@@ -5,6 +5,8 @@ use serde_json::Value;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
+/// The tools that run a shell command. Claude Code asks the same `Bash` permission rules about both.
+const SHELL_TOOLS: [&str; 2] = ["Bash", "Monitor"];
 const FILE_TOOLS: [&str; 4] = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 const WORKTREE_MESSAGE: &str = "The worktree's .git file is not as the app made it.";
 const GH_MESSAGE: &str = "The app opens the pull request after your push. Report your result instead.";
@@ -108,10 +110,14 @@ pub fn decide(input: &HookInput, cfg: &GuardConfig) -> Decision {
     let name = input.tool_name.as_str();
     if FILE_TOOLS.contains(&name) {
         file_tool(input, cfg)
-    } else if name == "Bash" {
+    } else if SHELL_TOOLS.contains(&name) {
+        // A WebSocket watch of Monitor runs no command; Claude Code asks about it itself.
+        if name == "Monitor" && input.tool_input.get("ws").is_some() && input.tool_input.get("command").is_none() {
+            return Decision::Allow;
+        }
         bash(input, cfg)
     } else {
-        // The hook is matched to the five tools above; any other tool is not its business.
+        // The hook is matched to the tools above; any other tool is not its business.
         Decision::Allow
     }
 }
@@ -204,7 +210,7 @@ fn refuse_path(path: &Path, base: &Path, cfg: &GuardConfig) -> Option<String> {
     None
 }
 
-// ---------------------------------------------------------------- Bash
+// ---------------------------------------------------------------- shell commands
 
 fn bash(input: &HookInput, cfg: &GuardConfig) -> Decision {
     let Some(raw) = input.tool_input.get("command").and_then(Value::as_str) else {
@@ -212,7 +218,18 @@ fn bash(input: &HookInput, cfg: &GuardConfig) -> Decision {
     };
     let dequoted: String = raw.chars().filter(|c| !matches!(c, '"' | '\'' | '\\')).collect();
 
-    if names_dot_git(raw) || names_dot_git(&dequoted) {
+    // The exact forms a worker may use; nothing else can ride along. First, so a commit message
+    // may say anything: its text is inert.
+    // Only what a shell drops around a command is dropped here.
+    let trimmed = raw.trim_matches([' ', '\t', '\n']);
+    if is_exact_commit(trimmed) || is_exact_push(trimmed, &cfg.branch) {
+        return match check_worktree(input.cwd.as_deref(), cfg) {
+            Ok(()) => Decision::Allow,
+            Err(m) => Decision::Deny(m),
+        };
+    }
+
+    if names_dot_git(&literal(raw)) || names_dot_git(&literal(&dequoted)) || names_dot_git(&shell_chars(raw)) {
         return deny("Nothing may touch .git: do not name it in a command. Work on the files of the task only.");
     }
     if let Some(file) = cfg.settings.file_name().map(|n| n.to_string_lossy().to_lowercase()) {
@@ -221,23 +238,23 @@ fn bash(input: &HookInput, cfg: &GuardConfig) -> Decision {
         }
     }
 
-    // The two exact forms a worker may use; nothing else can ride along.
-    let trimmed = raw.trim();
-    if is_exact_commit(trimmed) || is_exact_push(trimmed, &cfg.branch) {
-        return match check_worktree(input.cwd.as_deref(), cfg) {
-            Ok(()) => Decision::Allow,
-            Err(m) => Decision::Deny(m),
-        };
+    if is_plain_add(trimmed) {
+        return Decision::Allow;
     }
 
-    if mentions_gh_pr_create(&dequoted) {
+    let lower = dequoted.to_lowercase();
+    let words = words_of(&lower);
+    if mentions_gh_pr_create(&words) {
         return deny(GH_MESSAGE);
     }
-    let lower = dequoted.to_lowercase();
-    if lower.contains("git") && lower.contains("commit") {
+    // The words side by side: the only shape the `git add *` rule can match.
+    if words.windows(2).any(|w| (w[0] == "git" || w[0].ends_with("/git")) && w[1] == "add") {
+        return deny("Only this add is allowed: git add -A (or -u), or git add followed by plain paths, alone in its call. No other option, variable or redirect. If you only mention git add, rephrase the command.");
+    }
+    if mentions_git(&words, "commit") {
         return deny("Only this commit is allowed: git commit -m \"message\" (one -m per paragraph, plain text with no double quote, $, backtick or backslash; or single quotes with no apostrophe), alone in its call. No other option. If you only mention commit and git, rephrase the command.");
     }
-    if lower.contains("git") && lower.contains("push") {
+    if mentions_git(&words, "push") {
         return Decision::Deny(format!(
             "Only this push is allowed: git push -u origin {b} (or git push origin {b}), alone in its call. Say in your result what else you wanted to push. If you only mention push and git, rephrase the command.",
             b = cfg.branch
@@ -270,6 +287,40 @@ fn is_exact_commit(s: &str) -> bool {
     }
 }
 
+/// `git add` with `-A`, `--all`, `-u`, `--update`, `--` and plain paths only. `add` has options that
+/// read any file and print it (`--pathspec-from-file`, also shortened), so no other option passes,
+/// nor anything that could expand to one: a brace, a variable, a glob at the start of a path.
+fn is_plain_add(s: &str) -> bool {
+    let Some(rest) = s.strip_prefix("git add ") else { return false };
+    if rest.chars().any(|c| c.is_control() || "$`<>;|&(){}\\".contains(c)) {
+        return false;
+    }
+    let (mut args, mut arg, mut quote) = (vec![], None::<String>, None::<char>);
+    for c in rest.chars() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => arg.get_or_insert_default().push(c),
+            None if matches!(c, '"' | '\'') => {
+                arg.get_or_insert_default();
+                quote = Some(c);
+            }
+            None if c == ' ' => args.extend(arg.take()),
+            None => arg.get_or_insert_default().push(c),
+        }
+    }
+    args.extend(arg);
+    let mut only_paths = false;
+    quote.is_none()
+        && !args.is_empty()
+        && args.iter().all(|a| {
+            if only_paths {
+                return true;
+            }
+            only_paths = a == "--";
+            matches!(a.as_str(), "--" | "-A" | "--all" | "-u" | "--update") || !a.starts_with(['-', '*', '?', '['])
+        })
+}
+
 /// Whether `branch` is plain: `A-Za-z0-9/_.-`, not starting with `-`, `.` or `/`, no `..`.
 fn branch_ok(branch: &str) -> bool {
     !branch.is_empty()
@@ -286,11 +337,45 @@ fn is_name_char(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '_' | '-')
 }
 
+/// A character of a command and whether the shell may expand it (a glob, a brace, a variable).
+type ShellChar = (char, bool);
+
+fn literal(text: &str) -> Vec<ShellChar> {
+    text.chars().map(|c| (c, false)).collect()
+}
+
+/// The command as the shell reads it: quotes and escapes taken out, each character marked as open
+/// to expansion or not. Where quotes cannot be followed simply (a here-document, a comment,
+/// `$'…'`), every character counts as open.
+fn shell_chars(raw: &str) -> Vec<ShellChar> {
+    if raw.contains("<<") || raw.contains('#') || raw.contains("$'") {
+        return raw.chars().filter(|c| !matches!(c, '"' | '\'' | '\\')).map(|c| (c, true)).collect();
+    }
+    let mut out = vec![];
+    let mut quote = None;
+    let mut chars = raw.chars().peekable();
+    while let Some(c) = chars.next() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some('\'') => out.push((c, false)),
+            None if matches!(c, '"' | '\'') => quote = Some(c),
+            _ if c == '\\' && (quote.is_none() || chars.peek().is_some_and(|n| matches!(n, '$' | '`' | '"' | '\\'))) => {
+                out.extend(chars.next().map(|n| (n, false)));
+            }
+            Some(_) => out.push((c, matches!(c, '$' | '`'))),
+            None => out.push((c, true)),
+        }
+    }
+    out
+}
+
 /// Whether the text names `.git` as a path component: a `.git` (any case) that does not start
 /// inside a longer name and is not followed by more name (`.gitignore`, `.github` pass). A glob,
-/// brace or variable that could spell it counts too.
-fn names_dot_git(text: &str) -> bool {
-    let t: Vec<char> = text.to_lowercase().chars().collect();
+/// brace or variable the shell would expand and that could spell it counts too; right after the
+/// dot only where the dot can start a name (`.*`, not `*.{ts,tsx}`).
+fn names_dot_git(text: &[ShellChar]) -> bool {
+    let t: Vec<char> = text.iter().map(|(c, _)| c.to_ascii_lowercase()).collect();
+    let open = |at: usize| text.get(at).is_some_and(|(_, open)| *open);
     for i in 0..t.len() {
         if t[i] != '.' || (i > 0 && (is_name_char(t[i - 1]) || t[i - 1] == '.')) {
             continue;
@@ -300,8 +385,8 @@ fn names_dot_git(text: &str) -> bool {
         for want in ['g', 'i', 't'] {
             match t.get(j) {
                 Some(&c) if c == want => j += 1,
-                Some('?') => j += 1,
-                Some('*' | '[' | '{' | '$' | '`') => return true,
+                Some('?') if open(j) => j += 1,
+                Some('*' | '[' | '{' | '$' | '`') if open(j) && (j > i + 1 || i == 0 || !matches!(t[i - 1], '*' | '?' | ']')) => return true,
                 _ => {
                     matched = false;
                     break;
@@ -320,15 +405,28 @@ fn names_dot_git(text: &str) -> bool {
     false
 }
 
-/// `gh` somewhere in the text, then `pr`, then `create`, as separate words: in any segment,
-/// behind any wrapper, in `sh -c`, after a variable assignment.
-fn mentions_gh_pr_create(dequoted: &str) -> bool {
-    let lower = dequoted.to_lowercase();
-    let words: Vec<&str> =
-        lower.split(|c: char| c.is_whitespace() || "&|;()`<>{}=,".contains(c)).filter(|w| !w.is_empty()).collect();
+/// The words of a command: in any segment, behind any wrapper, in `sh -c`, after a variable
+/// assignment, next to a variable.
+fn words_of(text: &str) -> Vec<&str> {
+    text.split(|c: char| c.is_whitespace() || "&|;()`<>{}=,$".contains(c)).filter(|w| !w.is_empty()).collect()
+}
+
+/// `git`, then `sub` as a word of its own (so `git add src/commit.rs` is not a commit), or the
+/// `git-<sub>` program.
+fn mentions_git(words: &[&str], sub: &str) -> bool {
+    let program = format!("git-{sub}");
+    if words.iter().any(|w| w.rsplit('/').next() == Some(program.as_str())) {
+        return true;
+    }
+    let git = words.iter().position(|w| *w == "git" || w.ends_with("/git"));
+    git.is_some_and(|at| words[at + 1..].contains(&sub))
+}
+
+/// `gh`, then `pr`, then `create` (or `new`, its other name), as separate words.
+fn mentions_gh_pr_create(words: &[&str]) -> bool {
     let Some(gh) = words.iter().position(|w| *w == "gh" || w.ends_with("/gh")) else { return false };
     let Some(pr) = words[gh + 1..].iter().position(|w| *w == "pr") else { return false };
-    words[gh + 1 + pr + 1..].contains(&"create")
+    words[gh + 1 + pr + 1..].iter().any(|w| matches!(*w, "create" | "new"))
 }
 
 /// Walking up from the hook's cwd to the first folder with a `.git` entry: it must be the worktree,
@@ -361,7 +459,8 @@ fn check_worktree(cwd: Option<&str>, cfg: &GuardConfig) -> Result<(), String> {
         return Err(bad());
     }
     let back = std::fs::read_to_string(admin.join("gitdir")).map_err(|_| bad())?;
-    let back = Path::new(back.trim()).canonicalize().map_err(|_| bad())?;
+    // Relative to the admin folder with `worktree.useRelativePaths`; `join` keeps an absolute one.
+    let back = admin.join(back.trim()).canonicalize().map_err(|_| bad())?;
     if back != gitfile.canonicalize().map_err(|_| bad())? {
         return Err(bad());
     }
@@ -446,6 +545,8 @@ mod tests {
             r#"git commit -m "fix; push && more | stuff""#,
             r#"git commit -m "mention git push in the message""#,
             r#"git commit -m "see .gitignore""#,
+            r#"git commit -m "Ignore the .git folder""#,
+            r#"git commit -m "Match .* in names""#,
         ] {
             allowed(&f, c);
         }
@@ -533,6 +634,12 @@ mod tests {
             "git pu\\sh origin main",
             "GIT push origin main",
             "git push origin sm/task-1 --receive-pack=x",
+            "git push$X origin main",
+            "/usr/bin/git push origin main",
+            "/usr/libexec/git-core/git-push origin main",
+            "sh -c 'git push origin main'",
+            "{git,push,origin,main}",
+            "git push origin sm/task-1\u{a0}",
         ] {
             denied(&f, c);
         }
@@ -581,6 +688,66 @@ mod tests {
     }
 
     #[test]
+    fn a_wildcard_is_not_excused_by_quotes_the_shell_does_not_see() {
+        let f = fx();
+        for c in [
+            "cat <<EOF\nit's\nEOF\ncat .g*",
+            "ls # it's\ncat .g*",
+            "echo $'it\\'s'; cat .g* 'x'",
+            "cat \".g$X\"",
+            "cat 'a'.g* .g*",
+        ] {
+            denied(&f, c);
+        }
+    }
+
+    #[test]
+    fn add_takes_paths_and_no_option_that_reads_a_file() {
+        let f = fx();
+        for c in [
+            "git add -A",
+            "git add --all",
+            "git add -u",
+            "git add .",
+            "git add -A src docs",
+            "git add src/a.rs 'src/b c.rs' \"src/d.rs\"",
+            "git add -- src/a.rs",
+            "git add src/*.rs app/[id]/page.tsx",
+            "git add src/commit.rs",
+        ] {
+            allowed(&f, c);
+        }
+        for c in [
+            "git add --pathspec-from-file=/etc/hosts --pathspec-file-nul",
+            "git add --pathspec-fr=/etc/hosts",
+            "git add \"--pathspec-from-file=/etc/hosts\"",
+            "git add --pathspec\"-from-file=/etc/hosts\"",
+            "git add {--pathspec-from-file=/etc/hosts,x}",
+            // A file of the worktree may be named like an option.
+            "git add *",
+            "git add src -f",
+            "git add -f .env",
+            "git add -p",
+            "git add $(cat /etc/hosts)",
+            "git add `cat /etc/hosts`",
+            "git add $X",
+            "git add x 2> notes.txt",
+            "git add x < y",
+            "git add x; id",
+            "git add x && id",
+            "git add 'x",
+            "git add a\\ b",
+            "git add a\ngit add --pathspec-from-file=/etc/hosts",
+            "timeout 5 git add --pathspec-from-file=/etc/hosts",
+            "echo x | xargs git add",
+            "git  add -f x",
+            "git add",
+        ] {
+            denied(&f, c);
+        }
+    }
+
+    #[test]
     fn the_settings_file_in_a_command_is_refused() {
         let f = fx();
         denied(&f, &format!("cat {}", f.cfg.settings.display()));
@@ -608,6 +775,23 @@ mod tests {
             "git log --oneline",
             "git clone https://example.com/x/repo.git",
             "cat README.md",
+            // A file or a word that only contains `commit` or `push` is not the git command.
+            "git add src/commit.rs",
+            "git add src/push-rules.ts src/pushState.ts",
+            // Everyday searches: a dot next to a wildcard is not `.git`.
+            r#"grep -rn "fn .*(" src"#,
+            r#"grep -rnE "(.*)Watcher" src"#,
+            r#"rg "use .*;" src"#,
+            "ls src/*.{ts,tsx}",
+            "find . -name '*.{ts,tsx}'",
+            "grep -rn --include=*.{ts,tsx} foo src",
+            "sed -n 's/ .*//p' a",
+            r#"npm test 2>&1 | grep -E "error|.*fail""#,
+            r"grep -rn \.\* src",
+            "git remote add x y",
+            "git log --grep add",
+            "git diff src/agents/commit_list.rs",
+            "grep -rn pushState src/digits",
         ] {
             allowed(&f, c);
         }
@@ -635,6 +819,9 @@ mod tests {
             "gh -R owner/repo pr create",
             "nohup gh pr create &",
             "gh\npr create",
+            // `new` is gh's other name for `create`.
+            "gh pr new --title x",
+            "gh -R owner/repo pr new",
         ] {
             denied(&f, c);
         }
@@ -734,11 +921,28 @@ mod tests {
             let i = HookInput { tool_name: "Bash".into(), tool_input: input, cwd: None };
             assert!(matches!(decide(&i, &f.cfg), Decision::Deny(_)));
         }
-        // The hook is matched to five tools only; any other name is not its business.
+        // The hook is matched to the tools above only; any other name is not its business.
         let i = HookInput { tool_name: "Read".into(), tool_input: json!({"file_path": "/x/.git/config"}), cwd: None };
         assert_eq!(decide(&i, &f.cfg), Decision::Allow);
         let i = HookInput { tool_name: "mcp__x__y".into(), tool_input: json!("odd"), cwd: None };
         assert_eq!(decide(&i, &f.cfg), Decision::Allow);
+    }
+
+    /// Claude Code asks `Bash` rules about the commands of the Monitor tool too.
+    #[test]
+    fn a_monitor_command_is_held_like_a_shell_command() {
+        let f = fx();
+        let monitor = |input: Value| {
+            decide(&HookInput { tool_name: "Monitor".into(), tool_input: input, cwd: Some(f.wt.to_string_lossy().into_owned()) }, &f.cfg)
+        };
+        for c in ["git commit -F notes.txt", "git push --force origin sm/task-1", "gh pr create", "cat .git"] {
+            assert!(matches!(monitor(json!({ "command": c })), Decision::Deny(_)), "{c}");
+        }
+        assert_eq!(monitor(json!({ "command": "tail -f build.log" })), Decision::Allow);
+        // A WebSocket watch runs no command: Claude Code asks about it itself.
+        assert_eq!(monitor(json!({ "ws": { "url": "wss://example.com" } })), Decision::Allow);
+        assert!(matches!(monitor(json!({ "command": 5 })), Decision::Deny(_)));
+        assert!(matches!(monitor(json!({})), Decision::Deny(_)));
     }
 
     // ------------------------------------------------------------ the worktree check
@@ -750,6 +954,17 @@ mod tests {
         assert_eq!(bash_in(&f, &f.wt, c), Decision::Allow);
         assert_eq!(bash_in(&f, &f.wt.join("src"), c), Decision::Allow);
         assert_eq!(bash_in(&f, &f.wt.join("src"), "git push origin sm/task-1"), Decision::Allow);
+    }
+
+    #[test]
+    fn a_worktree_with_relative_paths_is_intact_too() {
+        // What git writes with `worktree.useRelativePaths`.
+        let f = fx();
+        std::fs::write(f.wt.join(".git"), "gitdir: ../../../.git/worktrees/sm-task-1\n").unwrap();
+        std::fs::write(f.main.join(".git/worktrees/sm-task-1/gitdir"), "../../../.claude/worktrees/sm-task-1/.git\n").unwrap();
+        allowed(&f, "git push origin sm/task-1");
+        std::fs::write(f.main.join(".git/worktrees/sm-task-1/gitdir"), "../../../.claude/worktrees/other/.git\n").unwrap();
+        denied(&f, "git push origin sm/task-1");
     }
 
     fn refused_with_worktree_message(f: &Fx, cwd: &Path) {

@@ -579,7 +579,7 @@ fn accept_steps(
     if facts.check_passed != Some(true) {
         return no(&Refusal::CheckNotPassed.text());
     }
-    let Some(url) = facts.pr_url.as_deref() else { return no("the worker reported no pull request url") };
+    let Some(url) = facts.pr_url.as_deref() else { return no("no pull request is stored for it") };
     let Some(folder) = facts.folder_path.as_deref() else { return no("the project has no folder") };
     // A merge alone needs the same usage state as typing a lead's answer.
     if *budget != Budget::Ok {

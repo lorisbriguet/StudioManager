@@ -213,7 +213,7 @@ fn resume(env: &Env, d: &Deps, mem: &mut Memory, budget: &Budget, db: &Path, lin
             // link has none).
             let branch = super::git::branch_name(link.kind, link.item_id);
             let worktree = link.worktree.as_deref().filter(|w| !w.trim().is_empty()).unwrap_or(&agent.cwd);
-            let hook = super::start::hook_settings(d.app_dir, env.mcp_path, env.dev, worktree, &branch)?;
+            let hook = super::start::hook_settings(d.app_dir, env.mcp_path, env.dev, &link.org, worktree, &branch)?;
             let extra = super::start::worker_args(env.dev, d.app_dir, env.mcp_path, &hook, &branch)?;
             let new_id = actions::resume_with(&*cli, &actions::home_dir(), agent, "opus", &extra)?;
             // Recorded before anything is typed: the old agent's "done" must not close the link.
@@ -600,7 +600,7 @@ mod tests {
         let (f, _) = resumed_fx("switch");
         let calls = calls(&f);
         assert_eq!(calls[0], vec!["stop", "abc12345"]);
-        let hook = f.dir.join("watcher/hook-settings-sm-task-1.json");
+        let hook = f.dir.join("watcher/hook-settings-a-sm-task-1.json");
         assert!(hook.exists(), "the hook file is made");
         // The guard of this worker is told its worktree (the folder the session runs in here), its
         // branch and its own settings file; the Stop hook is still there.
