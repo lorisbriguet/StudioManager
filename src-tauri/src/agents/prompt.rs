@@ -639,7 +639,8 @@ mod tests {
         answer(&f.hub, "0a1b2c3d", 2, "No", &fingerprint(FIRST)).unwrap();
         assert_eq!(f.writes(), vec!["\x1b[B", "\r"]);
         assert!(eventually(|| f.hub.len() == 0), "temporary terminal closed");
-        assert!(f.killed.load(Ordering::SeqCst));
+        // The hub forgets the terminal before it kills the process.
+        assert!(eventually(|| f.killed.load(Ordering::SeqCst)), "its process is killed");
     }
 
     #[test]
@@ -714,7 +715,7 @@ mod tests {
         assert!(!f.killed.load(Ordering::SeqCst));
         f.clock.now.fetch_add(1_000, Ordering::SeqCst);
         assert!(eventually(|| f.hub.len() == 0), "closed after 5 s idle");
-        assert!(f.killed.load(Ordering::SeqCst));
+        assert!(eventually(|| f.killed.load(Ordering::SeqCst)), "its process is killed");
         assert!(f.writes().is_empty(), "reading never types");
         assert!(read_prompt(&f.hub, "nope").is_err());
     }

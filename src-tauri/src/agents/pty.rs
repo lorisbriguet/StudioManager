@@ -896,7 +896,7 @@ pub(super) mod tests {
         // So does a process that ends by itself.
         spawner.handles()[1].exit();
         assert!(eventually(|| hub.len() == MAX_TERMINALS - 1));
-        assert!(spawner.handles()[1].killed.load(Ordering::SeqCst), "exited process reaped");
+        assert!(eventually(|| spawner.handles()[1].killed.load(Ordering::SeqCst)), "exited process reaped");
         open(&hub, "0a1b2c3d").unwrap();
     }
 
@@ -1059,7 +1059,7 @@ pub(super) mod tests {
         let (hub, spawner, clock) = hub();
         send_message(&hub, &agent("bg", "idle"), "hi").unwrap();
         assert!(eventually(|| hub.len() == 0));
-        assert!(spawner.handles()[0].killed.load(Ordering::SeqCst));
+        assert!(eventually(|| spawner.handles()[0].killed.load(Ordering::SeqCst)));
         assert!(clock.sleeps.lock().unwrap().contains(&2_000));
     }
 
