@@ -28,7 +28,9 @@ import { makeLineItem, useLineItemForm, toPersistedLineItems, unitShortLabel, ro
 import { LineItemsTable } from "../components/shared/LineItemsTable";
 import { GlobalRateControl, TemplateField } from "../components/shared/DocumentFields";
 import { currencies, exchangeRateDay, getExchangeRate, toCHF, type Currency } from "../lib/exchangeRate";
-import { useTabStore } from "../stores/tab-store";
+import { asCurrency } from "../lib/expenseCurrency";
+import { useTabName } from "../hooks/useTabName";
+import { documentLabel } from "../lib/draftDocument";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
 import { confirmIfDirty } from "../lib/dirty-guard";
 import { pickableClients, type Client } from "../types/client";
@@ -81,7 +83,6 @@ export function InvoiceFormPage() {
   const fromProjectId = (!fromQuoteId && Number(searchParams.get("project"))) || null;
 
   const t = useT();
-  const updateActiveTab = useTabStore((s) => s.updateActiveTab);
   const { data: existingInvoice } = useInvoice(isEdit ? invoiceId : 0);
   const { data: clients } = useClients();
   const { data: profile } = useBusinessProfile();
@@ -227,13 +228,7 @@ export function InvoiceFormPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate-once per loaded invoice; adding t.* would re-hydrate (and clobber edits) on locale switch. setItems is a stable setState.
   }, [existingInvoice, invoiceId]);
 
-  // Update tab label with invoice reference
-  useEffect(() => {
-    if (isEdit && existingInvoice?.reference) {
-      const label = existingInvoice.reference.startsWith("DRAFT") ? t.draft : existingInvoice.reference;
-      updateActiveTab(`/invoices/${invoiceId}/edit`, label);
-    }
-  }, [existingInvoice?.reference, isEdit, invoiceId, t.draft, updateActiveTab]);
+  useTabName(existingInvoice && documentLabel(existingInvoice, t));
 
   // Default activity for new invoices
   // Only when activities load, so clearing the field does not re-fill it.
@@ -294,6 +289,7 @@ export function InvoiceFormPage() {
       setNotes(quote.notes);
       // Carry over the discount agreed on the quote, not the client's current setting
       setDiscountRate(quote.discount_rate ?? 0);
+      setCurrency(asCurrency(quote.currency) ?? "CHF");
       const lineItems = await getQuoteLineItems(fromQuoteId);
       if (lineItems.length > 0) {
         setItems(

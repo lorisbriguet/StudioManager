@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import { useState } from "react";
 import { FormModal } from "../components/ui/Form";
+import { ConfirmHost } from "../components/ui/ConfirmDialog";
 import { FormField } from "../components/ui/FormField";
 import { Input } from "../components/ui/Input";
 import { DatePicker } from "../components/ui/DatePicker";
@@ -126,19 +127,47 @@ describe("FormModal backdrop", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps a form the user typed in; Esc and Cancel still close it", () => {
-    render(<Closable />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Hours" } });
-    clickBackdrop();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  const type = () => fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Hours" } });
+  const question = () => screen.queryByRole("dialog", { name: "Discard changes?" });
+
+  it("Cancel closes a form the user typed in", () => {
+    render(<><Closable /><ConfirmHost /></>);
+    type();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps a form marked dirty by its caller", () => {
-    render(<Closable dirty />);
-    clickBackdrop();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  it.each([
+    ["Esc", () => fireEvent.keyDown(document, { key: "Escape" })],
+    ["the backdrop", clickBackdrop],
+    ["the close button", () => fireEvent.click(screen.getByRole("button", { name: "Close" }))],
+  ])("%s asks before it throws typed text away", async (_name, leave) => {
+    render(<><Closable /><ConfirmHost /></>);
+    type();
+    leave();
+    expect(question()).toBeInTheDocument();
+    // Keep editing holds the focus, so a stray Enter loses nothing.
+    const keep = screen.getByRole("button", { name: "Keep editing" });
+    expect(document.activeElement).toBe(keep);
+    await act(async () => fireEvent.click(keep));
+    expect(question()).toBeNull();
+    expect(screen.getByLabelText("Name")).toHaveValue("Hours");
+    leave();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Discard" })));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Esc in the question keeps the form, and doesn't ask again", async () => {
+    render(<><Closable dirty /><ConfirmHost /></>);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(question()).toBeInTheDocument();
+    await act(async () => fireEvent.keyDown(document, { key: "Escape" }));
+    expect(question()).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Column" })).toBeInTheDocument();
+  });
+
+  it("Esc closes a clean form at once", () => {
+    render(<><Closable /><ConfirmHost /></>);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });

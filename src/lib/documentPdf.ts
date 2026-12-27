@@ -89,7 +89,7 @@ export async function buildInvoicePdf(
     })
   );
   const bytes = new Uint8Array(
-    await postProcessInvoicePdf(raw, { isCancelled: invoice.status === "cancelled" })
+    await postProcessInvoicePdf(raw, { isCancelled: invoice.status === "cancelled", lang: invoice.language })
   );
   return { bytes, invoice, client, reference: invoice.reference, fileStem: invoiceStem(invoice, client) };
 }

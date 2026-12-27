@@ -246,8 +246,8 @@ export function AgentsCard() {
       </SettingRow>
       <SettingRow label={t.agents_limit_alerts} desc={t.agents_limit_alerts_desc}>
         <Toggle
-          // Off in the demo, like the other Agents switches (its saved value never applies).
-          checked={!demo && (info?.limitAlerts ?? true)}
+          // Drawn on only when it applies: with Agents and the menu bar on (never in the demo).
+          checked={!demo && !!info?.enabled && info.menuBar && info.limitAlerts}
           disabled={!info || !info.enabled || !info.menuBar}
           ariaLabel={t.agents_limit_alerts}
           onChange={(on) => void run(() => setAgentsLimitAlerts(on))}

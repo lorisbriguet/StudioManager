@@ -23,7 +23,7 @@ function renderForm(props: Partial<Parameters<typeof NewExpenseForm>[0]> = {}) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NewExpenseForm
-        categories={[{ code: "FA", name_fr: "Frais" }]}
+        categories={[{ code: "FA", name_fr: "Frais", name_en: "Frais" }]}
         pastSuppliers={[]}
         prefill={null}
         onSave={onSave}

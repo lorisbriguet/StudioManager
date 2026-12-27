@@ -154,12 +154,36 @@ describe("explorer", () => {
 });
 
 describe("empty wiki", () => {
-  it("offers a New article button once articles have loaded", async () => {
+  it("offers a New Article button once articles have loaded", async () => {
     wrap(<WikiPage />);
     // Not before they have loaded: no first-run message flashing by.
     expect(screen.queryByText(/keep notes, processes/i)).toBeNull();
     expect(await screen.findByText(/keep notes, processes/i)).toBeInTheDocument();
     // The page header's button, and the empty state's own.
     expect(screen.getAllByRole("button", { name: /^new article$/i })).toHaveLength(2);
+  });
+});
+
+describe("a title being typed", () => {
+  it("shows in the breadcrumb and the list before it is saved", async () => {
+    localStorage.setItem("wikiMode", JSON.stringify("editing"));
+    const one = art(1, "Old name", 1);
+    setSelectHandler((sql) => (/FROM wiki_articles\b/.test(sql) ? [one] : []));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/wiki?article=1"]}><WikiPage /></MemoryRouter>
+      </QueryClientProvider>
+    );
+    const title = await screen.findByRole("textbox", { name: "Article title" });
+    await screen.findByRole("treeitem", { name: "Old name" });
+    fireEvent.change(title, { target: { value: "New name" } });
+    expect(await screen.findByRole("treeitem", { name: "New name" })).toBeInTheDocument();
+    expect(screen.queryByText("Old name")).toBeNull();
+    // The breadcrumb and the list row; the input holds it as its value.
+    expect(screen.getAllByText("New name")).toHaveLength(2);
+    // Emptied, it reads as what it will be saved as.
+    fireEvent.change(title, { target: { value: "" } });
+    expect(await screen.findByRole("treeitem", { name: "Untitled" })).toBeInTheDocument();
   });
 });

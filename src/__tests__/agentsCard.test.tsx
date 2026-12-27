@@ -72,6 +72,23 @@ describe("AgentsCard", () => {
     expect(screen.getByRole("switch", { name: "Usage limit alerts" })).not.toBeChecked();
   });
 
+  it.each([
+    ["Agents is off", false, false],
+    ["the menu bar is off", true, false],
+  ])("draws the limit alerts off while %s, whatever was saved", async (_when, enabled, menuBar) => {
+    info = { enabled, claudePath: "/bin/claude", menuBar, limitAlerts: true };
+    render(<AgentsCard />);
+    await screen.findByText("/bin/claude");
+    expect(screen.getByRole("switch", { name: "Usage limit alerts" })).not.toBeChecked();
+  });
+
+  it("draws the saved limit alerts once they apply", async () => {
+    info = { enabled: true, claudePath: "/bin/claude", menuBar: true, limitAlerts: true };
+    render(<AgentsCard />);
+    await screen.findByText("/bin/claude");
+    expect(screen.getByRole("switch", { name: "Usage limit alerts" })).toBeChecked();
+  });
+
   it("lets the user switch off when enabled but claude is gone", async () => {
     info = { enabled: true, claudePath: null, menuBar: false, limitAlerts: true };
     render(<AgentsCard />);

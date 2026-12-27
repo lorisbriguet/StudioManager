@@ -65,6 +65,12 @@ describe("fatal overlay", () => {
     expect(exit).toHaveBeenCalledWith(0);
   });
 
+  it("says a locked database is not damaged, and what clears it", async () => {
+    const { overlay } = await show(new Error("error returned from database: (code: 5) database is locked"));
+    expect(overlay.textContent).toContain("Another program is using the database. Your data is fine");
+    expect(overlay.textContent).not.toContain("restore a backup");
+  });
+
   it("names the missing data folder instead of suggesting a backup", async () => {
     const path = "/Users/x/Library/Application Support/ch.studiomanager/orgs/sr62vv";
     const { overlay } = await show(new Error(`data folder missing: ${path}`));
