@@ -8,7 +8,7 @@ import { ICON_SIZE } from "./icons";
  * IconButton — a button that is only an icon (edit, delete, close, more).
  * See DESIGN-SYSTEM.md, "Icon buttons".
  *
- *   <IconButton icon={Pencil} label={t.edit} onClick={edit} />                     sm: 26px, icon 14
+ *   <IconButton icon={Pencil} label={t.edit} onClick={edit} />                     sm: 28px, icon 14
  *   <IconButton icon={Trash2} label={t.delete} size="xs" tone="danger" reveal />  xs: 20px, icon 12 (rows)
  *   <IconButton icon={X} label={t.remove} size="xs" reveal="task" />             named group: group/task
  *   <IconButton icon={ChevronRight} label={t.expand} size="xs"
@@ -18,7 +18,7 @@ import { ICON_SIZE } from "./icons";
  *   <IconButton icon={ICONS.close} label={t.remove} size="xs" floating />           on a thumbnail's corner
  *
  * Two sizes, each a fixed square with a fixed icon, so padding is never set
- * by hand: sm = 26px box (the height of every control) around a 14px icon;
+ * by hand: sm = 28px box (the height of every control) around a 14px icon;
  * xs = 20px box around a 12px icon, for table rows and lists (its click
  * area is 24px: `hit-area`).
  * `label` is required: it becomes the aria-label and the hover Tooltip
@@ -68,12 +68,12 @@ type AnchorProps = IconButtonBase &
 type IconButtonProps = ButtonProps | RouterLinkProps | AnchorProps;
 
 const SIZE: Record<Size, { box: string; radius: string; icon: number }> = {
-  sm: { box: "w-6.5 h-6.5", radius: "rounded-md", icon: ICON_SIZE.menu },
+  sm: { box: "w-7 h-7", radius: "rounded-md", icon: ICON_SIZE.menu },
   xs: { box: "w-5 h-5", radius: "rounded", icon: ICON_SIZE.control },
 };
 
 /** `floating`: a round chip over the parent's top-right corner. */
-const FLOATING = "absolute -top-1.5 -right-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-input-border)]";
+const FLOATING = "absolute -top-1.5 -right-1.5 rounded-full bg-[var(--color-surface)] border border-checkbox-border";
 
 // Spelled out so Tailwind generates each one.
 export const REVEAL_CLASSES: Record<"group" | Exclude<RevealGroup, true>, string> = {

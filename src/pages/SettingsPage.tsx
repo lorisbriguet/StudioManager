@@ -28,7 +28,8 @@ import {
   Button,
   IconButton,
   SectionLabel,
-  SidebarTitle,
+  PageHeader,
+  FORM_WIDTH,
   SettingRow,
   SettingsCard,
   NavItem,
@@ -385,10 +386,11 @@ export function SettingsPage() {
   }, [activeCategory, categories]);
 
   return (
-    <div className="flex gap-0 flex-1 min-h-0 -m-8">
-      {/* Category sidebar */}
-      <div className="w-48 shrink-0 border-r border-[var(--color-border-divider)] py-5">
-        <SidebarTitle className="px-5 mb-4">{t.settings}</SidebarTitle>
+    <>
+    <PageHeader title={t.settings} />
+    <div className="flex gap-0 flex-1 min-h-0 -mb-8 -mr-8">
+      {/* Category sidebar: 20px left, so its rows line up with the title */}
+      <div className="w-48 shrink-0 border-r border-[var(--color-border-divider)] pb-5 -ml-5">
         <nav aria-label={t.settings} className="space-y-3 px-1">
           {categorySections.map((section) => (
             <div key={section.label}>
@@ -414,8 +416,9 @@ export function SettingsPage() {
       </div>
 
       {/* Settings content */}
-      <div className="flex-1 overflow-y-auto px-8 py-6">
-        <div className={activeCategory === "time_entries" ? "max-w-4xl" : activeCategory === "categories" ? "max-w-3xl" : "max-w-xl"}>
+      <div className="flex-1 overflow-y-auto px-8 pb-6">
+        {/* One width for every form page; the two pages that are tables take the full width */}
+        <div data-testid="settings-content" className={activeCategory === "time_entries" || activeCategory === "categories" ? "" : FORM_WIDTH}>
           {activeCategory === "general" && (
             <div className="space-y-4">
               <SettingsCard title={t.general}>
@@ -802,5 +805,6 @@ export function SettingsPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

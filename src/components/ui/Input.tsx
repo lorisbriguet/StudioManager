@@ -18,7 +18,7 @@ import { CONTROL_BOX, NUMERIC } from "./tokens";
 /**
  * Input / Textarea — text fields. See DESIGN-SYSTEM.md, "Inputs".
  *
- *   <Input value={name} onChange={…} />                       26px, matches Button and the Select trigger
+ *   <Input value={name} onChange={…} />                       28px, matches Button and the Select trigger
  *   <Input numeric step="0.01" unit="CHF" width="md" />       amounts: right-aligned digits, unit inside
  *   <Input icon={Search} onClear={() => set("")} />           leading icon, trailing clear button
  *   <Input variant="bare" aria-label={col.name} />            table cells: no frame until hover/focus
@@ -58,11 +58,11 @@ function frame(variant: Exclude<FieldVariant, "inline">, readOnly: boolean, dete
   if (readOnly) {
     return variant === "bare"
       ? "bg-transparent border-transparent text-muted"
-      : "bg-transparent border-dashed border-[var(--color-input-border)] text-muted";
+      : "bg-transparent border-dashed border-checkbox-border text-muted";
   }
-  const border = detected ? "border-accent" : variant === "bare" ? "border-transparent" : "border-[var(--color-input-border)]";
+  const border = detected ? "border-accent" : variant === "bare" ? "border-transparent" : "border-checkbox-border";
   return variant === "bare"
-    ? `bg-transparent ${border} hover:border-[var(--color-input-border)] focus:border-[var(--color-input-border)] focus:bg-[var(--color-input-bg)]`
+    ? `bg-transparent ${border} hover:border-checkbox-border focus:border-checkbox-border focus:bg-[var(--color-input-bg)]`
     : `bg-[var(--color-input-bg)] ${border}`;
 }
 
@@ -79,7 +79,7 @@ export function fieldClass({
     variant === "inline"
       ? // Font size inherits from the text being renamed; the underline is the cue.
         "bg-transparent border-0 border-b border-accent rounded-none px-0.5 py-0 outline-none focus-accent"
-      : // 26px, the shared control box (tokens.ts): lines up with Button and the Select trigger.
+      : // 28px, the shared control box (tokens.ts): lines up with Button and the Select trigger.
         `${CONTROL_BOX} rounded-md focus-accent ${frame(variant, readOnly, detected)} ${INVALID}`;
   const w = width ? FIELD_WIDTH[width] : fullWidth ? "w-full" : "";
   return `${look} placeholder:text-muted disabled:opacity-50 disabled:cursor-not-allowed ${numeric ? NUMERIC_FIELD : ""} ${w}`
@@ -212,7 +212,7 @@ Input.displayName = "Input";
 
 /** leading-relaxed, in em, and the vertical padding + border (py-1 + 1px × 2). */
 const LINE_EM = 1.625;
-const BOX_PX = 10;
+const BOX_PX = 12;
 
 function supportsFieldSizing() {
   return typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
@@ -313,12 +313,12 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div
         className={`rounded-xl border bg-[var(--color-input-bg)] p-2 focus-within:border-accent ${
-          highlight ? "border-accent" : "border-[var(--color-input-border)]"
+          highlight ? "border-accent" : "border-checkbox-border"
         } ${fullWidth ? "w-full" : ""} ${className}`.trim()}
       >
         {attachments && <div className="flex flex-wrap gap-2 px-2 pb-2">{attachments}</div>}
         <div className="flex items-end gap-1.5">
-          {/* mb-0.5 centres a 26px button on the first line of text. */}
+          {/* mb-0.5 centres a 28px button on the first line of text. */}
           {leading && <div className="shrink-0 flex items-center gap-1 mb-0.5">{leading}</div>}
           {field(`${COMPOSER_FIELD} ${textareaClassName}`)}
           {trailing && <div className="shrink-0 flex items-center gap-1 mb-0.5">{trailing}</div>}

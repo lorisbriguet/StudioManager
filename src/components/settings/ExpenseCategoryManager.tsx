@@ -89,7 +89,7 @@ export function ExpenseCategoryManager() {
   };
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <Table density="compact">
         <Table.Head>
           <Table.Th className="w-20">{t.category_code}</Table.Th>

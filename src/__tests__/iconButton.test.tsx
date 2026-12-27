@@ -28,10 +28,10 @@ describe("IconButton", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("has two fixed sizes: sm 26px box + 14px icon, xs 20px box + 12px icon", () => {
+  it("has two fixed sizes: sm 28px box + 14px icon, xs 20px box + 12px icon", () => {
     const { rerender } = render(<IconButton icon={Pencil} label="Edit" />);
     let btn = screen.getByRole("button");
-    expect(btn.className).toContain("w-6.5 h-6.5");
+    expect(btn.className).toContain("w-7 h-7");
     expect(btn.querySelector("svg")).toHaveAttribute("width", "14");
     rerender(<IconButton icon={Pencil} label="Edit" size="xs" />);
     btn = screen.getByRole("button");

@@ -7,7 +7,7 @@ import { ICON_SIZE, renderIcon, type IconProp } from "./icons";
 /**
  * Button — text buttons. See DESIGN-SYSTEM.md, "Button".
  *
- * One size: 26px tall, 12px text, the same height as Input, Select,
+ * One size: 28px tall, 12px text, the same height as Input, Select,
  * DatePicker and FilterChip, so every control in a row lines up. The main
  * action stands out by colour (primary), not by size.
  *
@@ -40,13 +40,13 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary:
     "bg-[var(--color-input-bg)] text-[var(--color-text-secondary)] border-transparent hover:bg-[var(--color-hover-row)] active:bg-overlay-hover",
   outline:
-    "bg-transparent border-[var(--color-input-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-row)] hover:text-[var(--color-text)] active:bg-overlay-hover",
+    "bg-transparent border-checkbox-border text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-row)] hover:text-[var(--color-text)] active:bg-overlay-hover",
   danger:
     "bg-transparent border-[var(--color-danger-text)]/30 text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)] active:bg-overlay-hover",
   link: "bg-transparent border-transparent text-accent-text hover:underline active:opacity-75",
 };
 
-// 26px, the shared control box (tokens.ts), like the fields.
+// 28px, the shared control box (tokens.ts), like the fields.
 const BOX = `${CONTROL_BOX} rounded-md`;
 // Link buttons are text: no padding, no box.
 const LINK_BOX = "relative hit-area p-0 text-xs leading-4 border-0";

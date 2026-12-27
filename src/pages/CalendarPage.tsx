@@ -538,14 +538,13 @@ export function CalendarPage() {
         {/* Custom toolbar */}
         <PageHeader
           title={calTitle}
-          leading={<>
+          actions={<>
             <IconButton icon={ICONS.prev} label={t.previous} onClick={calPrev} />
             <IconButton icon={ICONS.next} label={t.next} onClick={calNext} />
             <Button variant="outline" onClick={calToday}>
               {t.today}
             </Button>
-          </>}
-          actions={<>
+            <span className="w-px h-4 bg-[var(--color-border-divider)] mx-1" aria-hidden />
             <FilterChip active={showUpkeep} onClick={() => toggleFlag("calendarShowUpkeep", !showUpkeep, setShowUpkeep)}>
               {t.upkeep_cal_filter_upkeep}
             </FilterChip>

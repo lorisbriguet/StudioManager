@@ -119,7 +119,7 @@ describe("Textarea composer", () => {
   it("highlight gives the frame the accent border", () => {
     const { rerender } = render(<Textarea variant="composer" aria-label="Message" className="f" />);
     const frame = () => screen.getByRole("textbox").closest(".f") as HTMLElement;
-    expect(frame().className).toContain("border-[var(--color-input-border)]");
+    expect(frame().className).toContain("border-checkbox-border");
     rerender(<Textarea variant="composer" aria-label="Message" className="f" highlight />);
     expect(frame().className).toMatch(/(^| )border-accent( |$)/);
   });

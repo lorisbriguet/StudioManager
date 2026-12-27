@@ -16,7 +16,7 @@ import {
   EmptyState,
   QueryError,
   SectionLabel,
-  SidebarTitle,
+  PageHeader,
   FORM_GAP,
   FORM_WIDTH,
   FIELD_LABEL,
@@ -170,11 +170,12 @@ export function ProfilePage() {
   if (profileError && profile === undefined) return <QueryError message={t.load_error_profile} onRetry={refetchProfile} retrying={profileFetching} />;
 
   return (
-    <div className="flex gap-0 -m-8" style={{ height: "calc(100vh - 80px)" }}>
-      {/* Category sidebar */}
-      <div className="w-56 shrink-0 border-r border-[var(--color-border-divider)] py-6">
-        <SidebarTitle className="px-6 mb-6">{t.profile}</SidebarTitle>
-        <nav aria-label={t.profile} className="space-y-0.5 px-3">
+    <>
+    <PageHeader title={t.profile} />
+    <div className="flex gap-0 flex-1 min-h-0 -mb-8 -mr-8">
+      {/* Category sidebar: 20px left, so its rows line up with the title */}
+      <div className="w-56 shrink-0 border-r border-[var(--color-border-divider)] pb-6 -ml-5">
+        <nav aria-label={t.profile} className="space-y-0.5 pl-1.5 pr-3">
           {categories.map((cat) => (
             <NavItem
               key={cat.key}
@@ -205,7 +206,7 @@ export function ProfilePage() {
               </Suspense>
             </div>
           ) : (
-            <div className="p-8">
+            <div className="px-8 pb-8">
               <SectionLabel
                 as="h2"
                 className={`mb-3 ${FORM_WIDTH}`}
@@ -258,7 +259,7 @@ export function ProfilePage() {
           )}
         </div>
       ) : (
-      <div className="flex-1 overflow-y-auto p-8">
+      <div className="flex-1 overflow-y-auto px-8 pb-8">
         <FormLayout as="form" onSubmit={handleSubmit(onSubmit)}>
           {activeCategory === "business" && (
             <FormSection title={t.business_profile}>
@@ -367,6 +368,7 @@ export function ProfilePage() {
       </div>
       )}
     </div>
+    </>
   );
 }
 

@@ -227,7 +227,7 @@ describe("themes", () => {
         const fromCss = sheet[name];
         // Only literal colours: aliases and color-mix values aren't comparable.
         // The accent is checked on its own below: applyAccentColor sets it inline.
-        if (fromCss && /^#/.test(fromCss) && name !== "--color-accent" && name !== "--color-accent-light" && name !== "--color-accent-hover") {
+        if (fromCss && /^#/.test(fromCss) && name !== "--color-accent" && name !== "--color-accent-light" && name !== "--color-accent-hover" && name !== "--color-on-accent") {
           expect(value.toLowerCase(), `${id} ${name}`).toBe(fromCss.toLowerCase());
         }
       }
@@ -240,12 +240,12 @@ describe("themes", () => {
     expect(getThemeById("default-light")!.colors.accent).toBe(block("@theme")["--color-accent"]);
     expect(block(".dark")["--color-accent"]).toBeUndefined();
     const c = getThemeById("default-dark")!.colors;
-    expect([c.accent, c.accentLight, c.accentHover]).toEqual(["#64748b", "#0f172a", "#475569"]);
+    expect([c.accent, c.accentLight, c.accentHover]).toEqual(["#94a3b8", "#2c3646", "#64748b"]);
 
     applyThemeColors(getThemeById("default-dark")!);
     const style = document.documentElement.style;
-    expect(style.getPropertyValue("--color-accent")).toBe("#64748b");
-    expect(style.getPropertyValue("--color-on-accent")).toBe(onColorFor("#64748b"));
+    expect(style.getPropertyValue("--color-accent")).toBe("#94a3b8");
+    expect(style.getPropertyValue("--color-on-accent")).toBe(onColorFor("#94a3b8"));
 
     // The slate reads like any accent: on-accent on the fill, accent-text on
     // the dark page, surface and accent-light

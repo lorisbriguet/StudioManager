@@ -22,7 +22,6 @@ export type { ModalSize } from "./Modal";
 export { ConfirmDialog, ConfirmHost } from "./ConfirmDialog";
 export { PageHeader } from "./PageHeader";
 export { PeekHeader } from "./PeekHeader";
-export { SidebarTitle } from "./SidebarTitle";
 export { SectionLabel, SECTION_LABEL } from "./SectionLabel";
 export { SettingRow, SettingsCard, SectionHeader } from "./Settings";
 export { SearchBar } from "./SearchBar";
