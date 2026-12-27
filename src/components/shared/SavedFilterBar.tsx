@@ -252,8 +252,8 @@ export function SavedFilterBar({ page, currentFilters, onApply, activeFilterId, 
 
   const handleClearAll = () => {
     onActiveChange(null);
-    // Reset to no conditions
-    onApply({ ...currentFilters, conditions: [] });
+    // All rows: no search text and no conditions. The sort stays.
+    onApply({ ...currentFilters, search: "", conditions: [] });
   };
 
   const handleStartEditConditions = (filter: SavedFilter) => {

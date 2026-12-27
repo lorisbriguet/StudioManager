@@ -1,5 +1,6 @@
 import { createContext, useId, useMemo, useRef, useState, type ElementType, type FormEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { useT } from "../../i18n/useT";
+import { confirm } from "../../lib/confirm";
 import { Button } from "./Button";
 import { Modal, type ModalSize } from "./Modal";
 import { SectionLabel } from "./SectionLabel";
@@ -114,9 +115,10 @@ interface FormModalProps {
   /** Shows the spinner on the primary button. */
   submitting?: boolean;
   /**
-   * The form holds changes a backdrop click would throw away. FormModal tracks
-   * typing and picks in its fields itself; pass true for changes it can't see
-   * (a form filled from a receipt), false to let the backdrop always close.
+   * The form holds changes that closing would throw away, so Esc, ✕ and the
+   * backdrop ask first. FormModal tracks typing and picks in its fields itself;
+   * pass true for changes it can't see (a form filled from a receipt), false to
+   * never ask.
    */
   dirty?: boolean;
   /** Actions between Cancel and the primary (e.g. "Save and preview"). */
@@ -150,7 +152,7 @@ export const FormModalContext = createContext<FormModalFields | null>(null);
  * It submits once: a held Enter (key repeat) and a second Enter or click while
  * an async `onSubmit` runs are ignored. A field whose text isn't a value yet
  * (an invalid date) blocks the submit and takes the focus. Once a field has
- * changed, a backdrop click no longer closes it (Esc and Cancel still do).
+ * changed, Esc, ✕ and a backdrop click ask "Discard changes?"; Cancel closes.
  *
  *   <FormModal open title={t.new_client} submitLabel={t.save} onSubmit={save} onClose={close}>
  *     <FormGrid cols={2}>…</FormGrid>
@@ -208,13 +210,26 @@ export function FormModal({
     }
   };
 
+  const close = async () => {
+    if (dirty ?? touched) {
+      const discard = await confirm({
+        title: t.discard_changes,
+        message: t.discard_changes_message,
+        confirmLabel: t.discard,
+        cancelLabel: t.keep_editing,
+        tone: "danger",
+      });
+      if (!discard) return;
+    }
+    onClose();
+  };
+
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={() => void close()}
       title={title}
       size={size}
-      closeOnBackdrop={!(dirty ?? touched)}
       footer={
         <>
           {destructive && <div className="mr-auto flex items-center gap-2">{destructive}</div>}

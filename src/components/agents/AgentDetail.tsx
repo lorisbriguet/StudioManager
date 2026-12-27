@@ -188,12 +188,12 @@ export function AgentDetail({ agent, onOpenTerminal, onDeleted, onSwitched }: Ag
   };
 
   const stop = async () => {
-    if (!shortId || !(await confirm({ title: t.agents_stop_confirm, confirmLabel: t.agents_stop, tone: "danger" }))) return;
+    if (!shortId || !(await confirm({ title: t.agents_stop_confirm, message: t.agents_stop_message, confirmLabel: t.agents_stop, tone: "danger" }))) return;
     await run(() => stopAgent(shortId));
   };
 
   const remove = async () => {
-    if (!shortId || !(await confirm({ title: t.agents_delete_confirm, confirmLabel: t.agents_delete, tone: "danger" }))) return;
+    if (!shortId || !(await confirm({ title: t.agents_delete_confirm, message: t.agents_delete_message, confirmLabel: t.agents_delete, tone: "danger" }))) return;
     await run(async () => {
       await deleteAgent(shortId);
       onDeleted?.();

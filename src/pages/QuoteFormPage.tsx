@@ -16,7 +16,11 @@ import type { Activity } from "../types/activity";
 import { makeLineItem, useLineItemForm, toPersistedLineItems, unitShortLabel, round2, computeTotals } from "../lib/lineItems";
 import { LineItemsTable } from "../components/shared/LineItemsTable";
 import { GlobalRateControl, TemplateField } from "../components/shared/DocumentFields";
+import { currencies, type Currency } from "../lib/exchangeRate";
+import { asCurrency } from "../lib/expenseCurrency";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
+import { useTabName } from "../hooks/useTabName";
+import { documentLabel } from "../lib/draftDocument";
 import { confirmIfDirty } from "../lib/dirty-guard";
 import { pickableClients, type Client } from "../types/client";
 import { useKeepCurrent } from "../hooks/useKeepCurrent";
@@ -44,6 +48,7 @@ export function QuoteFormPage() {
 
   const t = useT();
   const { data: existingQuote } = useQuote(isEdit ? quoteId : 0);
+  useTabName(existingQuote && documentLabel(existingQuote, t));
   const { data: clients } = useClients();
   const { data: projects } = useProjects();
   const { data: activityList } = useActivities();
@@ -83,6 +88,7 @@ export function QuoteFormPage() {
   const [activityId, setActivityId] = useState<number | null>(null);
   const [assignment, setAssignment] = useState("");
   const [notes, setNotes] = useState("");
+  const [currency, setCurrency] = useState<Currency>("CHF");
   const [discountRate, setDiscountRate] = useState(0);
 
   const {
@@ -129,6 +135,7 @@ export function QuoteFormPage() {
     setActivityId(existingQuote.activity_id ?? null);
     setAssignment(existingQuote.assignment);
     setNotes(existingQuote.notes);
+    setCurrency(asCurrency(existingQuote.currency) ?? "CHF");
     setDiscountRate(existingQuote.discount_rate ?? 0);
     if ("template_id" in existingQuote) {
       setTemplateId((existingQuote as { template_id?: number | null }).template_id ?? null);
@@ -219,7 +226,13 @@ export function QuoteFormPage() {
     setBillingAddressId(clientAddresses[0].id);
   }
 
-  const save = async () => {
+  /** The preview takes the form's place in history, so its back arrow skips the form. */
+  const goAfterSave = (dest: "list" | "preview", quoteId: number) => {
+    if (dest === "preview") navigate(`/quotes/${quoteId}/preview`, { replace: true });
+    else navigate("/quotes");
+  };
+
+  const save = async (dest: "list" | "preview" = "list") => {
     // Phase 2 E2 — field-level validation replaces the old toast branches
     // (toasts remain the backstop for DB failures via onError below).
     const errs = v.validateForm<QuoteField>(
@@ -266,6 +279,7 @@ export function QuoteFormPage() {
               discount_applied: discountRate > 0 ? 1 : 0,
               discount_rate: discountRate,
               total,
+              currency,
               notes,
               template_id: templateId,
             },
@@ -275,7 +289,7 @@ export function QuoteFormPage() {
             onSuccess: () => {
               setFormDirty(false);
               notify.success(t.quote_updated);
-              navigate("/quotes");
+              goAfterSave(dest, quoteId);
             },
           }
         );
@@ -304,6 +318,7 @@ export function QuoteFormPage() {
               discount_applied: discountRate > 0 ? 1 : 0,
               discount_rate: discountRate,
               total,
+              currency,
               converted_to_invoice_id: null,
               converted_to_project_id: null,
               notes,
@@ -312,10 +327,10 @@ export function QuoteFormPage() {
             lineItems,
           },
           {
-            onSuccess: () => {
+            onSuccess: (newId) => {
               setFormDirty(false);
               notify.success(t.quote_created);
-              navigate("/quotes");
+              goAfterSave(dest, newId);
             },
           }
         );
@@ -428,17 +443,28 @@ export function QuoteFormPage() {
               {activityId === null && !activity && <option value="" />}
             </Select>
           </FormField>
-          <FormField label={t.assignment} span="full">
+          <FormField label={t.assignment}>
             <Input
               value={assignment}
               onChange={(e) => setAssignment(e.target.value)}
               placeholder={t.description_work}
             />
           </FormField>
+          <FormField label={t.currency}>
+            <Select
+              value={currency}
+              onChange={(e) => { markDirty(); setCurrency(e.target.value as Currency); }}
+            >
+              {currencies.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </Select>
+          </FormField>
         </FormGrid>
 
         {/* Global rate toggle */}
         <GlobalRateControl
+          currency={currency}
           enabled={useGlobalRate}
           rate={globalRate}
           unit={globalUnit}
@@ -470,8 +496,9 @@ export function QuoteFormPage() {
           discountRate={discountRate}
           discountAmount={discountAmount}
           total={total}
+          currency={currency}
           hideRate={useGlobalRate}
-          globalRateLabel={useGlobalRate && globalRate > 0 ? t.all_items_at_rate.replace("{rate}", String(globalRate)).replace("{currency}", "CHF").replace("{unit}", unitShortLabel(globalUnit)) : undefined}
+          globalRateLabel={useGlobalRate && globalRate > 0 ? t.all_items_at_rate.replace("{rate}", String(globalRate)).replace("{currency}", currency).replace("{unit}", unitShortLabel(globalUnit)) : undefined}
         />
 
         {/* Phase 2 E2 — summary error for the line-items region (not per-cell) */}
@@ -497,22 +524,16 @@ export function QuoteFormPage() {
           >
             {t.cancel}
           </Button>
-          {isEdit && (
-            <Button
-              variant="secondary"
-              icon={ICONS.preview}
-              // Preview renders the SAVED quote, so unsaved edits would be
-              // silently dropped — prompt as a stopgap. Proper phase-2 fix:
-              // save-then-preview.
-              onClick={async () => {
-                if (await confirmIfDirty(`/quotes/${quoteId}/preview`)) navigate(`/quotes/${quoteId}/preview`);
-              }}
-            >
-              {t.preview}
-            </Button>
-          )}
           <Button
-            onClick={save}
+            variant="secondary"
+            icon={ICONS.preview}
+            onClick={() => save("preview")}
+            disabled={createQuote.isPending || updateQuote.isPending}
+          >
+            {t.save_and_preview}
+          </Button>
+          <Button
+            onClick={() => save()}
             disabled={createQuote.isPending || updateQuote.isPending}
           >
             {isEdit ? t.update_quote : t.create_quote}

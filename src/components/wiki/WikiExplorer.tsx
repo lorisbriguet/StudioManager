@@ -92,6 +92,7 @@ export function WikiExplorer({
   articles,
   docs = [],
   activeRef,
+  openTitle,
   colors,
   creating = false,
   onOpen,
@@ -102,6 +103,8 @@ export function WikiExplorer({
   docs?: ProjectDoc[];
   /** The open article's id or file's key. */
   activeRef: WikiRef | null;
+  /** The open article's title as it is typed, shown before it is saved. */
+  openTitle?: string;
   colors: Map<number, string>;
   /** A new article is being created: its buttons wait. */
   creating?: boolean;
@@ -252,6 +255,7 @@ export function WikiExplorer({
                 <div role="group">
                   {list.map((a) => {
                     const active = a.id === activeRef;
+                    const title = active && openTitle !== undefined ? openTitle : a.title;
                     return (
                       <div key={a.id} className="group relative">
                         <button
@@ -264,9 +268,9 @@ export function WikiExplorer({
                           type="button"
                           className={`${ROW} ${rowTone(active)} ${MORE_ROOM}`}
                         >
-                          <span className="flex-1 truncate">{a.title}</span>
+                          <span className="flex-1 truncate">{title}</span>
                         </button>
-                        {moreMenu(a.id, a.title)}
+                        {moreMenu(a.id, title)}
                       </div>
                     );
                   })}

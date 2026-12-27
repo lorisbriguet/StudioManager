@@ -21,10 +21,6 @@ interface QuotePDFProps {
   template?: InvoiceTemplate;
 }
 
-function formatCHF(amount: number): string {
-  return formatMoneyPdf(amount, "CHF");
-}
-
 export function QuotePDF({
   quote,
   lineItems,
@@ -68,7 +64,7 @@ export function QuotePDF({
       assignment={quote.assignment}
       projectName={projectName}
       lineItems={lineItems}
-      formatAmount={formatCHF}
+      formatAmount={(amount) => formatMoneyPdf(amount, quote.currency)}
       subtotal={quote.subtotal}
       discountApplied={quote.discount_applied === 1}
       discountRate={quote.discount_rate}

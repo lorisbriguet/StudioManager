@@ -87,7 +87,7 @@ export const WIDGET_CATALOG: WidgetCatalogEntry[] = [
   { type: "revenue-by-client", labelKey: "revenue_by_client", category: "financial", defaultW: 3, defaultH: 3, minW: 3, minH: 3 },
   { type: "this-week-events", labelKey: "this_week", category: "calendar", defaultW: 3, defaultH: 3, minW: 3, minH: 3 },
   // Phase 18 — Financial
-  { type: "unpaid-invoices", labelKey: "unpaid_invoices", category: "financial", defaultW: 3, defaultH: 3, minW: 3, minH: 3 },
+  { type: "unpaid-invoices", labelKey: "unpaid_invoices", category: "financial", defaultW: 3, defaultH: 5, minW: 3, minH: 4 },
   { type: "expense-breakdown", labelKey: "expense_breakdown", category: "financial", defaultW: 3, defaultH: 3, minW: 2, minH: 3 },
   { type: "monthly-comparison", labelKey: "monthly_comparison", category: "financial", defaultW: 3, defaultH: 2, minW: 3, minH: 2 },
   { type: "profit-margin", labelKey: "profit_margin", category: "financial", defaultW: 2, defaultH: 2, minW: 2, minH: 2 },
@@ -160,6 +160,39 @@ export const DASHBOARD_COLS = { lg: 12, md: 10, sm: 6, xs: 4 };
  *  Same rule as react-grid-layout: `lg` once the width is above its breakpoint. */
 export function isFullWidthLayout(width: number): boolean {
   return width > DASHBOARD_BREAKPOINTS.lg;
+}
+
+/**
+ * The dashboard below full width: tiles two per row in reading order, those
+ * wider than half the saved layout alone on theirs. Small tiles (two rows high)
+ * pair only with each other, and a tile without a neighbour takes the row, so
+ * there are no holes. In 12 columns; made to be shown, never saved.
+ */
+export function twoColumnLayout(layout: LayoutItem[]): LayoutItem[] {
+  const cols = DASHBOARD_COLS.lg;
+  const isSmall = (item: LayoutItem) => item.h <= 2;
+  const rows: LayoutItem[][] = [];
+  let open: LayoutItem[] | null = null;
+  for (const item of [...layout].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    if (item.w > cols / 2) {
+      rows.push([item]);
+      open = null;
+    } else if (open && isSmall(open[0]) === isSmall(item)) {
+      open.push(item);
+      open = null;
+    } else {
+      open = [item];
+      rows.push(open);
+    }
+  }
+  let y = 0;
+  return rows.flatMap((row) => {
+    const w = cols / row.length;
+    const h = Math.max(...row.map((item) => item.h));
+    const placed = row.map((item, i) => ({ ...item, x: i * w, y, w, h }));
+    y += h;
+    return placed;
+  });
 }
 
 // Each organisation keeps its own dashboard: these keys are written as
@@ -275,6 +308,20 @@ function spreadSqueezedRows(layout: LayoutItem[]): LayoutItem[] {
 /** A preset's layout: presets saved before `cols` was written may be squeezed. */
 export function presetLayout(saved: { layout: LayoutItem[]; cols?: number }): LayoutItem[] {
   return saved.cols === FULL_COLS ? saved.layout : spreadSqueezedLayout(saved.layout);
+}
+
+/** True when the dashboard is no longer the preset as it was saved: a widget moved, resized, added or removed. */
+export function differsFromPreset(presetJson: string, widgets: DashboardWidget[], layout: LayoutItem[]): boolean {
+  try {
+    const saved = JSON.parse(presetJson) as { widgets: DashboardWidget[]; layout: LayoutItem[]; cols?: number };
+    const shape = (ws: DashboardWidget[], ls: LayoutItem[]) => {
+      const places = new Map(ls.map((l) => [l.i, `${l.x},${l.y},${l.w},${l.h}`]));
+      return ws.map((w) => `${w.id}:${w.type}:${places.get(w.id) ?? ""}`).sort().join("|");
+    };
+    return shape(saved.widgets, fitLayoutToCatalog(saved.widgets, presetLayout(saved))) !== shape(widgets, layout);
+  } catch {
+    return false; // an unreadable preset can't be loaded either
+  }
 }
 
 /** What a preset stores: widgets, layout and the layout's columns. */
@@ -430,8 +477,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     ];
     localStorage.setItem(WIDGETS_KEY(), JSON.stringify(widgets));
     localStorage.setItem(STORAGE_KEY(), JSON.stringify(layout));
-    clearPresetTracking();
-    set({ widgets, layout, activePresetId: null, activePresetName: "" });
+    set({ widgets, layout });
   },
 
   removeWidget: (id) => {
@@ -439,8 +485,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     const layout = get().layout.filter((l) => l.i !== id);
     localStorage.setItem(WIDGETS_KEY(), JSON.stringify(widgets));
     localStorage.setItem(STORAGE_KEY(), JSON.stringify(layout));
-    clearPresetTracking();
-    set({ widgets, layout, activePresetId: null, activePresetName: "" });
+    set({ widgets, layout });
   },
 
   restoreWidget: (widget, item) => {

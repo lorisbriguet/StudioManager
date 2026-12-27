@@ -178,3 +178,27 @@ describe("QR bill message", () => {
     expect(buildQRBillData(baseInvoice, baseClient, baseProfile).message).toBe("2026-001 - Test Client");
   });
 });
+
+describe("a payer over the QR-bill limits", () => {
+  const long = (n: number) => "x".repeat(n);
+
+  it("names the payer up to 70 characters", () => {
+    const data = buildQRBillData(baseInvoice, { ...baseClient, billing_name: long(70) } as Client, baseProfile);
+    expect(data.debtor?.name).toBe(long(70));
+  });
+
+  it.each([
+    ["name", { billing_name: long(71) }],
+    ["street", { address_line1: long(71) }],
+    ["city", { postal_city: `1000 ${long(36)}` }],
+  ])("leaves the payer empty when the %s is too long, so the payment part still prints", (_name, over) => {
+    const data = buildQRBillData(baseInvoice, { ...baseClient, ...over } as Client, baseProfile);
+    expect(data.debtor).toBeUndefined();
+  });
+
+  it("cuts the message at 140 characters", () => {
+    const data = buildQRBillData(baseInvoice, { ...baseClient, name: long(150) } as Client, baseProfile);
+    expect(data.message).toHaveLength(140);
+    expect(data.message).toMatch(/^2026-001 - x/);
+  });
+});

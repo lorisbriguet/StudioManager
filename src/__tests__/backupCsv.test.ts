@@ -7,9 +7,10 @@ import {
   RestoreError,
   TABLES,
   validateBackupPath,
+  acceptBackupFolder,
   type TableColumnInfo,
 } from "../lib/backup";
-import { writtenFiles, removedPaths, setWriteFileError, clearFsWrites } from "../__mocks__/tauri-api";
+import { writtenFiles, removedPaths, setWriteFileError, clearFsWrites, invokedCommands, clearInvokedCommands } from "../__mocks__/tauri-api";
 
 describe("assertRestorableData", () => {
   it("throws RestoreError(backup_empty) when the backup has no CSVs at all", () => {
@@ -519,6 +520,22 @@ describe("applyNotNullDefaults", () => {
     );
     expect(values).toEqual([""]);
     expect(substitutions).toBe(1);
+  });
+});
+
+describe("acceptBackupFolder", () => {
+  beforeEach(() => { clearFsWrites(); clearInvokedCommands(); });
+  const kept = () => invokedCommands.filter((c) => c.cmd === "keep_backup_folder").map((c) => c.args);
+
+  it("keeps a writable folder for the next launches", async () => {
+    expect(await acceptBackupFolder("/Volumes/Backup/Studio")).toBe(true);
+    expect(kept()).toEqual([{ path: "/Volumes/Backup/Studio" }]);
+  });
+
+  it("refuses a folder that can't be written to, and keeps nothing", async () => {
+    setWriteFileError(new Error("read-only"));
+    expect(await acceptBackupFolder("/Volumes/CD")).toBe(false);
+    expect(kept()).toEqual([]);
   });
 });
 

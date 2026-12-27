@@ -7,7 +7,14 @@ import { useOrgStore } from "../../stores/org-store";
  * lender's machines, so screens show the lender's state and hide what would change it.
  */
 export function useBorrowedEquipment(): boolean {
+  return useEquipmentLender() !== null;
+}
+
+/** Name of the organisation whose machines this one uses, or null when it has its own. */
+export function useEquipmentLender(): string | null {
   // Subscribe to the pref so the screen follows a change; equipmentOrgId() applies the full rule.
   useOrgStore((s) => s.activePrefs()?.equipmentFrom ?? "");
-  return equipmentOrgId() !== null;
+  const organisations = useOrgStore((s) => s.organisations);
+  const lender = equipmentOrgId();
+  return organisations.find((o) => o.id === lender)?.name ?? null;
 }

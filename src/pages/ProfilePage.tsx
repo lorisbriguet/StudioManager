@@ -13,6 +13,7 @@ import {
 import type { BusinessProfile } from "../types/business-profile";
 import { useActivities, useCreateActivity, useUpdateActivity, useDeleteActivity } from "../db/hooks/useActivities";
 import type { Activity } from "../types/activity";
+import { confirmDelete } from "../lib/confirm";
 import { useT } from "../i18n/useT";
 import type { UIKey } from "../i18n/ui";
 import { Button, FormField, FormLayout, FormSection, FormGrid, FormGroup, FormActions, Input, DetailSkeleton, PageSpinner, EmptyState, QueryError, SectionLabel, SidebarTitle, FORM_GAP, FORM_WIDTH, FIELD_LABEL } from "../components/ui";
@@ -120,6 +121,7 @@ export function ProfilePage() {
   // Keyboard navigation for profile sidebar
   const handleProfileKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const tag = (e.target as HTMLElement).tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if ((e.target as HTMLElement).isContentEditable) return;
@@ -221,7 +223,10 @@ export function ProfilePage() {
                         label={t.delete_template}
                         tone="danger"
                         disabled={!!tmpl.is_default}
-                        onClick={() => deleteWithUndo(deleteTemplate, tmpl.id, t.invoice_template_deleted)}
+                        onClick={async () => {
+                          if (!(await confirmDelete(tmpl.name, t.delete_invoice_template_message))) return;
+                          deleteWithUndo(deleteTemplate, tmpl.id, t.invoice_template_deleted);
+                        }}
                       />
                     </div>
                   ))

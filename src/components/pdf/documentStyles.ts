@@ -49,7 +49,9 @@ const pdfStyles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
+  // Both header blocks have a width, so a long name wraps inside its own block.
   businessInfo: {
+    maxWidth: "46%",
     fontSize: 8,
     lineHeight: 1.4,
   },
@@ -59,7 +61,9 @@ const pdfStyles = StyleSheet.create({
     marginBottom: 2,
   },
   clientBlock: {
-    textAlign: "right",
+    maxWidth: "50%",
+    // Left, so a name that wraps lines up with the address under it.
+    textAlign: "left",
     fontSize: 9,
     lineHeight: 1.4,
   },
@@ -235,6 +239,24 @@ const pdfStyles = StyleSheet.create({
   },
 });
 
+/** The bold face of each font a template can use (react-pdf names faces, not weights). */
+const BOLD_FACE: Record<string, string> = {
+  Helvetica: "Helvetica-Bold",
+  "Times-Roman": "Times-Bold",
+  Courier: "Courier-Bold",
+};
+
+/** The shared styles set in `family`: Helvetica and its bold become the template's faces. */
+function inFont(family: string): typeof pdfStyles {
+  const faces: Record<string, string> = { Helvetica: family, "Helvetica-Bold": BOLD_FACE[family] ?? family };
+  return Object.fromEntries(
+    Object.entries(pdfStyles).map(([key, style]) => {
+      const face = "fontFamily" in style ? faces[style.fontFamily as string] : undefined;
+      return [key, face ? { ...style, fontFamily: face } : style];
+    })
+  ) as typeof pdfStyles;
+}
+
 /**
  * Builds the stylesheet both documents use. Every key here was verified
  * key-by-key identical between the invoice's and the quote's former
@@ -251,16 +273,18 @@ export function createDocumentStyles(template?: InvoiceTemplate) {
   const paddingTop = template?.margins_top ?? 35;
   const paddingHorizontal = template?.margins_right ?? 50; // use right margin for horizontal
 
+  const base = inFont(fontFamily);
+
   return {
-    ...pdfStyles,
+    ...base,
     page: [
-      pdfStyles.page,
+      base.page,
       { fontFamily, fontSize: 9, color: PDF.ink, flexDirection: "column" as const, height: "100%" },
     ],
-    content: [pdfStyles.content, { paddingTop, paddingHorizontal, flex: 1 }],
-    title: [pdfStyles.title, { color: accentColor }],
-    tableHeader: [pdfStyles.tableHeader, { borderBottomColor: accentColor }],
-    grandTotalRow: [pdfStyles.grandTotalRow, { borderTopColor: accentColor }],
+    content: [base.content, { paddingTop, paddingHorizontal, flex: 1 }],
+    title: [base.title, { color: accentColor }],
+    tableHeader: [base.tableHeader, { borderBottomColor: accentColor }],
+    grandTotalRow: [base.grandTotalRow, { borderTopColor: accentColor }],
   };
 }
 

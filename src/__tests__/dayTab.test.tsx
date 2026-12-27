@@ -51,6 +51,13 @@ describe("Day tab", () => {
     localStorage.clear();
   });
 
+  it("shows a section that has links and no routine", async () => {
+    serve({ sections: [section], routines: [] }, []);
+    render(<DayTab />);
+    expect(await screen.findByRole("button", { name: "Docs" })).toBeInTheDocument();
+    expect(screen.getByText("Morning")).toBeInTheDocument();
+  });
+
   it("shows sections, links and a status line per routine", async () => {
     serve(
       {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { RoutinesCard } from "../components/settings/RoutinesCard";
 import { setInvokeHandler, invokedCommands, clearInvokedCommands } from "../__mocks__/tauri-api";
 import type { Routines } from "../lib/routines";
@@ -59,6 +59,28 @@ describe("RoutinesCard", () => {
     render(<RoutinesCard />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Les agents sont désactivés");
     expect(screen.queryByText("Agents are switched off")).toBeNull();
+  });
+
+  it("follows the Agents switch above it, both ways", async () => {
+    let on = false;
+    setInvokeHandler((cmd) => {
+      if (cmd !== "routines_get") return null;
+      if (!on) throw "Agents are switched off";
+      return saved;
+    });
+    useAppStore.setState({ agentsEnabled: false });
+    render(<RoutinesCard />);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    on = true;
+    act(() => useAppStore.setState({ agentsEnabled: true }));
+    expect(await screen.findByText("Hours")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    on = false;
+    act(() => useAppStore.setState({ agentsEnabled: false }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("turn them on in Settings");
+    expect(screen.queryByText("Hours")).toBeNull();
   });
 
   it("adds a command routine and saves the exact structure", async () => {

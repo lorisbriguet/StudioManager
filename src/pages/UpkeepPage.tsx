@@ -6,6 +6,7 @@ import { ConsumablesTab } from "../components/upkeep/ConsumablesTab";
 import { SubscriptionsTab } from "../components/upkeep/SubscriptionsTab";
 import { MachinesTab } from "../components/upkeep/MachinesTab";
 import { OverviewTab } from "../components/upkeep/OverviewTab";
+import { useEquipmentLender } from "../db/hooks/useBorrowedEquipment";
 import { useT } from "../i18n/useT";
 
 const TABS = ["overview", "machines", "consumables", "subscriptions"] as const;
@@ -13,6 +14,7 @@ type Tab = (typeof TABS)[number];
 
 export function UpkeepPage() {
   const t = useT();
+  const lender = useEquipmentLender();
   const [params, setParams] = useSearchParams();
   const raw = params.get("tab");
   const tab: Tab = (TABS as readonly string[]).includes(raw ?? "") ? (raw as Tab) : "overview";
@@ -28,7 +30,7 @@ export function UpkeepPage() {
 
   return (
     <div>
-      <PageHeader title={t.upkeep} />
+      <PageHeader title={t.upkeep} meta={lender && t.upkeep_belongs_to.replace("{name}", lender)} />
       <TabList label={t.upkeep} className="flex items-center gap-1 mb-6 border-b border-[var(--color-border)]">
         {TABS.map((k) => {
           const ids = tabIds(idBase, k);

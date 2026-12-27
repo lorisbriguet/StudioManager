@@ -88,6 +88,9 @@ export const common = {
     search_or_jump: "Search or jump to...",
     quick_actions: "Quick Actions",
     navigate: "Navigate",
+    palette_navigate: "navigate",
+    palette_open: "open",
+    palette_close: "close",
     no_results: "No results",
 
     // Additional
@@ -226,6 +229,7 @@ export const common = {
     snapshot: "Snapshot",
     snapshot_desc: "Create a safety snapshot of your production database.",
     create_snapshot: "Create Snapshot",
+    snapshot_taken: "Taken {date}",
     no_snapshot_available: "No snapshot available",
     presentation_mode: "Presentation Mode",
     presentation_mode_desc: "Load a demo database with realistic fake data for presenting the app.",
@@ -247,7 +251,7 @@ export const common = {
     category_in_use: "In use",
     // UX audit i18n
     forward: "Forward",
-    pdf_downloaded: "PDF downloaded",
+    pdf_downloaded: "PDF saved",
     failed_to_generate_pdf: "Couldn't generate the PDF",
     redo_failed: "Couldn't redo",
     action_undone: "Action undone",
@@ -422,6 +426,9 @@ export const common = {
     search_or_jump: "Rechercher ou naviguer...",
     quick_actions: "Actions rapides",
     navigate: "Naviguer",
+    palette_navigate: "naviguer",
+    palette_open: "ouvrir",
+    palette_close: "fermer",
     no_results: "Aucun résultat",
 
     // Additional
@@ -560,6 +567,7 @@ export const common = {
     snapshot: "Instantané",
     snapshot_desc: "Créez un instantané de sécurité de votre base de données de production.",
     create_snapshot: "Créer un instantané",
+    snapshot_taken: "Pris le {date}",
     no_snapshot_available: "Aucun instantané disponible",
     presentation_mode: "Mode Présentation",
     presentation_mode_desc: "Charger une base de données de démonstration avec des données réalistes.",
@@ -581,7 +589,7 @@ export const common = {
     category_in_use: "En utilisation",
     // UX audit i18n
     forward: "Suivant",
-    pdf_downloaded: "PDF téléchargé",
+    pdf_downloaded: "PDF enregistré",
     failed_to_generate_pdf: "Impossible de générer le PDF",
     redo_failed: "Impossible de rétablir",
     action_undone: "Action annulée",

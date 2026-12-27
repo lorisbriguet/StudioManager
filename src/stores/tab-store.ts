@@ -1,9 +1,11 @@
 import { create } from "zustand";
+import { isRouteLabel } from "../lib/tabTitle";
 import { useOrgStore } from "./org-store";
 
 export interface Tab {
   id: string;
   path: string;
+  /** The record's name; empty while the tab shows its page's title (lib/tabTitle). */
   label: string;
   pinned: boolean;
 }
@@ -16,7 +18,7 @@ function generateId() {
 
 function defaultTabs(): { tabs: Tab[]; activeTabId: string } {
   const id = generateId();
-  return { tabs: [{ id, path: "/", label: "Dashboard", pinned: false }], activeTabId: id };
+  return { tabs: [{ id, path: "/", label: "", pinned: false }], activeTabId: id };
 }
 
 function loadTabs(): { tabs: Tab[]; activeTabId: string } {
@@ -24,7 +26,10 @@ function loadTabs(): { tabs: Tab[]; activeTabId: string } {
     const raw = localStorage.getItem(storageKey());
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed.tabs?.length > 0) return parsed;
+      if (parsed.tabs?.length > 0) {
+        const tabs = (parsed.tabs as Tab[]).map((t) => (isRouteLabel(t.path, t.label) ? { ...t, label: "" } : t));
+        return { ...parsed, tabs };
+      }
     }
   } catch { /* ignore */ }
   return defaultTabs();
@@ -52,10 +57,12 @@ interface TabState {
   tabs: Tab[];
   activeTabId: string;
   closedTabs: Tab[];
-  openTab: (path: string, label: string) => string;
+  /** Adds the tab only: to show it as well, use `useOpenTab` (hooks/useOpenTab). */
+  openTab: (path: string, label?: string) => string;
   closeTab: (id: string) => string | null;
   activateTab: (id: string) => void;
-  updateActiveTab: (path: string, label: string) => void;
+  /** Without a label, a tab keeps its name on the same path and drops it on a new one. */
+  updateActiveTab: (path: string, label?: string) => void;
   reopenClosedTab: () => Tab | null;
   togglePin: (id: string) => void;
   reorderTabs: (fromIdx: number, toIdx: number) => void;
@@ -75,7 +82,7 @@ export const useTabStore = create<TabState>((set, get) => ({
   activeTabId: initial.activeTabId,
   closedTabs: [],
 
-  openTab: (path, label) => {
+  openTab: (path, label = "") => {
     // Check if a tab with this exact path already exists
     const existing = get().tabs.find((t) => t.path === path);
     if (existing) {
@@ -116,8 +123,7 @@ export const useTabStore = create<TabState>((set, get) => ({
     const { tabs, activeTabId } = get();
     const newTabs = tabs.map((t) => {
       if (t.id !== activeTabId) return t;
-      // Keep custom label if path didn't change (e.g. opened via "Open in new tab" with a real name)
-      const newLabel = t.path === path ? t.label : label;
+      const newLabel = label ?? (t.path === path ? t.label : "");
       return { ...t, path, label: newLabel };
     });
     persist(newTabs, activeTabId);

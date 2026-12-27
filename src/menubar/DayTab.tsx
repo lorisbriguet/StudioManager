@@ -154,7 +154,7 @@ export function DayTab() {
     setLinkError(null);
     openSectionLink(section, index).catch((e) => setLinkError({ section, message: errorText(e) }));
   };
-  if (routines.routines.length === 0) {
+  if (routines.routines.length === 0 && routines.sections.every((s) => s.links.length === 0)) {
     return (
       <EmptyState
         tone={shownError ? "danger" : "default"}

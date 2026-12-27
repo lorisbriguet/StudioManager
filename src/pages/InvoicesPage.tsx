@@ -13,6 +13,7 @@ import { settleDraftBeforeExport } from "../lib/confirmDraftExport";
 import { useBulkDelete } from "../hooks/useBulkDelete";
 import { useInvoices, useUpdateInvoice, useDeleteInvoice } from "../db/hooks/useInvoices";
 import { pdfFileName } from "../lib/pdfFilename";
+import { saveFileAs } from "../lib/saveFileAs";
 import { orgPaths } from "../lib/orgPaths";
 import { runBulkPdfExport } from "../lib/bulkPdfExport";
 import { useClients } from "../db/hooks/useClients";
@@ -27,7 +28,7 @@ import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu
 import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { SavedFilterBar } from "../components/shared/SavedFilterBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
-import { useTabStore } from "../stores/tab-store";
+import { useOpenTab } from "../hooks/useOpenTab";
 import { useYearGrouping } from "../hooks/useYearGrouping";
 import { useListNavigation } from "../hooks/useListNavigation";
 import { ICONS, PageHeader, SearchBar, Table, TableSkeleton, Button, EmptyState, QueryState, NoResults, ListSkeleton, Card, FormModal, FormField, FormGrid, DatePicker, Select, IconButton, CountBadge, Toggle } from "../components/ui";
@@ -41,8 +42,8 @@ import { applyFilterConditions, type ConditionLogic } from "../types/saved-filte
 import { PILL } from "../components/ui/tokens";
 
 // Dynamic import keeps @react-pdf out of the main chunk until a PDF is needed.
-const buildInvoicePdf = async (id: number) =>
-  (await import("../lib/documentPdf")).buildInvoicePdf(id);
+const exportInvoicePdf = async (id: number) =>
+  (await import("../lib/documentPdf")).exportInvoicePdf(id);
 
 const FREQUENCIES: RecurringFrequency[] = ["monthly", "quarterly", "biannual", "annual"];
 
@@ -55,7 +56,7 @@ export function InvoicesPage() {
   const { data: clients } = useClients();
   const { data: templates } = useRecurringTemplates();
   const navigate = useNavigate();
-  const openTab = useTabStore((s) => s.openTab);
+  const openTab = useOpenTab();
   const updateInvoice = useUpdateInvoice();
   const deleteInvoice = useDeleteInvoice();
   const createTemplate = useCreateRecurringTemplate();
@@ -148,8 +149,13 @@ export function InvoicesPage() {
     bulk.clearSelection();
   }, [bulk, updateInvoice, enriched, t]);
 
+  // Only drafts can be marked sent: anything later would go back to "sent".
+  const selectedDrafts = useMemo(
+    () => enriched.filter((d) => bulk.selected.has(d.id) && d.status === "draft").map((d) => d.id),
+    [bulk.selected, enriched]
+  );
   const bulkMarkSent = useCallback(async () => {
-    const ids = [...bulk.selected] as number[];
+    const ids = selectedDrafts;
     bulk.clearSelection();
     // One at a time, each numbered after the previous one is saved. A send
     // that assigns a number adds no undo step and clears the history (undo
@@ -165,7 +171,7 @@ export function InvoicesPage() {
       }
     });
     if (action) undoableAction(t.bulk_updated, action);
-  }, [bulk, updateInvoice, t]);
+  }, [bulk, selectedDrafts, updateInvoice, t]);
 
   // Only drafts (DRAFT- reference) are deletable — invoices that ever had
   // a real reference must be cancelled instead
@@ -179,6 +185,14 @@ export function InvoicesPage() {
   );
 
   const confirm = useConfirm();
+  const confirmCancel = (reference: string) =>
+    confirm({
+      title: t.confirm_cancel_invoice.replace("{ref}", reference),
+      message: t.confirm_cancel_invoice_message,
+      confirmLabel: t.cancel_invoice,
+      cancelLabel: t.keep_invoice,
+      tone: "danger",
+    });
   const deleteSelection = useBulkDelete("invoices", (id: number) => deleteInvoice.mutateAsync(id));
   const bulkDelete = () => {
     if (selectionHasNonDraft) {
@@ -232,17 +246,11 @@ export function InvoicesPage() {
     await notify.progress(
       t.generating_pdf,
       (async () => {
-        const result = await buildInvoicePdf(inv.id);
+        const result = await exportInvoicePdf(inv.id);
         if (!result) throw new Error(t.invoice_not_found);
-        const processedBlob = new Blob([result.bytes], { type: "application/pdf" });
-        const url = URL.createObjectURL(processedBlob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = pdfFileName(result.fileStem);
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return saveFileAs(pdfFileName(result.fileStem), result.bytes);
       })(),
-      { success: t.pdf_downloaded, error: t.failed_to_generate_pdf }
+      { success: (saved) => (saved ? t.pdf_downloaded : null), error: t.failed_to_generate_pdf }
     );
   };
 
@@ -261,7 +269,7 @@ export function InvoicesPage() {
     await notify.progress(
       t.generating_pdf,
       (async () => {
-        const result = await buildInvoicePdf(inv.id);
+        const result = await exportInvoicePdf(inv.id);
         if (!result) throw new Error(t.invoice_not_found);
         const { root } = await orgPaths();
         const tempPath = `${root}/temp_${pdfFileName(result.fileStem)}`;
@@ -285,7 +293,7 @@ export function InvoicesPage() {
       docs,
       busyIds: busyPdfIds.current,
       t,
-      generate: (d) => buildInvoicePdf(d.id),
+      generate: (d) => exportInvoicePdf(d.id),
       notFoundMessage: t.invoice_not_found,
       logLabel: "invoice",
       onDone: bulk.clearSelection,
@@ -567,8 +575,9 @@ export function InvoicesPage() {
                           <Select
                             value={inv.status}
                             aria-label={`${t.status}: ${inv.reference.startsWith("DRAFT") ? t.draft : inv.reference}`}
-                            onChange={(e) => {
+                            onChange={async (e) => {
                               const status = e.target.value as InvoiceStatus;
+                              if (status === "cancelled" && !(await confirmCancel(inv.reference))) return;
                               const prevStatus = inv.status;
                               const prevPaidDate = inv.paid_date;
                               const data: Record<string, unknown> = { status };
@@ -596,7 +605,10 @@ export function InvoicesPage() {
                             {inv.status === "draft" && <option value="draft">{t.draft}</option>}
                             <option value="sent">{t.sent}</option>
                             <option value="paid">{t.paid}</option>
-                            <option value="overdue">{t.overdue}</option>
+                            {/* Late only after its due date, as in the daily overdue check. */}
+                            {(inv.status === "overdue" || (!!inv.due_date && inv.due_date < todayLocalISO())) && (
+                              <option value="overdue">{t.overdue}</option>
+                            )}
                             {/* A draft is deleted, not cancelled: it has no number yet. */}
                             {!isDraftDocument(inv) && <option value="cancelled">{t.cancelled}</option>}
                           </Select>
@@ -648,7 +660,7 @@ export function InvoicesPage() {
             { label: t.preview_pdf, icon: ICONS.preview, onClick: () => navigate(`/invoices/${ctxMenu.item.id}/preview`) },
             { label: t.download_pdf, icon: ICONS.download, onClick: () => handleDownloadPdf(ctxMenu.item) },
             { label: t.email_pdf, icon: ICONS.email, onClick: () => handleEmailPdf(ctxMenu.item) },
-            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => openTab(`/invoices/${ctxMenu.item.id}/edit`, ctxMenu.item.reference.startsWith("DRAFT") ? t.draft : ctxMenu.item.reference) },
+            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => void openTab(`/invoices/${ctxMenu.item.id}/edit`, ctxMenu.item.reference.startsWith("DRAFT") ? t.draft : ctxMenu.item.reference) },
             { label: "", divider: true, onClick: () => {} },
             ...(ctxMenu.item.status === "draft" ? [{ label: t.mark_sent, icon: ICONS.send, onClick: () => updateInvoice.mutate({ id: ctxMenu.item.id, data: { status: "sent" } }) }] : []),
             ...(ctxMenu.item.status !== "paid" && ctxMenu.item.status !== "cancelled" ? [{ label: t.mark_paid, icon: ICONS.markPaid, onClick: () => markPaidToday(ctxMenu.item) }] : []),
@@ -666,7 +678,7 @@ export function InvoicesPage() {
         onClear={bulk.clearSelection}
         actions={[
           { label: t.mark_paid, icon: ICONS.markPaid, onClick: bulkMarkPaid },
-          { label: t.mark_sent, icon: ICONS.send, onClick: bulkMarkSent },
+          ...(selectedDrafts.length > 0 ? [{ label: t.mark_sent, icon: ICONS.send, onClick: bulkMarkSent }] : []),
           { label: t.export_pdfs, icon: ICONS.download, onClick: bulkExportPdfs },
           ...(selectionHasNonDraft ? [] : [{ label: t.delete, icon: ICONS.delete, onClick: bulkDelete, danger: true }]),
         ]}

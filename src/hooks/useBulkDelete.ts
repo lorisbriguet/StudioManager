@@ -21,7 +21,8 @@ export type BulkDeleteEntity =
  *   const bulkDelete = useBulkDelete("expenses", (id: number) => deleteExpense.mutateAsync(id));
  *   { label: t.delete, onClick: () => bulkDelete([...bulk.selected] as number[], bulk.clearSelection) }
  *
- * `message` adds a sentence under the question (what else goes with them).
+ * `message` is the sentence under the question (what else goes with them);
+ * without one it says that Undo brings the selection back.
  * A failed delete is reported by its mutation; the rest still run.
  */
 export function useBulkDelete<Id>(
@@ -35,7 +36,7 @@ export function useBulkDelete<Id>(
     if (ids.length === 0) return false;
     const ok = await confirm({
       title: plural(ids.length, t[`confirm_delete_${entity}_one`], t[`confirm_delete_${entity}_other`]),
-      message: options.message,
+      message: options.message ?? t.confirm_delete_selection_undo,
       confirmLabel: t.delete,
       tone: "danger",
     });
