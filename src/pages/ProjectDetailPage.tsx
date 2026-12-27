@@ -1,10 +1,9 @@
-import { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ConfirmButton, ICONS } from "../components/ui";
 import { deleteWithUndo } from "../lib/undo";
 import { ProjectDetailContent } from "../components/ProjectDetailContent";
 import { useProject, useDeleteProject } from "../db/hooks/useProjects";
-import { useTabStore } from "../stores/tab-store";
+import { useTabName } from "../hooks/useTabName";
 import { useT } from "../i18n/useT";
 
 export function ProjectDetailPage() {
@@ -13,15 +12,9 @@ export function ProjectDetailPage() {
   const { data: project } = useProject(projectId);
   const deleteProject = useDeleteProject();
   const navigate = useNavigate();
-  const updateActiveTab = useTabStore((s) => s.updateActiveTab);
   const t = useT();
 
-  // Update tab label with actual project name once loaded
-  useEffect(() => {
-    if (project?.name) {
-      updateActiveTab(`/projects/${projectId}`, project.name);
-    }
-  }, [project?.name, projectId, updateActiveTab]);
+  useTabName(project?.name);
 
   return (
     <ProjectDetailContent

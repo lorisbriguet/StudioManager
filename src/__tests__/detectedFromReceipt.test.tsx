@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -13,9 +14,9 @@ vi.mock("../lib/pdfExtract", () => ({
 // OCR-prefilled fields must be visibly marked ("From receipt") with a
 // one-click clear, and the marker must vanish once the user edits the field.
 
-const CATS = [{ code: "FA", name_fr: "Frais administratifs" }];
+const CATS = [{ code: "FA", name_fr: "Frais administratifs", name_en: "Frais administratifs" }];
 
-function renderForm(prefill: { supplier?: string; amount?: number; invoice_date?: string } | null) {
+function renderForm(prefill: ComponentProps<typeof NewExpenseForm>["prefill"]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
@@ -38,7 +39,7 @@ afterEach(cleanup);
 
 describe("detected-from-receipt indicators", () => {
   it("marks each OCR-prefilled field", () => {
-    renderForm({ supplier: "ACME", amount: 12.5, invoice_date: "2026-01-05" });
+    renderForm({ supplier: "ACME", amount: 12.5, invoice_date: "2026-01-05", receiptPath: "/tmp/receipt.pdf" });
     expect(screen.getAllByText(/from receipt/i)).toHaveLength(3);
   });
 
@@ -47,15 +48,20 @@ describe("detected-from-receipt indicators", () => {
     expect(screen.queryByText(/from receipt/i)).not.toBeInTheDocument();
   });
 
+  it("marks the fields of a Paperless document whose download failed", () => {
+    renderForm({ supplier: "ACME", amount: 12.5, paperless: { connectionId: 1, docId: 7, title: "Receipt" } });
+    expect(screen.getAllByText(/from receipt/i)).toHaveLength(2);
+  });
+
   it("removes the indicator when the user edits the field", () => {
-    renderForm({ supplier: "ACME", amount: 12.5, invoice_date: "2026-01-05" });
+    renderForm({ supplier: "ACME", amount: 12.5, invoice_date: "2026-01-05", receiptPath: "/tmp/receipt.pdf" });
     const supplier = screen.getByDisplayValue("ACME");
     fireEvent.change(supplier, { target: { value: "ACME SA" } });
     expect(screen.getAllByText(/from receipt/i)).toHaveLength(2);
   });
 
   it("clears the field value via the indicator's clear button", () => {
-    renderForm({ supplier: "ACME", amount: 12.5, invoice_date: "2026-01-05" });
+    renderForm({ supplier: "ACME", amount: 12.5, invoice_date: "2026-01-05", receiptPath: "/tmp/receipt.pdf" });
     const clearButtons = screen.getAllByLabelText(/clear detected/i);
     fireEvent.click(clearButtons[0]); // supplier badge
     expect(screen.queryByDisplayValue("ACME")).not.toBeInTheDocument();

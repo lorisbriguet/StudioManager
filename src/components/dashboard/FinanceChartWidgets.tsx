@@ -1,3 +1,4 @@
+import { categoryName } from "../../lib/categoryName";
 import { useMemo } from "react";
 import {
   BarChart,
@@ -159,6 +160,7 @@ export function ExpenseBreakdown() {
   const { data: categories } = useQuery({ queryKey: qk.dashboard.expenseCategories, queryFn: getExpenseCategories });
   const chart = useChartTheme();
   const t = useT();
+  const lang = useAppStore((s) => s.language);
   const year = useDashboardYear();
 
   const data = useMemo(() => {
@@ -171,11 +173,10 @@ export function ExpenseBreakdown() {
     return Object.entries(byCategory)
       .map(([code, total]) => {
         const cat = categories.find((c) => c.code === code);
-        // name_fr to match the category labels on the Expenses page
-        return { code, name: cat?.name_fr ?? code, value: total };
+        return { code, name: cat ? categoryName(cat, lang) : code, value: total };
       })
       .sort((a, b) => b.value - a.value);
-  }, [expenses, categories, year]);
+  }, [expenses, categories, year, lang]);
 
   return (
     <WidgetShell>

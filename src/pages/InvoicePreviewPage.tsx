@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ICONS, Button, PageHeader, EmptyState, QueryError, DetailSkeleton } from "../components/ui";
 import { confirmDraftExport } from "../lib/confirmDraftExport";
-import { isDraftDocument } from "../lib/draftDocument";
+import { useTabName } from "../hooks/useTabName";
+import { documentLabel, isDraftDocument } from "../lib/draftDocument";
 import { PDFViewer, pdf } from "@react-pdf/renderer";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { useInvoice, useInvoiceLineItems, useUpdateInvoice } from "../db/hooks/useInvoices";
 import { getInvoice } from "../db/queries/invoices";
+import { storedPdfPath } from "../lib/documentPdf";
 import { documentPdfStem, pdfFileName } from "../lib/pdfFilename";
 import type { Invoice } from "../types/invoice";
 import { useClient, useClientContacts, useClientAddresses } from "../db/hooks/useClients";
@@ -16,12 +18,8 @@ import { InvoicePDF } from "../components/invoice/InvoicePDF";
 import { useInvoiceTemplate } from "../db/hooks/useInvoiceTemplates";
 import { postProcessInvoicePdf } from "../lib/pdfPostProcess";
 import { notify } from "../lib/notify";
+import { saveFileAs } from "../lib/saveFileAs";
 import { useT } from "../i18n/useT";
-
-// The stored PDF is the invoice as the client first got it, with no reminder
-// banner. Once a reminder is generated, the preview and the download render
-// the invoice live so the banner shows; the stored file stays untouched.
-const hasReminder = (inv: Invoice) => (inv.reminder_count ?? 0) > 0;
 
 export function InvoicePreviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -54,6 +52,7 @@ export function InvoicePreviewPage() {
   const [exporting, setExporting] = useState(false);
   const updateInvoice = useUpdateInvoice();
   const t = useT();
+  useTabName(invoice && documentLabel(invoice, t));
 
   // Loading until the invoice and everything the PDF needs is in: "not found" must not flash while the client loads.
   // A failed query is not pending, so an error lands in the QueryError branch instead of a skeleton forever.
@@ -106,6 +105,7 @@ export function InvoicePreviewPage() {
       const rawBytes = new Uint8Array(await blob.arrayBuffer());
       const processed = await postProcessInvoicePdf(rawBytes, {
         isCancelled: invoice.status === "cancelled",
+        lang: invoice.language,
       });
       const processedBlob = new Blob([new Uint8Array(processed)], { type: "application/pdf" });
       url = URL.createObjectURL(processedBlob);
@@ -156,15 +156,6 @@ export function InvoicePreviewPage() {
 
   const pdfDocument = buildPdfDoc(invoice);
 
-  const triggerDownload = (blob: Blob, filename: string) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   // `inv` defaults to the invoice from the query cache; callers that just
   // mutated the invoice must pass a freshly fetched row, because the closure
   // copy is stale until the refetch lands (the draft-name export bug).
@@ -179,23 +170,26 @@ export function InvoicePreviewPage() {
           client.name
         )
       );
-      if (inv.pdf_path && !hasReminder(inv)) {
+      const storedPath = storedPdfPath(inv);
+      let stored: Uint8Array | null = null;
+      if (storedPath) {
         try {
-          const bytes = await readFile(inv.pdf_path);
-          triggerDownload(new Blob([bytes], { type: "application/pdf" }), filename);
-          notify.success(t.pdf_downloaded);
-          return;
+          stored = await readFile(storedPath);
         } catch {
           // stored file unreadable — fall through to client-side render
         }
+      }
+      if (stored) {
+        if (await saveFileAs(filename, stored)) notify.success(t.pdf_downloaded);
+        return;
       }
       const blob = await pdf(buildPdfDoc(inv)).toBlob();
       const rawBytes = new Uint8Array(await blob.arrayBuffer());
       const processed = await postProcessInvoicePdf(rawBytes, {
         isCancelled: inv.status === "cancelled",
+        lang: inv.language,
       });
-      triggerDownload(new Blob([new Uint8Array(processed)], { type: "application/pdf" }), filename);
-      notify.success(t.pdf_downloaded);
+      if (await saveFileAs(filename, new Uint8Array(processed))) notify.success(t.pdf_downloaded);
     } catch (e) {
       notify.error(t.failed_to_generate_pdf, e);
     } finally {
@@ -226,7 +220,7 @@ export function InvoicePreviewPage() {
     <div className="flex flex-col -m-8 h-screen">
       <PageHeader
         compact
-        title={`${invoice.reference} — ${client.name}`}
+        title={`${documentLabel(invoice, t)} — ${client.name}`}
         back={() => navigate(-1)}
         actions={
           <Button icon={ICONS.download} loading={exporting || updateInvoice.isPending} onClick={downloadPdf}>
@@ -235,16 +229,16 @@ export function InvoicePreviewPage() {
         }
       />
       <div className="flex-1 bg-[var(--color-bg)]">
-        {storedPdfUrl && !hasReminder(invoice) ? (
+        {storedPdfUrl && storedPdfPath(invoice) ? (
           <iframe
             src={storedPdfUrl}
-            title={invoice.reference}
+            title={documentLabel(invoice, t)}
             className="w-full h-full border-0"
           />
         ) : postProcessedUrl ? (
           <iframe
             src={postProcessedUrl}
-            title={invoice.reference}
+            title={documentLabel(invoice, t)}
             className="w-full h-full border-0"
           />
         ) : (

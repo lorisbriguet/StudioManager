@@ -15,9 +15,9 @@ import type { Consumable } from "../../types/upkeep";
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
 
-/** Stock bar: full at twice the reorder level; danger colour while low. */
+/** Stock bar: empty with nothing left, full at twice the reorder level; danger colour while low. */
 function StockBar({ c }: { c: Consumable }) {
-  const pct = c.reorder_level > 0 ? Math.min(100, (c.stock / (c.reorder_level * 2)) * 100) : 100;
+  const pct = c.stock <= 0 ? 0 : c.reorder_level > 0 ? Math.min(100, (c.stock / (c.reorder_level * 2)) * 100) : 100;
   const amount = `${fmt(c.stock)} ${c.unit}`;
   return (
     <div className="flex items-center gap-2.5">

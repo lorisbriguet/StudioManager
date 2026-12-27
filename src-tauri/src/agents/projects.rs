@@ -103,6 +103,19 @@ pub fn trusted_folders(claude_json: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Folders Claude Code has run in, trusted or not: it keeps one entry per folder. Only those
+/// that still exist, without the worktrees agents make for themselves.
+pub fn used_folders(claude_json: &str) -> Vec<String> {
+    let v: serde_json::Value = serde_json::from_str(claude_json).unwrap_or_default();
+    let Some(map) = v.get("projects").and_then(|p| p.as_object()) else {
+        return Vec::new();
+    };
+    map.keys()
+        .filter(|k| !k.contains("/.claude/worktrees/") && Path::new(k).is_dir())
+        .cloned()
+        .collect()
+}
+
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct StartFolder {
@@ -175,9 +188,11 @@ fn suggestions(trusted: &[String], index: &FolderIndex, home: &Path) -> Vec<Stri
 }
 
 /// Trusted folders first (linked ones by organisation, client, project, then the rest by
-/// path), then the untrusted suggestions (home first, then by path). No duplicates.
+/// path), then the untrusted ones (home first, then by path): folders used before and
+/// suggestions. No duplicates.
 pub fn start_folders(
     trusted: Vec<String>,
+    used: Vec<String>,
     index: &FolderIndex,
     home: Option<&Path>,
 ) -> Vec<StartFolder> {
@@ -187,6 +202,7 @@ pub fn start_folders(
     let all: Vec<StartFolder> = trusted
         .iter()
         .cloned()
+        .chain(used)
         .chain(extra)
         .filter(|p| seen.insert(trim_slash(p).to_string()))
         .map(|path| StartFolder {
@@ -287,11 +303,13 @@ fn write_keeping_mode(path: &Path, contents: &str) -> Result<(), String> {
     })
 }
 
-/// Reads `<home>/.claude.json` fresh (read-only).
+/// `<home>/.claude.json`, read fresh (read-only); empty when there is none.
+fn read_config(home: &Path) -> String {
+    std::fs::read_to_string(home.join(".claude.json")).unwrap_or_default()
+}
+
 pub fn read_trusted(home: &Path) -> Vec<String> {
-    std::fs::read_to_string(home.join(".claude.json"))
-        .map(|s| trusted_folders(&s))
-        .unwrap_or_default()
+    trusted_folders(&read_config(home))
 }
 
 #[tauri::command]
@@ -301,7 +319,9 @@ pub async fn agents_start_folders(
     super::actions::switched_on(&state)?;
     let home = std::env::var_os("HOME").map(std::path::PathBuf::from).unwrap_or_default();
     let home_opt = (!home.as_os_str().is_empty()).then_some(home.as_path());
-    Ok(start_folders(read_trusted(&home), &load_index(&state.app_dir), home_opt))
+    let config = read_config(&home);
+    let index = load_index(&state.app_dir);
+    Ok(start_folders(trusted_folders(&config), used_folders(&config), &index, home_opt))
 }
 
 /// Trusts `folder` for Claude Code, after the person confirmed it in the app.
@@ -439,7 +459,7 @@ mod tests {
         let app = make_app("start", &[("Beta", &[("c", "p", "/lb")]), ("Alpha", &[("c", "p", "/la")])]);
         let idx = load_index(&app);
         let out =
-            start_folders(vec!["/z".into(), "/lb/sub".into(), "/a".into(), "/la".into()], &idx, None);
+            start_folders(vec!["/z".into(), "/lb/sub".into(), "/a".into(), "/la".into()], vec![], &idx, None);
         let paths: Vec<_> = out.iter().map(|f| f.path.as_str()).collect();
         assert_eq!(paths, vec!["/la", "/lb/sub", "/a", "/z"]);
         assert!(out[2].label.is_none());
@@ -544,7 +564,7 @@ mod tests {
         let app = make_app("sugg-app", &[("Studio", &[("Acme", "Site", linked.as_str())])]);
         let idx = load_index(&app);
         let trusted = vec![format!("{h}/Code/repo"), "/elsewhere/x".to_string()];
-        let out = start_folders(trusted, &idx, Some(&home));
+        let out = start_folders(trusted, vec![], &idx, Some(&home));
         let rows: Vec<_> = out.iter().map(|f| (f.path.clone(), f.trusted)).collect();
         assert_eq!(
             rows,
@@ -560,6 +580,29 @@ mod tests {
         assert_eq!(out[4].label.as_ref().unwrap().project_name, "Site");
         assert!(out[2].home);
         assert_eq!(out.iter().filter(|f| f.home).count(), 1);
+    }
+
+    #[test]
+    fn start_folders_offer_folders_used_before() {
+        let home = std::fs::canonicalize(temp_dir("used")).unwrap();
+        let h = home.to_string_lossy().to_string();
+        for d in ["Notes/plan", "Code/repo/.claude/worktrees/w1", "Other/old"] {
+            std::fs::create_dir_all(home.join(d)).unwrap();
+        }
+        // Claude records every folder it ran in; trust sits on the folder above the first.
+        let json = format!(
+            r#"{{"projects":{{"{h}/Notes":{{"hasTrustDialogAccepted":true}},
+                "{h}/Notes/plan":{{"hasTrustDialogAccepted":false}},"{h}/Other/old":{{}},
+                "{h}/Code/repo/.claude/worktrees/w1":{{}},"{h}/gone":{{}}}}}}"#
+        );
+        let trusted = trusted_folders(&json);
+        let out = start_folders(trusted, used_folders(&json), &FolderIndex::default(), Some(&home));
+        let find = |p: &str| out.iter().find(|f| f.path == format!("{h}/{p}")).map(|f| f.trusted);
+        assert_eq!(find("Notes/plan"), Some(true), "covered by the trusted folder above it");
+        assert_eq!(find("Other/old"), Some(false), "offered, and trusted only after a yes");
+        assert_eq!(find("Code/repo/.claude/worktrees/w1"), None, "an agent's worktree is not a place to start");
+        assert_eq!(find("gone"), None, "a deleted folder is not offered");
+        assert!(used_folders("not json").is_empty());
     }
 
     #[test]

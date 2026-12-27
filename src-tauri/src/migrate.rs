@@ -34,13 +34,14 @@ pub const MIGRATIONS: &[SqlMigration] = &[
     SqlMigration { version: 16, sql: include_str!("../migrations/016_captures.sql"), columns_if_missing: true },
     SqlMigration { version: 17, sql: include_str!("../migrations/017_task_agents.sql"), columns_if_missing: true },
     SqlMigration { version: 18, sql: include_str!("../migrations/018_watcher.sql"), columns_if_missing: true },
+    SqlMigration { version: 19, sql: include_str!("../migrations/019_quote_currency.sql"), columns_if_missing: true },
 ];
 
 // Only referenced from this module's own tests (as the expected "fully
 // migrated" version); nothing in the production path needs it, since
 // `migrate_db` derives what to apply from `MIGRATIONS` itself.
 #[allow(dead_code)]
-pub const LATEST_VERSION: i64 = 18;
+pub const LATEST_VERSION: i64 = 19;
 
 pub(crate) fn table_exists(conn: &rusqlite::Connection, name: &str) -> Result<bool, String> {
     conn.query_row(
@@ -689,6 +690,8 @@ mod tests {
                     && !c.starts_with("needs_you.")
                     && !c.starts_with("index idx_needs_you_")
                     && !["projects.check_command ", "projects.merge_alone ", "projects.hub_project "].iter().any(|p| c.starts_with(p))
+                    // 019: the quote currency.
+                    && !c.starts_with("quotes.currency ")
                     && !["tasks.result ", "subtasks.result "].iter().any(|p| c.starts_with(p))
                     && !["tasks.brief ", "tasks.stage ", "subtasks.brief ", "subtasks.stage "].iter().any(|p| c.starts_with(p))
             })
@@ -992,6 +995,23 @@ mod tests {
         let conn = Connection::open(&db).unwrap();
         let sql = MIGRATIONS.iter().find(|m| m.version == 18).expect("018 listed").sql;
         assert!(run_skipping_existing_columns(&conn, sql).is_ok());
+        drop(conn);
+        cleanup(&db);
+    }
+
+    #[test]
+    fn m019_gives_quotes_a_currency_chf_by_default() {
+        let db = db_at("m019", 18);
+        let conn = Connection::open(&db).unwrap();
+        conn.execute("INSERT INTO clients (id, name) VALUES ('c1', 'Studio A')", []).unwrap();
+        conn.execute("INSERT INTO quotes (id, reference, client_id, quote_date, total) VALUES (1, 'D-1', 'c1', '2026-01-01', 10)", []).unwrap();
+        drop(conn);
+        migrate_db(&db).unwrap();
+        let conn = Connection::open(&db).unwrap();
+        let currency: String = conn.query_row("SELECT currency FROM quotes WHERE id = 1", [], |r| r.get(0)).unwrap();
+        assert_eq!(currency, "CHF", "a quote from before keeps its CHF amount");
+        let sql = MIGRATIONS.iter().find(|m| m.version == 19).expect("019 listed").sql;
+        assert!(run_skipping_existing_columns(&conn, sql).is_ok(), "runs twice");
         drop(conn);
         cleanup(&db);
     }

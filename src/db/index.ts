@@ -96,12 +96,15 @@ export function showFatalDbError(err: unknown): void {
     const missing = raw.match(/^data folder missing: ([^\n]+)/);
     // Rust's migrate_db: an older app must not write to a newer schema.
     const newer = raw.startsWith("database newer than this app: ");
+    const locked = raw.includes("database is locked");
     const message = document.createElement("p");
     message.textContent = missing
       ? t.db_data_missing.replace("{path}", missing[1])
       : newer
         ? t.db_newer_than_app
-        : t.db_init_failed;
+        : locked
+          ? t.db_locked
+          : t.db_init_failed;
     message.setAttribute("style", "font-size:13px;max-width:480px;margin:0;");
     const detail = document.createElement("p");
     detail.textContent = missing ? raw.slice(missing[0].length).trim() : raw;
@@ -173,13 +176,16 @@ export async function getEquipmentDb(): Promise<Database> {
   return equipmentDb.promise;
 }
 
+/** Close this connection only: the plugin's close() with no name closes every open database. */
+const closeOne = (db: Database) => db.close(db.path);
+
 /** Drop the borrowed connection (organisation switch, or the setting changed). */
 export async function closeEquipmentDb(): Promise<void> {
   const current = equipmentDb;
   equipmentDb = null;
   if (!current) return;
   try {
-    await (await current.promise).close();
+    await closeOne(await current.promise);
   } catch { /* ignore close errors */ }
 }
 
@@ -227,7 +233,7 @@ export async function switchDb(dbName: string): Promise<void> {
   if (dbPromise) {
     try {
       const db = await dbPromise;
-      await db.close();
+      await closeOne(db);
     } catch { /* ignore close errors */ }
     dbPromise = null;
   }
@@ -247,7 +253,7 @@ export async function closeDb(): Promise<void> {
   if (!dbPromise) return;
   try {
     const db = await dbPromise;
-    await db.close();
+    await closeOne(db);
   } catch { /* ignore close errors */ }
   dbPromise = null;
 }

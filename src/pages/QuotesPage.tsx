@@ -8,6 +8,7 @@ import { undoableAction, batchUndo, deleteWithUndo } from "../lib/undo";
 import { settleDraftBeforeExport } from "../lib/confirmDraftExport";
 import { useBulkDelete } from "../hooks/useBulkDelete";
 import { pdfFileName } from "../lib/pdfFilename";
+import { saveFileAs } from "../lib/saveFileAs";
 import { orgPaths } from "../lib/orgPaths";
 import { runBulkPdfExport } from "../lib/bulkPdfExport";
 import { getQuoteLineItems } from "../db/queries/quotes";
@@ -17,13 +18,15 @@ import { SortHeader, type SortState } from "../components/ui/SortHeader";
 import { sortDocuments } from "../lib/documentSort";
 import { useListNavigation } from "../hooks/useListNavigation";
 import { formatDisplayDate } from "../utils/formatDate";
+import { confirmDelete } from "../lib/confirm";
+import { isDraftDocument } from "../lib/draftDocument";
 import { useT } from "../i18n/useT";
 import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
 import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { SavedFilterBar } from "../components/shared/SavedFilterBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { QuoteToProjectWizard } from "../components/QuoteToProjectWizard";
-import { useTabStore } from "../stores/tab-store";
+import { useOpenTab } from "../hooks/useOpenTab";
 import { ICONS, PageHeader, SearchBar, Table, TableSkeleton, Button, EmptyState, QueryState, NoResults, Select, IconButton } from "../components/ui";
 import { quoteStatusVariant, statusClasses } from "../lib/statusColors";
 import type { Quote, QuoteStatus, QuoteLineItem } from "../types/quote";
@@ -44,7 +47,7 @@ export function QuotesPage() {
   const updateQuote = useUpdateQuote();
 
   const navigate = useNavigate();
-  const openTab = useTabStore((s) => s.openTab);
+  const openTab = useOpenTab();
   const deleteQuote = useDeleteQuote();
   const t = useT();
   const [search, setSearch] = useState("");
@@ -102,15 +105,9 @@ export function QuotesPage() {
       (async () => {
         const result = await buildQuotePdf(q.id);
         if (!result) throw new Error(t.quote_not_found);
-        const blob = new Blob([result.bytes], { type: "application/pdf" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = pdfFileName(result.fileStem);
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return saveFileAs(pdfFileName(result.fileStem), result.bytes);
       })(),
-      { success: t.pdf_downloaded, error: t.failed_to_generate_pdf }
+      { success: (saved) => (saved ? t.pdf_downloaded : null), error: t.failed_to_generate_pdf }
     );
   };
 
@@ -188,8 +185,13 @@ export function QuotesPage() {
 
   const bulk = useBulkSelect(filtered);
 
+  // Only drafts can be marked sent: anything later would go back to "sent".
+  const selectedDrafts = useMemo(
+    () => enriched.filter((d) => bulk.selected.has(d.id) && d.status === "draft").map((d) => d.id),
+    [bulk.selected, enriched]
+  );
   const bulkMarkSent = useCallback(async () => {
-    const ids = [...bulk.selected] as number[];
+    const ids = selectedDrafts;
     bulk.clearSelection();
     // One at a time, each numbered after the previous one is saved. A send
     // that assigns a number adds no undo step and clears the history (undo
@@ -205,7 +207,12 @@ export function QuotesPage() {
       }
     });
     if (action) undoableAction(t.bulk_updated, action);
-  }, [bulk, updateQuote, t]);
+  }, [bulk, selectedDrafts, updateQuote, t]);
+
+  const removeQuote = async (q: Quote) => {
+    if (!isDraftDocument(q) && !(await confirmDelete(q.reference, t.delete_sent_quote_message))) return;
+    deleteWithUndo(deleteQuote, q.id, t.toast_quote_deleted);
+  };
 
   const deleteSelection = useBulkDelete("quotes", (id: number) => deleteQuote.mutateAsync(id));
   const bulkDelete = () => void deleteSelection([...bulk.selected] as number[], bulk.clearSelection);
@@ -297,7 +304,7 @@ export function QuotesPage() {
                 </Select>
               </Table.Td>
               <Table.Td numeric className="font-medium">
-                {formatMoney(q.total, "CHF")}
+                {formatMoney(q.total, q.currency)}
               </Table.Td>
               <Table.Actions>
                 <IconButton
@@ -340,13 +347,13 @@ export function QuotesPage() {
             { label: t.preview_pdf, icon: ICONS.preview, onClick: () => navigate(`/quotes/${ctxMenu.item.id}/preview`) },
             { label: t.download_pdf, icon: ICONS.download, onClick: () => handleDownloadPdf(ctxMenu.item) },
             { label: t.email_pdf, icon: ICONS.email, onClick: () => handleEmailPdf(ctxMenu.item) },
-            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => openTab(`/quotes/${ctxMenu.item.id}/edit`, ctxMenu.item.reference.startsWith("DRAFT") ? t.draft : ctxMenu.item.reference) },
+            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => void openTab(`/quotes/${ctxMenu.item.id}/edit`, ctxMenu.item.reference.startsWith("DRAFT") ? t.draft : ctxMenu.item.reference) },
             { label: "", divider: true, onClick: () => {} },
             ...(ctxMenu.item.status === "draft" ? [{ label: t.mark_sent, icon: ICONS.send, onClick: () => updateQuote.mutate({ id: ctxMenu.item.id, data: { status: "sent" as QuoteStatus } }) }] : []),
             ...(!ctxMenu.item.converted_to_invoice_id ? [{ label: t.convert_to_invoice, icon: ICONS.convertToInvoice, onClick: () => navigate(`/invoices/new?from_quote=${ctxMenu.item.id}`) }] : []),
             ...(ctxMenu.item.status === "accepted" && !ctxMenu.item.converted_to_project_id ? [{ label: t.generate_project, icon: ICONS.newProject, onClick: () => openWizard(ctxMenu.item) }] : []),
             { label: "", divider: true, onClick: () => {} },
-            { label: t.delete, icon: ICONS.delete, danger: true, onClick: () => deleteWithUndo(deleteQuote, ctxMenu.item.id, t.toast_quote_deleted) },
+            { label: t.delete, icon: ICONS.delete, danger: true, onClick: () => void removeQuote(ctxMenu.item) },
           ]}
         />
       )}
@@ -355,7 +362,7 @@ export function QuotesPage() {
         count={bulk.count}
         onClear={bulk.clearSelection}
         actions={[
-          { label: t.mark_sent, icon: ICONS.send, onClick: bulkMarkSent },
+          ...(selectedDrafts.length > 0 ? [{ label: t.mark_sent, icon: ICONS.send, onClick: bulkMarkSent }] : []),
           { label: t.export_pdfs, icon: ICONS.download, onClick: bulkExportPdfs },
           { label: t.delete, icon: ICONS.delete, onClick: bulkDelete, danger: true },
         ]}

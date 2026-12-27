@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { TabItem } from "../ui/TabItem";
 import { useTabStore, predictNextActiveTab, type Tab } from "../../stores/tab-store";
 import { confirmIfDirty } from "../../lib/dirty-guard";
+import { tabTitle } from "../../lib/tabTitle";
 import { useT } from "../../i18n/useT";
 import { ICONS, IconButton } from "../ui";
 
@@ -73,7 +74,7 @@ export function TabBar() {
 
   const handleNewTab = async () => {
     if (!(await confirmIfDirty("/"))) return;
-    const id = openTab("/", "Dashboard");
+    const id = openTab("/");
     if (id) navigate("/");
   };
 
@@ -91,7 +92,7 @@ export function TabBar() {
         {tabs.map((tab) => (
           <TabItem
             key={tab.id}
-            label={tab.label}
+            label={tabTitle(tab, t)}
             pinned={tab.pinned}
             active={tab.id === activeTabId}
             onActivate={() => handleActivate(tab)}

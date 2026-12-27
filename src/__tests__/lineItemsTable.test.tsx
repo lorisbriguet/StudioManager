@@ -124,3 +124,57 @@ describe("LineItemsTable negative values", () => {
     expect(amount.value).toBe("0");
   });
 });
+
+describe("LineItemsTable refuses negative numbers", () => {
+  beforeEach(() => {
+    useAppStore.setState({ language: "EN" });
+  });
+  const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+
+  it("keeps a negative rate at 0", () => {
+    render(<Harness initial={[makeLineItem({ designation: "Alpha", rate: 100, amount: 100 })]} />);
+    fireEvent.change(input("Rate"), { target: { value: "-50" } });
+    expect(input("Rate").value).toBe("0");
+    expect(input("Amount").value).toBe("0");
+  });
+
+  it("still empties the rate", () => {
+    render(<Harness initial={[makeLineItem({ designation: "Alpha", rate: 100, amount: 100 })]} />);
+    fireEvent.change(input("Rate"), { target: { value: "" } });
+    expect(input("Rate").value).toBe("");
+  });
+
+  // Typing a minus empties a number field, which falls back to 0; the next digit gave "01".
+  it.each(["Qty", "Amount"])("%s drops the zero left by a refused minus", (label) => {
+    render(<Harness initial={[makeLineItem({ designation: "Alpha", quantity: 3, amount: 30 })]} />);
+    fireEvent.change(input(label), { target: { value: "" } });
+    expect(input(label).value).toBe("0");
+    fireEvent.change(input(label), { target: { value: "01" } });
+    expect(input(label).value).toBe("1");
+  });
+
+  it("leaves a decimal being typed alone", () => {
+    render(<Harness initial={[makeLineItem({ designation: "Alpha", quantity: 3 })]} />);
+    fireEvent.change(input("Qty"), { target: { value: "0.50" } });
+    expect(input("Qty").value).toBe("0.50");
+  });
+});
+
+describe("LineItemsTable Add line", () => {
+  beforeEach(() => {
+    useAppStore.setState({ language: "EN" });
+  });
+
+  it("puts the focus in the new row's designation", () => {
+    render(<Harness initial={makeItems()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add line" }));
+    const fields = screen.getAllByRole("textbox");
+    expect(fields).toHaveLength(4);
+    expect(fields[3]).toHaveFocus();
+  });
+
+  it("leaves the focus alone when it opens", () => {
+    render(<Harness initial={makeItems()} />);
+    for (const field of screen.getAllByRole("textbox")) expect(field).not.toHaveFocus();
+  });
+});

@@ -2,13 +2,15 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { ListTodo } from "lucide-react";
 import { isUntranslatedActivity } from "../lib/activityNudge";
-import { ICONS, ICON_SIZE, Button, ConfirmButton, DatePicker, Input, PageHeader, Select, FormField, FieldError, FormLayout, FormGrid, FormActions, Popover, Textarea } from "../components/ui";
+import { ICONS, ICON_SIZE, Button, Callout, ConfirmButton, DatePicker, Input, PageHeader, Select, FormField, FieldError, FormLayout, FormGrid, FormActions, Popover, Textarea } from "../components/ui";
 import { deleteWithUndo } from "../lib/undo";
 import { MENU_ITEM } from "../components/ui/Dropdown";
 import * as v from "../lib/validate";
 import { notify } from "../lib/notify";
 import { isDraftDocument } from "../lib/draftDocument";
+import { qrPayerOverLimit, shouldRenderQrBill } from "../components/invoice/qr-bill";
 import { addDays, format } from "date-fns";
+import { formatDisplayDate } from "../utils/formatDate";
 import { useT } from "../i18n/useT";
 import { useInvoice, useCreateInvoice, useUpdateInvoice, useDeleteInvoice } from "../db/hooks/useInvoices";
 import { useInvoiceTemplates, useDefaultTemplate } from "../db/hooks/useInvoiceTemplates";
@@ -25,8 +27,10 @@ import type { Activity } from "../types/activity";
 import { makeLineItem, useLineItemForm, toPersistedLineItems, unitShortLabel, round2, computeTotals } from "../lib/lineItems";
 import { LineItemsTable } from "../components/shared/LineItemsTable";
 import { GlobalRateControl, TemplateField } from "../components/shared/DocumentFields";
-import { currencies, getExchangeRate, toCHF, type Currency } from "../lib/exchangeRate";
-import { useTabStore } from "../stores/tab-store";
+import { currencies, exchangeRateDay, getExchangeRate, toCHF, type Currency } from "../lib/exchangeRate";
+import { asCurrency } from "../lib/expenseCurrency";
+import { useTabName } from "../hooks/useTabName";
+import { documentLabel } from "../lib/draftDocument";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
 import { confirmIfDirty } from "../lib/dirty-guard";
 import { pickableClients, type Client } from "../types/client";
@@ -47,6 +51,12 @@ const invoiceSchema: v.FormSchema<InvoiceField> = {
   invoice_date: [v.required, v.dateValid],
   chf_equivalent: [v.numberPositive],
 };
+
+const QR_PAYER_WARNING = {
+  name: "qr_payer_name_too_long",
+  address: "qr_payer_address_too_long",
+  city: "qr_payer_city_too_long",
+} as const;
 
 /** The stored money facts of a loaded invoice: editing it must never rewrite them. */
 function moneySnapshot(inv: {
@@ -73,7 +83,6 @@ export function InvoiceFormPage() {
   const fromProjectId = (!fromQuoteId && Number(searchParams.get("project"))) || null;
 
   const t = useT();
-  const updateActiveTab = useTabStore((s) => s.updateActiveTab);
   const { data: existingInvoice } = useInvoice(isEdit ? invoiceId : 0);
   const { data: clients } = useClients();
   const { data: profile } = useBusinessProfile();
@@ -122,6 +131,9 @@ export function InvoiceFormPage() {
   const [exchangeRate, setExchangeRate] = useState(1);
   const [chfManualOverride, setChfManualOverride] = useState(false);
   const [chfEquivalent, setChfEquivalent] = useState(0);
+  // The currency a CHF equivalent was typed for: with no rate to replace it,
+  // the typed value stays (a ref, read when the rate request ends).
+  const typedChfFor = useRef<Currency | null>(null);
   const [discountRate, setDiscountRate] = useState(0);
   // Snapshot of the loaded invoice's stored money facts. While `currency`
   // matches this snapshot, the [currency] effect re-asserts the stored
@@ -216,13 +228,7 @@ export function InvoiceFormPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate-once per loaded invoice; adding t.* would re-hydrate (and clobber edits) on locale switch. setItems is a stable setState.
   }, [existingInvoice, invoiceId]);
 
-  // Update tab label with invoice reference
-  useEffect(() => {
-    if (isEdit && existingInvoice?.reference) {
-      const label = existingInvoice.reference.startsWith("DRAFT") ? t.draft : existingInvoice.reference;
-      updateActiveTab(`/invoices/${invoiceId}/edit`, label);
-    }
-  }, [existingInvoice?.reference, isEdit, invoiceId, t.draft, updateActiveTab]);
+  useTabName(existingInvoice && documentLabel(existingInvoice, t));
 
   // Default activity for new invoices
   // Only when activities load, so clearing the field does not re-fill it.
@@ -283,6 +289,7 @@ export function InvoiceFormPage() {
       setNotes(quote.notes);
       // Carry over the discount agreed on the quote, not the client's current setting
       setDiscountRate(quote.discount_rate ?? 0);
+      setCurrency(asCurrency(quote.currency) ?? "CHF");
       const lineItems = await getQuoteLineItems(fromQuoteId);
       if (lineItems.length > 0) {
         setItems(
@@ -332,12 +339,23 @@ export function InvoiceFormPage() {
     let cancelled = false;
     getExchangeRate(currency, invoiceDate).then((rate) => {
       if (cancelled) return;
-      if (rate === null && loadedInvoice?.draft && currency === loadedInvoice.currency
-        && loadedInvoice.exchange_rate > 0) {
+      const stored = loadedInvoice?.draft && currency === loadedInvoice.currency ? loadedInvoice : null;
+      const typed = typedChfFor.current === currency;
+      // A draft saved with no rate holds a CHF equivalent typed earlier.
+      const typedEarlier = !!stored && !(stored.exchange_rate > 0) && stored.chf_equivalent > 0;
+      if (rate === null && (typed || typedEarlier)) {
+        notify.warning(t.chf_equivalent_kept);
+        setExchangeRate(stored?.exchange_rate ?? 0);
+        if (!typed && stored) setChfEquivalent(stored.chf_equivalent);
+        setChfManualOverride(true);
+        return;
+      }
+      typedChfFor.current = null;
+      if (rate === null && stored && stored.exchange_rate > 0) {
         // Offline while editing a draft: keep its stored rate, so the CHF
         // amount still follows the total, and say the rate may be old.
         notify.warning(t.exchange_rate_kept);
-        setExchangeRate(loadedInvoice.exchange_rate);
+        setExchangeRate(stored.exchange_rate);
         setChfManualOverride(false);
         return;
       }
@@ -372,6 +390,12 @@ export function InvoiceFormPage() {
     setChfEquivalent(currency === "CHF" ? total : toCHF(total, exchangeRate));
   }
 
+  const rateDay = currency !== "CHF" && !keepsStoredRate && !chfManualOverride && exchangeRate > 0
+    ? exchangeRateDay(invoiceDate) : null;
+  const rateSource = rateDay
+    ? t.invoice_rate_source.replace("{rate}", String(exchangeRate)).replace("{currency}", currency).replace("{date}", formatDisplayDate(rateDay))
+    : undefined;
+
   const { data: clientContacts } = useClientContacts(clientId);
   const { data: clientAddresses } = useClientAddresses(clientId);
   const { data: clientProjects } = useProjectsByClient(clientId);
@@ -385,6 +409,23 @@ export function InvoiceFormPage() {
     && autoSelectAddress && clientAddresses && clientAddresses.length === 1 && !billingAddressId) {
     setBillingAddressId(clientAddresses[0].id);
   }
+
+  // What the PDF would lack. Said in the form, before the invoice goes out.
+  const missingProfile = profile
+    ? [
+        !profile.owner_name?.trim() && t.name,
+        !(profile.address?.trim() && profile.postal_code?.trim() && profile.city?.trim()) && t.address,
+        !profile.iban?.trim() && t.iban,
+      ].filter(Boolean)
+    : [];
+  const client = clients?.find((c) => c.id === clientId);
+  const template = invoiceTemplates?.find((tmpl) => tmpl.id === templateId);
+  // A draft paid to a QR-IBAN has no payment part yet, but gets one once it is
+  // numbered: check it as an issued invoice.
+  const payerIssue = client && profile
+    && shouldRenderQrBill({ currency, reference: "" }, profile, template ? !!template.show_qr_bill : true)
+    ? qrPayerOverLimit(client, clientAddresses?.find((a) => a.id === billingAddressId))
+    : null;
   const { data: projectTasks } = useTasksByProject(projectId ?? 0);
 
   const availableTasks = projectTasks ?? [];
@@ -541,6 +582,21 @@ export function InvoiceFormPage() {
           Select is a custom dropdown that sends no DOM event, so each Select's
           onChange calls markDirty() itself. */}
       <FormLayout onChange={markDirty}>
+        {existingInvoice && !isDraftDocument(existingInvoice) && existingInvoice.status !== "cancelled" && (
+          <Callout tone="warning">{t.invoice_issued_warning}</Callout>
+        )}
+        {missingProfile.length > 0 && (
+          <Callout
+            tone="warning"
+            action={
+              <Button variant="outline" onClick={async () => { if (await confirmIfDirty("/profile")) navigate("/profile"); }}>
+                {t.business_profile}
+              </Button>
+            }
+          >
+            {t.invoice_profile_incomplete.replace("{fields}", missingProfile.join(", "))}
+          </Callout>
+        )}
         {/* Template selector */}
         {invoiceTemplates && invoiceTemplates.length > 0 && (
           <FormGrid cols={2}>
@@ -590,7 +646,15 @@ export function InvoiceFormPage() {
             </Select>
           </FormField>
           {clientId && (
-            <FormField label={t.billing_address}>
+            <FormField
+              label={t.billing_address}
+              hint={payerIssue && (
+                <span className="text-[var(--color-warning-text)] inline-flex items-center gap-1">
+                  <ICONS.warning size={ICON_SIZE.control} className="shrink-0" />
+                  {t[QR_PAYER_WARNING[payerIssue.field]].replace("{max}", String(payerIssue.max))}
+                </span>
+              )}
+            >
               <Select
                 value={billingAddressId ?? ""}
                 onChange={(e) => { markDirty(); setBillingAddressId(e.target.value ? Number(e.target.value) : null); }}
@@ -686,7 +750,7 @@ export function InvoiceFormPage() {
             </Select>
           </FormField>
           {currency !== "CHF" && (
-            <FormField label={t.chf_equivalent} error={errors.chf_equivalent}>
+            <FormField label={t.chf_equivalent} error={errors.chf_equivalent} hint={rateSource}>
               <Input
                 numeric
                 step="0.01"
@@ -695,6 +759,7 @@ export function InvoiceFormPage() {
                 onChange={(e) => {
                   setChfEquivalent(Number(e.target.value));
                   setChfManualOverride(true);
+                  typedChfFor.current = currency;
                   clearError("chf_equivalent");
                 }}
                 onBlur={() => setFieldError("chf_equivalent", v.validateField(String(chfEquivalent), invoiceSchema.chf_equivalent))}

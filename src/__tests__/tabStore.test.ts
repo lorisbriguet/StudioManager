@@ -73,10 +73,10 @@ describe("tab store", () => {
 
   it("updateActiveTab keeps a custom label when the path is unchanged", () => {
     seed([{ id: "a", path: "/a", label: "My custom name", pinned: false }], "a");
-    useTabStore.getState().updateActiveTab("/a", "Generic");
+    useTabStore.getState().updateActiveTab("/a");
     expect(useTabStore.getState().tabs[0].label).toBe("My custom name");
-    useTabStore.getState().updateActiveTab("/other", "Other");
-    expect(useTabStore.getState().tabs[0].label).toBe("Other");
+    useTabStore.getState().updateActiveTab("/other");
+    expect(useTabStore.getState().tabs[0].label).toBe("");
   });
 
   it("reorderTabs moves a tab and persists", () => {

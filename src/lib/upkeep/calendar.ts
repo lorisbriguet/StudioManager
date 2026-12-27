@@ -58,6 +58,15 @@ const notifyFailure = (e: unknown) => notify.error(getLabels().calendar_sync_fai
 /** Test or presentation mode: leave the real Apple Calendar alone. */
 const calendarOff = modeActive;
 
+/**
+ * Calendar sync is on. When it is off, no sync or delete step may reach Apple
+ * Calendar (it would open, and macOS would ask for access): rows keep their
+ * event ids, which the purge at the next turning on needs. removeUpkeepEvent
+ * doesn't check this, so an event made by a sync already under way can still
+ * be taken back after a switch to an organisation with sync off.
+ */
+const syncOn = () => useAppStore.getState().calendarSync;
+
 function resolveAlert(alert: UpkeepAlert): number | null {
   return alertMinutes(alert, useAppStore.getState().upkeepAlertDefault ?? "day_9am");
 }
@@ -101,7 +110,6 @@ export function upkeepEventTitle(
 function wantedItemDue(item: UpkeepItem, machine: Machine): string | null {
   const due = effectiveDue(item);
   const wanted =
-    useAppStore.getState().calendarSync &&
     !item.archived &&
     item.in_calendar !== 0 &&
     machine.status !== "retired";
@@ -109,7 +117,7 @@ function wantedItemDue(item: UpkeepItem, machine: Machine): string | null {
 }
 
 function subscriptionWanted(sub: Subscription): boolean {
-  return useAppStore.getState().calendarSync && sub.status !== "cancelled" && sub.in_calendar !== 0;
+  return sub.status !== "cancelled" && sub.in_calendar !== 0;
 }
 
 /**
@@ -117,7 +125,7 @@ function subscriptionWanted(sub: Subscription): boolean {
  * `syncItemEvent`, without touching the calendar or the database.
  */
 function itemInStep(item: UpkeepItem, machine: Machine, force: boolean): boolean {
-  if (equipmentOrgId()) return true;
+  if (!syncOn() || equipmentOrgId()) return true;
   const due = wantedItemDue(item, machine);
   if (due === null) return !item.calendar_event_id && !item.calendar_event_date;
   return (
@@ -129,6 +137,7 @@ function itemInStep(item: UpkeepItem, machine: Machine, force: boolean): boolean
 
 /** Same for a subscription and `syncSubscriptionEvent`. */
 function subscriptionInStep(sub: Subscription, force: boolean): boolean {
+  if (!syncOn()) return true;
   if (!subscriptionWanted(sub)) return !sub.calendar_event_id;
   return !!sub.calendar_event_id && !force;
 }
@@ -142,7 +151,7 @@ export async function syncItemEvent(
     calendar_event_id: item.calendar_event_id,
     calendar_event_date: item.calendar_event_date,
   };
-  if (calendarOff()) return current;
+  if (calendarOff() || !syncOn()) return current;
   // Borrowed equipment: the organisation that owns it keeps the calendar events.
   if (equipmentOrgId()) return current;
   const due = wantedItemDue(item, machine);
@@ -183,7 +192,7 @@ export async function syncSubscriptionEvent(
   opts: SyncOptions = {}
 ): Promise<SubscriptionEventIds> {
   const current: SubscriptionEventIds = { calendar_event_id: sub.calendar_event_id };
-  if (calendarOff()) return current;
+  if (calendarOff() || !syncOn()) return current;
   if (!subscriptionWanted(sub)) {
     const removed = await removeUpkeepEvent(sub.calendar_event_id);
     return removed ? { calendar_event_id: null } : current;
@@ -335,6 +344,7 @@ function syncSubscriptionById(id: number, opts: SyncOptions): Promise<boolean | 
 
 /** Removal step for a deleted row: queued behind any in-flight sync of it. */
 function removeTracked(key: string, readUid: string | null): Promise<unknown> {
+  if (!syncOn()) return Promise.resolve();
   return serialize(key, async () => {
     const uid = latestUid.has(key) ? latestUid.get(key) ?? null : readUid;
     latestUid.delete(key);
@@ -394,7 +404,7 @@ export interface SyncAllOptions {
  * may predate it.
  */
 export async function syncAllUpkeepEvents(opts: SyncAllOptions = {}): Promise<number> {
-  if (calendarOff()) return 0;
+  if (calendarOff() || !syncOn()) return 0;
   const force = (alert: UpkeepAlert) => !!opts.forceDefaultAlert && alert === "default";
   let count = 0;
   try {
