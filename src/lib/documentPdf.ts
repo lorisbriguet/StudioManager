@@ -1,5 +1,7 @@
 import { createElement } from "react";
 import { pdf } from "@react-pdf/renderer";
+import { readFile } from "@tauri-apps/plugin-fs";
+import { logWarn } from "./log";
 import { InvoicePDF } from "../components/invoice/InvoicePDF";
 import { QuotePDF } from "../components/quote/QuotePDF";
 import { getInvoice, getInvoiceLineItems } from "../db/queries/invoices";
@@ -89,12 +91,40 @@ export async function buildInvoicePdf(
   const bytes = new Uint8Array(
     await postProcessInvoicePdf(raw, { isCancelled: invoice.status === "cancelled" })
   );
-  const fileStem = documentPdfStem(
+  return { bytes, invoice, client, reference: invoice.reference, fileStem: invoiceStem(invoice, client) };
+}
+
+const invoiceStem = (invoice: Invoice, client: Client) =>
+  documentPdfStem(
     "invoice",
     { reference: invoice.reference, status: invoice.status, language: invoice.language, date: invoice.invoice_date },
     client.name,
   );
-  return { bytes, invoice, client, reference: invoice.reference, fileStem };
+
+/**
+ * The stored file to show or hand out for this invoice: the document as the
+ * client first got it. Null for a draft (none yet) and once a reminder is
+ * generated: that one is drawn live, so its banner shows.
+ */
+export function storedPdfPath(invoice: Pick<Invoice, "pdf_path" | "reminder_count">): string | null {
+  return invoice.pdf_path && !((invoice.reminder_count ?? 0) > 0) ? invoice.pdf_path : null;
+}
+
+/** An invoice's PDF for a download, an email or a bulk export: the stored file when there is one, else drawn now. */
+export async function exportInvoicePdf(invoiceId: number): Promise<BuiltInvoicePdf | null> {
+  const invoice = await getInvoice(invoiceId);
+  if (!invoice) return null;
+  const path = storedPdfPath(invoice);
+  const client = path ? await getClient(invoice.client_id) : null;
+  if (path && client) {
+    try {
+      const bytes = new Uint8Array(await readFile(path));
+      return { bytes, invoice, client, reference: invoice.reference, fileStem: invoiceStem(invoice, client) };
+    } catch (e) {
+      logWarn("Stored invoice PDF unreadable, drawing it instead:", invoice.reference, e);
+    }
+  }
+  return buildInvoicePdf(invoiceId);
 }
 
 /** Returns null when the quote, its client or the business profile is missing. */

@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "exit_presentation_mode",
     "snapshot_db",
     "create_backups",
+    "keep_backup_folder",
     "restore_snapshot",
     "has_snapshot",
     "get_active_db",

@@ -31,7 +31,7 @@ import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useBulkDelete } from "../hooks/useBulkDelete";
 import type { Expense } from "../types/expense";
 import { nextExpenseReferenceFor, type PastSupplier } from "../db/queries/expenses";
-import { currencies, getExchangeRate, type Currency } from "../lib/exchangeRate";
+import { currencies, exchangeRateDay, getExchangeRate, type Currency } from "../lib/exchangeRate";
 import { asCurrency, expenseMoney, type ExpenseMoney } from "../lib/expenseCurrency";
 import { formatMoney } from "../lib/money";
 import { SortHeader, sortRows, type SortState } from "../components/ui/SortHeader";
@@ -602,6 +602,8 @@ export function NewExpenseForm({
   const [form, setForm] = useState(() => initialForm(prefill, categories, pastSuppliers));
   // Units of form.currency per 1 CHF: the rate of the expense date, editable. 0 while unknown.
   const [rate, setRate] = useState(() => (form.currency === "CHF" ? 1 : 0));
+  // The rate as fetched: while the field still holds it, its hint names its source and day.
+  const [fetchedRate, setFetchedRate] = useState<number | null>(null);
   const [rateError, setRateError] = useState<string | null>(null);
   // A currency or date change starts over: 1 for CHF, else 0 until the rate is known.
   if (useChanged(form.currency, form.invoice_date)) {
@@ -618,12 +620,16 @@ export function NewExpenseForm({
         return;
       }
       setRate(r);
+      setFetchedRate(r);
       setRateError(null);
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch on a currency or date change only; a locale switch must not refetch
   }, [form.currency, form.invoice_date]);
   const foreign = form.currency !== "CHF";
+  const rateDay = rate > 0 && rate === fetchedRate ? exchangeRateDay(form.invoice_date) : null;
+  const rateHint = (rateDay ? t.expense_rate_source.replace("{date}", formatDisplayDate(rateDay)) : t.expense_rate_hint)
+    .replace("{currency}", form.currency);
   const money = expenseMoney(form.amount, form.currency, rate);
   const [errors, setErrors] = useState<Partial<Record<ExpenseFormField, string>>>({});
   const { undetect, resetDetected, detectedBadge, isDetected } =
@@ -875,7 +881,7 @@ export function NewExpenseForm({
           </Select>
         </FormField>
         {foreign && (
-          <FormField label={t.exchange_rate} error={rateError ?? undefined} hint={t.expense_rate_hint.replace("{currency}", form.currency)}>
+          <FormField label={t.exchange_rate} error={rateError ?? undefined} hint={rateHint}>
             <Input
               numeric
               step="0.0001"

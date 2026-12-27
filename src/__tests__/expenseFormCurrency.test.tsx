@@ -13,6 +13,7 @@ const { getExchangeRate } = vi.hoisted(() => ({
 vi.mock("../lib/exchangeRate", async (orig) => ({
   ...(await orig<typeof import("../lib/exchangeRate")>()),
   getExchangeRate: (c: string, d?: string | null) => getExchangeRate(c, d),
+  exchangeRateDay: () => "2026-10-30",
 }));
 
 let NewExpenseForm: typeof import("../pages/ExpensesPage").NewExpenseForm;
@@ -82,5 +83,13 @@ describe("expense form currency", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("combobox", { name: t.currency })).toHaveTextContent("USD");
     expect(within(dialog).getByDisplayValue("15")).toBeInTheDocument();
+  });
+
+  it("names the day of the fetched rate, until another one is typed", async () => {
+    renderForm({ prefill: { supplier: "Hotel", amount: 125, currency: "EUR", invoice_date: "2026-11-01" } });
+    const rate = await screen.findByDisplayValue("1.25");
+    expect(screen.getByText("EUR per 1 CHF, European Central Bank rate of 30.10.2026")).toBeInTheDocument();
+    fireEvent.change(rate, { target: { value: "1" } });
+    expect(screen.queryByText(/European Central Bank/)).toBeNull();
   });
 });

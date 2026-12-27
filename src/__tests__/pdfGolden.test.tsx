@@ -272,3 +272,52 @@ describe("draft marking on the page", () => {
     expect(titleText(qt.container)).toBe("OFFRE");
   });
 });
+
+// An organisation with an empty business profile printed a lone comma as the
+// sender, and "IBAN:" with nothing after it.
+describe("empty sender details", () => {
+  const draw = (profile: Partial<typeof profileFixture>) =>
+    render(
+      <InvoicePDF invoice={{ ...invoiceFixture, currency: "EUR" }} lineItems={lineItemsFixture} client={clientFixture} profile={{ ...profileFixture, ...profile }} template={templateFixture} />
+    ).container;
+  /** The lines of the sender block: the first column of the header. */
+  const senderLines = (container: HTMLElement) =>
+    [...container.querySelectorAll('[data-pdf="View"]')]
+      .find((v) => v.getAttribute("data-style")?.includes('"space-between"') && v.children.length === 2)!
+      .children[0].querySelectorAll('[data-pdf="Text"]');
+
+  it("prints no sender line and no bank block for an empty profile", () => {
+    const container = draw({ owner_name: "", address: "", postal_code: "", city: "", email: "", phone: "", bank_name: "", iban: "", bic_swift: "" });
+    expect(senderLines(container)).toHaveLength(0);
+    expect(container.textContent).not.toContain("IBAN");
+  });
+
+  it("joins only the address parts that are filled in", () => {
+    const lines = [...senderLines(draw({ address: "", phone: "" }))].map((l) => l.textContent);
+    expect(lines).toEqual(["Sacha Delacroix", "1201 Geneve", "hello@delacroix-design.example"]);
+  });
+
+  it("prints the IBAN when the bank has no name", () => {
+    expect(draw({ bank_name: "" }).textContent).toContain("IBAN: CH93 0076 2011 6238 5295 7");
+  });
+
+  it("prints no empty IBAN line", () => {
+    const text = draw({ iban: "" }).textContent;
+    expect(text).toContain("Banque Cantonale Fictive");
+    expect(text).not.toContain("IBAN");
+  });
+});
+
+// A 94-character billing name ran over the sender and off the page: both
+// blocks need a width for their text to wrap.
+it("keeps the sender and the client side by side", () => {
+  const { container } = render(
+    <InvoicePDF invoice={invoiceFixture} lineItems={lineItemsFixture} client={clientFixture} profile={profileFixture} template={templateFixture} />
+  );
+  const header = [...container.querySelectorAll('[data-pdf="View"]')]
+    .find((v) => v.getAttribute("data-style")?.includes('"space-between"') && v.children.length === 2)!;
+  const widths = [...header.children].map((c) => parseFloat(JSON.parse(c.getAttribute("data-style")!).maxWidth));
+  expect(widths[0] + widths[1]).toBeLessThan(100);
+  // A wrapped name lines up with the address lines under it.
+  expect(JSON.parse(header.children[1].getAttribute("data-style")!).textAlign).toBe("left");
+});

@@ -50,6 +50,22 @@ export async function validateBackupPath(dir: string): Promise<boolean> {
   }
 }
 
+/**
+ * Check a folder just picked in the dialog, and have the app allow it again at
+ * the next launches (the dialog's own grant ends when the app quits). False
+ * when it can't be written to.
+ */
+export async function acceptBackupFolder(dir: string): Promise<boolean> {
+  if (!(await validateBackupPath(dir))) return false;
+  try {
+    await invoke("keep_backup_folder", { path: dir });
+  } catch (e) {
+    // It works until the app quits; after that, a backup says to pick it again.
+    logWarn("Backup folder not kept for the next launches:", e);
+  }
+  return true;
+}
+
 /** Every user-data table, ordered parents-before-children (FK-safe insert
  *  order). Single source of truth for both backup export and restore: inserts
  *  iterate this list as-is, deletes iterate it reversed (children first).

@@ -2,6 +2,7 @@ mod agent_access;
 mod agents;
 mod apple;
 mod backup;
+mod backup_folders;
 mod connectors;
 mod dbfiles;
 mod finder;
@@ -1022,6 +1023,7 @@ pub fn run() {
             exit_presentation_mode,
             snapshot_db,
             create_backups,
+            backup_folders::keep_backup_folder,
             restore_snapshot,
             has_snapshot,
             get_active_db,
@@ -1139,6 +1141,8 @@ pub fn run() {
                 // Surface loudly: the frontend cannot open any database without this.
                 log::error!("[organisations] startup failed: {e}");
             }
+            // Before the window can ask for a backup.
+            backup_folders::allow_kept(handle, &app_dir);
             handle.manage(ActiveOrgState(Mutex::new(active)));
             handle.manage(InitError(Mutex::new(init_error)));
             // Once: the organisations that existed while the MCP server

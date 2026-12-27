@@ -12,6 +12,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { Button, Card, DragHandle, HEADING_2, ICONS, Select, IconButton, Input, Table } from "../ui";
 import type { LineItem } from "../../lib/lineItems";
+import { readNonNegative } from "../../lib/numericInput";
 import { useT } from "../../i18n/useT";
 
 interface LineItemsTableProps {
@@ -133,8 +134,9 @@ export function LineItemsTable({
                       <Input
                         numeric
                         step="0.01"
+                        min={0}
                         value={item.rate ?? ""}
-                        onChange={(e) => onUpdate(i, "rate", e.target.value ? Number(e.target.value) : null)}
+                        onChange={(e) => onUpdate(i, "rate", readNonNegative(e.target))}
                         placeholder="0"
                         aria-label={t.rate}
                       />
@@ -160,7 +162,7 @@ export function LineItemsTable({
                       numeric
                       min={0}
                       value={item.quantity}
-                      onChange={(e) => onUpdate(i, "quantity", Math.max(0, Number(e.target.value)))}
+                      onChange={(e) => onUpdate(i, "quantity", readNonNegative(e.target) ?? 0)}
                       aria-label={t.qty}
                     />
                   </Table.Td>
@@ -170,7 +172,7 @@ export function LineItemsTable({
                       step="0.01"
                       min={0}
                       value={item.amount}
-                      onChange={(e) => onUpdate(i, "amount", Math.max(0, Number(e.target.value)))}
+                      onChange={(e) => onUpdate(i, "amount", readNonNegative(e.target) ?? 0)}
                       aria-label={t.amount}
                     />
                   </Table.Td>
