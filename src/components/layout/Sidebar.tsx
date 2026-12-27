@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useRef, type KeyboardEvent as ReactKeyboa
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { BrandLogo, BrandMark } from "../BrandLogo";
+import { collapseFade } from "./collapseFade";
 import { OrgSwitcher } from "./OrgSwitcher";
 import { OrgCreateDialog } from "../OrgCreateDialog";
 import { useAppStore } from "../../stores/app-store";
@@ -15,8 +16,7 @@ import { setNeedsCount } from "../../lib/agents";
 import { useTimerActions } from "../../hooks/useTimerActions";
 import { useT } from "../../i18n/useT";
 import type { UIKey } from "../../i18n/ui";
-import { BOTTOM_BAR, CountBadge, ICONS, IconButton, Tooltip } from "../ui";
-import { navIcon, navItemClass } from "../ui/NavItem";
+import { BOTTOM_BAR, CountBadge, ICONS, IconButton, Tooltip, navIcon, navItemClass } from "../ui";
 
 type NavItem = { to: string; icon: LucideIcon; labelKey: UIKey };
 type SidebarItem = NavItem | { divider: true };
@@ -139,12 +139,13 @@ export function Sidebar() {
   return (
     <aside
       aria-label={t.sidebar}
-      className={`flex flex-col border-r border-sidebar-border bg-sidebar h-full transition-all ${
+      className={`flex flex-col border-r border-sidebar-border bg-sidebar h-full overflow-hidden transition-[width] duration-normal ease-move ${
         collapsed ? "w-16" : "w-56"
       }`}
     >
-      <div className={`flex items-center h-14 border-b border-sidebar-border ${collapsed ? "justify-center px-2" : "px-5.5"}`}>
-        {collapsed ? <BrandMark className="h-3.5" /> : <BrandLogo className="h-6" />}
+      <div className="relative flex items-center h-14 shrink-0 border-b border-sidebar-border">
+        <span aria-hidden={collapsed || undefined} className={`absolute left-5.5 ${collapseFade(!collapsed)}`}><BrandLogo className="h-6" /></span>
+        <span aria-hidden={!collapsed || undefined} className={`absolute left-5 ${collapseFade(collapsed)}`}><BrandMark className="h-3.5" /></span>
       </div>
       <div className="px-2 pt-2">
         <OrgSwitcher collapsed={collapsed} onCreate={() => setCreateOpen(true)} />
@@ -186,7 +187,7 @@ export function Sidebar() {
                 }
               }}
               className={({ isActive }) =>
-                `${navItemClass({ active: isActive, size: "md", fill: false })} mx-2`
+                `${navItemClass({ active: isActive, size: "md", fill: false })} mx-2 overflow-hidden`
               }
             >
               <span className="relative">
@@ -195,7 +196,7 @@ export function Sidebar() {
                   <CountBadge value={badgeCount} tone="danger" max={9} className="absolute -top-1.5 -right-1.5" />
                 )}
               </span>
-              {!collapsed && label}
+              <span className={`whitespace-nowrap ${collapseFade(!collapsed)}`}>{label}</span>
             </NavLink>
           );
           return collapsed ? (

@@ -1,10 +1,32 @@
 import { documentDisplayRef, statusLabel } from "../lib/documentDisplay";
 import { InvoiceAmount } from "../components/invoice/InvoiceAmount";
 import { useState, useEffect, useRef } from "react";
-import { IconButton } from "../components/ui/IconButton";
+import {
+  IconButton,
+  ICONS,
+  Checkbox,
+  Button,
+  Input,
+  PageHeader,
+  EmptyState,
+  QueryError,
+  DetailSkeleton,
+  ListSkeleton,
+  Card,
+  Select,
+  SectionLabel,
+  Badge,
+  Textarea,
+  FormField,
+  FormGrid,
+  FormActions,
+  FormLayout,
+  CARD_GAP,
+  CARD_STACK,
+  ContextMenu,
+} from "../components/ui";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { notify } from "../lib/notify";
-import { ICONS, Checkbox, Button, Input, PageHeader, EmptyState, QueryError, DetailSkeleton, ListSkeleton, Card, Select, SectionLabel, Badge, Textarea, FormField, FormGrid, FormActions, FormLayout, CARD_GAP, CARD_STACK } from "../components/ui";
 import { useTabName } from "../hooks/useTabName";
 import {
   useClient,
@@ -23,7 +45,6 @@ import { useInvoicesByClient } from "../db/hooks/useInvoices";
 import { useT } from "../i18n/useT";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
 import { ClientTimeline } from "../components/ClientTimeline";
-import { ContextMenu } from "../components/ui/ContextMenu";
 import { undoableFromStore, undoTop } from "../lib/undo";
 import { useClientRemoval } from "../hooks/useClientRemoval";
 import { sameAddress, type Client, type ClientContact, type ClientAddress } from "../types/client";

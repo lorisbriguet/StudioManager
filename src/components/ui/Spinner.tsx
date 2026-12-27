@@ -5,7 +5,7 @@ import { useT } from "../../i18n/useT";
  *
  *   <Spinner />                          16px, accent
  *   <Spinner tone="current" size={12} /> takes the text colour (Button's loading state)
- *   <PageSpinner label={t.loading} />    centred in a page
+ *   <PageSpinner label={t.loading} />    centred in a page, after a short delay (loading-appear)
  *
  * role="status", named t.loading unless `label` is given.
  */
@@ -32,7 +32,7 @@ export function Spinner({ size = 16, tone = "accent", label, className = "" }: S
 
 export function PageSpinner({ label }: { label?: string }) {
   return (
-    <div className="flex-1 flex items-center justify-center gap-2 text-muted text-sm">
+    <div className="loading-appear flex-1 flex items-center justify-center gap-2 text-muted text-sm">
       <Spinner label={label} />
       {label && <span aria-hidden="true">{label}</span>}
     </div>

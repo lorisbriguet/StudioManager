@@ -6,7 +6,7 @@ import { setInvokeHandler } from "../__mocks__/tauri-api";
 import { useAppStore } from "../stores/app-store";
 import { useOrgStore } from "../stores/org-store";
 import { uiLabels } from "../i18n/ui";
-import { DropdownSelect } from "../components/ui/Dropdown";
+import { DropdownSelect } from "../components/ui";
 
 // UI review A4: the calendar and backup lists loaded onFocus. Select is a
 // <button>, which WebKit doesn't focus on click, so opening it showed only

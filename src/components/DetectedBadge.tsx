@@ -1,8 +1,6 @@
 import { ScanLine } from "lucide-react";
 import { useT } from "../i18n/useT";
-import { Badge } from "./ui/Badge";
-import { IconButton } from "./ui/IconButton";
-import { ICONS, ICON_SIZE } from "./ui/icons";
+import { Badge, IconButton, ICONS, ICON_SIZE } from "./ui";
 
 /**
  * "From receipt" chip shown next to a form label when the field value came

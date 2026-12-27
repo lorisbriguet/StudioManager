@@ -1,11 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import { useState } from "react";
-import { FormModal } from "../components/ui/Form";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
-import { FormField } from "../components/ui/FormField";
-import { Input } from "../components/ui/Input";
-import { DatePicker } from "../components/ui/DatePicker";
+import { FormModal, ConfirmHost, FormField, Input, DatePicker } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 import { pressEnter } from "./fixtures/form";
 

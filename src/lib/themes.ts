@@ -59,9 +59,9 @@ export const THEMES: ThemeDefinition[] = [
       hoverRow: "#1a1a1a",
       surface: "#161616",
       // Slate, not the stylesheet blue: set inline by applyAccentColor
-      accent: "#64748b",
-      accentLight: "#0f172a",
-      accentHover: "#475569",
+      accent: "#94a3b8",
+      accentLight: "#2c3646",
+      accentHover: "#64748b",
       success: "#16a34a",
       warning: "#d97706",
       danger: "#ef4444",
@@ -81,7 +81,7 @@ export const THEMES: ThemeDefinition[] = [
     description: "Cool arctic blue-gray",
     mode: "dark",
     colors: {
-      sidebar: "#2e3440",
+      sidebar: "#272c36",
       sidebarBorder: "#3b4252",
       bg: "#2e3440",
       text: "#eceff4",
@@ -139,7 +139,7 @@ export const THEMES: ThemeDefinition[] = [
     description: "Warm pastels on chocolate",
     mode: "dark",
     colors: {
-      sidebar: "#1e1e2e",
+      sidebar: "#181825",
       sidebarBorder: "#313244",
       bg: "#1e1e2e",
       text: "#cdd6f4",
@@ -197,7 +197,7 @@ export const THEMES: ThemeDefinition[] = [
     description: "Deep blue-purple cityscape",
     mode: "dark",
     colors: {
-      sidebar: "#1a1b26",
+      sidebar: "#16161e",
       sidebarBorder: "#24283b",
       bg: "#1a1b26",
       text: "#c0caf5",

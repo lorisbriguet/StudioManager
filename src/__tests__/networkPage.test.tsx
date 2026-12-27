@@ -93,6 +93,17 @@ describe("NetworkPage", () => {
     expect(screen.getByText("Error 502")).toBeTruthy();
   });
 
+  it("puts Upkeep due on top of the wide column, on single-line rows (L-01)", () => {
+    overview = overviewOf([item(1, 1, "Replace the filter", "2026-11-02")]);
+    renderPage();
+    const due = screen.getByText("Upkeep due").closest("section") as HTMLElement;
+    const wide = due.parentElement as HTMLElement;
+    expect(wide.firstElementChild).toBe(due);
+    expect(wide.parentElement!.firstElementChild).toBe(wide);
+    expect(wide.contains(screen.getByText("Files"))).toBe(true);
+    expect(due.querySelector("table")!.className).toContain("whitespace-nowrap");
+  });
+
   it("shows the empty state when no card", () => {
     links = [];
     renderPage();

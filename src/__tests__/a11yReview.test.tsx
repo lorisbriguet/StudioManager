@@ -2,17 +2,20 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { useListNavigation } from "../hooks/useListNavigation";
-import { Table } from "../components/ui/Table";
-import { SortHeader } from "../components/ui/SortHeader";
-import { SettingRow } from "../components/ui/Settings";
-import { Select } from "../components/ui/Select";
-import { Toggle } from "../components/ui/Toggle";
-import { Button } from "../components/ui/Button";
-import { Calendar, parseLocalDate } from "../components/ui/DatePicker";
-import { Modal } from "../components/ui/Modal";
-import { Popover } from "../components/ui/Popover";
-import { SegmentedControl } from "../components/ui/SegmentedControl";
-import { ProgressBar } from "../components/ui/Feedback";
+import {
+  Table,
+  SortHeader,
+  SettingRow,
+  Select,
+  Toggle,
+  Button,
+  Calendar,
+  parseLocalDate,
+  Modal,
+  Popover,
+  SegmentedControl,
+  ProgressBar,
+} from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 
 // Accessibility review: the behaviours behind each fix.

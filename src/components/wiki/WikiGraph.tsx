@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { Button, Card, EmptyState, IconButton, SearchBar, SectionLabel, POPOVER_SURFACE, ICONS } from "../ui";
-import { Toggle } from "../ui/Toggle";
+import {
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  SearchBar,
+  SectionLabel,
+  POPOVER_SURFACE,
+  ICONS,
+  Toggle,
+} from "../ui";
 import { useT } from "../../i18n/useT";
 import { useOrgStore } from "../../stores/org-store";
 import type { WikiArticleWithTags, WikiFolder } from "../../types/wiki";

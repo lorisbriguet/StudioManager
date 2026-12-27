@@ -110,7 +110,7 @@ export function SubscriptionForm({ onClose, subscription: s }: Props) {
           <Input value={f.currency} onChange={(e) => set("currency", e.target.value)} />
         </FormField>
         <FormField label={t.upkeep_sub_url} span="full">
-          <Input value={f.url} placeholder="https://" onChange={(e) => set("url", e.target.value)} />
+          <Input verbatim value={f.url} placeholder="https://" onChange={(e) => set("url", e.target.value)} />
         </FormField>
         <FormGridItem>
           <FormField label={t.upkeep_in_calendar}>

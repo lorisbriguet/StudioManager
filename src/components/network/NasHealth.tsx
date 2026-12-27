@@ -1,4 +1,5 @@
 import { ListSkeleton, ProgressBar, QueryError, SectionLabel } from "../ui";
+import { plural } from "../../i18n/plural";
 import { useT } from "../../i18n/useT";
 import { useLatestMetrics, useMachineDisks } from "../../db/hooks/useConnections";
 import { diskHealthVariant } from "../../lib/statusColors";
@@ -49,7 +50,7 @@ export function NasHealth({ machineId }: { machineId: number }) {
       {list.length > 0 && (
         <p className="text-sm flex flex-wrap items-center gap-x-3 min-h-10 border-b border-[var(--color-border-divider)]">
           {bad.length === 0 ? (
-            <span className="text-muted">{list.length === 1 ? t.net_nas_drives_ok_one : t.net_nas_drives_ok.replace("{n}", String(list.length))}</span>
+            <span className="text-muted">{plural(list.length, t.net_nas_drives_ok_one, t.net_nas_drives_ok_other)}</span>
           ) : (
             bad.map((d) => (
               <span key={d.slot} className={diskHealthVariant(d.health) === "danger" ? "text-danger-text" : "text-warning-text"}>

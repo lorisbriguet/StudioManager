@@ -6,7 +6,7 @@ import { InvoicesPage } from "../pages/InvoicesPage";
 import { ProfilePage } from "../pages/ProfilePage";
 import { ProjectsPage } from "../pages/ProjectsPage";
 import { QuotesPage } from "../pages/QuotesPage";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
+import { ConfirmHost } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 import { getDb } from "../db";
 import { setSelectHandler, executedStatements, clearExecutedStatements } from "../__mocks__/tauri-sql";

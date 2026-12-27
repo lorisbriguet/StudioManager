@@ -179,9 +179,21 @@ describe("Sidebar", () => {
   it("shows the compact brand mark instead of the wordmark when collapsed", () => {
     useAppStore.setState({ sidebarCollapsed: true });
     renderSidebar();
-    expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("brand-wordmark")).not.toBeInTheDocument();
-    expect(screen.getByTestId("brand-mark")).toBeInTheDocument();
+    // Both stay mounted, so that they can fade: only one is shown and read out.
+    expect(screen.getByTestId("brand-wordmark").parentElement).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByTestId("brand-wordmark").parentElement).toHaveClass("opacity-0");
+    expect(screen.getByTestId("brand-mark").parentElement).toHaveClass("opacity-100");
+    expect(screen.getAllByRole("img", { name: "StudioManager" })).toHaveLength(1);
+  });
+
+  it("collapses by width alone, with labels that fade in place", () => {
+    renderSidebar();
+    const sidebar = screen.getByRole("complementary");
+    expect(sidebar).toHaveClass("transition-[width]");
+    expect(screen.getByText("Dashboard")).toHaveClass("opacity-100");
+    fireEvent.click(screen.getByRole("button", { name: /collapse sidebar/i }));
+    expect(screen.getByText("Dashboard")).toHaveClass("opacity-0");
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-label", "Dashboard");
   });
 
   it("hides Tasks link when showTasksPage is false", () => {

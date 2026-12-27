@@ -23,7 +23,7 @@ interface BaseProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" |
 }
 
 const BOX =
-  "peer appearance-none shrink-0 w-3.5 h-3.5 m-0 border border-checkbox-border bg-[var(--color-input-bg)] cursor-pointer transition-colors focus-accent checked:bg-accent checked:border-accent disabled:opacity-50 disabled:cursor-not-allowed";
+  "peer relative hit-area appearance-none shrink-0 w-3.5 h-3.5 m-0 border border-checkbox-border bg-[var(--color-input-bg)] cursor-pointer transition-colors focus-accent checked:bg-accent checked:border-accent disabled:opacity-50 disabled:cursor-not-allowed";
 
 /**
  * The label wrapper Checkbox, Radio and Toggle share: the control on the left,
@@ -41,9 +41,9 @@ export function Labelled({ label, description, disabled, className, boxOffset = 
 }) {
   if (!label) return <span className={`relative inline-flex shrink-0 ${className}`}>{children}</span>;
   return (
-    <label className={`inline-flex items-start gap-2 ${disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer"} ${className}`}>
+    <label className={`inline-flex items-start gap-2 ${disabled ? "cursor-not-allowed" : "cursor-pointer"} ${className}`}>
       <span className={`relative inline-flex shrink-0 ${boxOffset}`}>{children}</span>
-      <span className="min-w-0 text-sm">
+      <span className={`min-w-0 text-sm ${disabled ? "opacity-50" : ""}`}>
         {label}
         {description && <span className="block text-xs text-muted">{description}</span>}
       </span>

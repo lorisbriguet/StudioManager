@@ -1,4 +1,5 @@
 // Small pieces the dashboard widget files share.
+import { Tooltip } from "../ui";
 import { priorityDotClass } from "../../lib/statusColors";
 import { formatMoney } from "../../lib/money";
 import { useT } from "../../i18n/useT";
@@ -12,7 +13,11 @@ export function PriorityDot({ priority }: { priority: string }) {
   const t = useT();
   const name = (t as Record<string, string>)[`priority_${priority}`] ?? priority;
   const label = `${t.priority}: ${name}`;
-  return <span role="img" aria-label={label} title={label} className={`dot-sm ${priorityDotClass(priority)}`} />;
+  return (
+    <Tooltip content={label}>
+      <span role="img" aria-label={label} className={`dot-sm ${priorityDotClass(priority)}`} />
+    </Tooltip>
+  );
 }
 
 /** A KPI widget fills its Card frame: the frame's 16px padding, centred vertically. */

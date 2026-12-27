@@ -6,7 +6,7 @@ import { ResourcesPage } from "../pages/ResourcesPage";
 import { AgentDetail } from "../components/agents/AgentDetail";
 import { RoutinesCard } from "../components/settings/RoutinesCard";
 import { GlobalShortcuts } from "../components/GlobalShortcuts";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
+import { ConfirmHost } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 import { getDb } from "../db";
 import { setSelectHandler } from "../__mocks__/tauri-sql";

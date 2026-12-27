@@ -14,7 +14,7 @@ function LocationProbe() {
 }
 import { AgentsPage } from "../pages/AgentsPage";
 import { StartAgentForm, slugifyName, typedName } from "../components/agents/StartAgentForm";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
+import { ConfirmHost } from "../components/ui";
 import { isInside } from "../lib/agents";
 import { useAppStore } from "../stores/app-store";
 import { emit } from "../__mocks__/tauri-event";

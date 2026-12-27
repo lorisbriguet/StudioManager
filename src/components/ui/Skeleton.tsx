@@ -52,7 +52,7 @@ export function ListSkeleton({
 }) {
   const sm = size === "sm";
   return (
-    <div aria-busy="true" className={`flex flex-col ${sm ? "gap-1" : "gap-0"} ${className}`}>
+    <div aria-busy="true" className={`loading-appear flex flex-col ${sm ? "gap-1" : "gap-0"} ${className}`}>
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className={`flex items-center gap-2 ${sm ? "h-6" : "h-8 border-b border-[var(--color-border-divider)]"}`}>
           {!sm && <Skeleton width={12} height={12} rounded="full" />}
@@ -68,7 +68,7 @@ export function ListSkeleton({
 /** Cards in the same grid as the Projects page. */
 export function CardGridSkeleton({ cards = 6, className = "" }: { cards?: number; className?: string }) {
   return (
-    <div aria-busy="true" className={`grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4 ${className}`}>
+    <div aria-busy="true" className={`loading-appear grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4 ${className}`}>
       {Array.from({ length: cards }).map((_, i) => (
         <div key={i} className="rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] p-4 flex flex-col gap-3">
           <Skeleton width={CYCLE[i % CYCLE.length]} height={14} />
@@ -87,7 +87,7 @@ export function CardGridSkeleton({ cards = 6, className = "" }: { cards?: number
 /** A record page: title, meta line, then a few labelled blocks. */
 export function DetailSkeleton({ blocks = 3, className = "" }: { blocks?: number; className?: string }) {
   return (
-    <div aria-busy="true" className={`flex flex-col gap-6 ${className}`}>
+    <div aria-busy="true" className={`loading-appear flex flex-col gap-6 ${className}`}>
       <div className="flex flex-col gap-2">
         <Skeleton width="35%" height={20} />
         <Skeleton width="20%" height={10} />

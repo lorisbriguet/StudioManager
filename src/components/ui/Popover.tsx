@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { useExitFade } from "./exitFade";
 import { SURFACE } from "./tokens";
 import { useKeepCurrent } from "../../hooks/useKeepCurrent";
 
@@ -112,6 +113,7 @@ export function Popover({
 }: PopoverProps) {
   const role = roleProp ?? (padding === "content" ? "dialog" : undefined);
   const panelRef = useRef<HTMLDivElement>(null);
+  const setPanel = useExitFade("popover", panelRef);
   const unnamed = role === "dialog" && !aria["aria-label"] && !aria["aria-labelledby"];
   useEffect(() => {
     if (import.meta.env.DEV && unnamed) console.warn("Popover dialog has no accessible name: pass aria-label or aria-labelledby.");
@@ -191,6 +193,8 @@ export function Popover({
       const t = e.target as Node;
       const self = panelRef.current;
       if (self?.contains(t) || anchor?.current?.contains(t)) return;
+      // The bubble of a hint: on <body>, but not a click elsewhere.
+      if (t instanceof Element && t.closest('[role="tooltip"]')) return;
       for (const [panel, n] of openPanels) if (n > seq && panel.contains(t)) return;
       onCloseRef.current(false);
     };
@@ -220,7 +224,7 @@ export function Popover({
 
   return createPortal(
     <div
-      ref={panelRef}
+      ref={setPanel}
       id={id}
       role={role}
       aria-label={aria["aria-label"]}

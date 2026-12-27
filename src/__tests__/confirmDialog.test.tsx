@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
+import { ConfirmHost } from "../components/ui";
 import { confirm, confirmDelete } from "../lib/confirm";
 import { confirmIfDirty, registerDirtyGuard } from "../lib/dirty-guard";
 import { useAppStore } from "../stores/app-store";

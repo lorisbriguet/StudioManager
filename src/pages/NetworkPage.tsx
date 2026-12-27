@@ -113,6 +113,7 @@ export function NetworkPage() {
         {(list) => (
           <div className={GRID}>
             <div className={CARD_STACK}>
+              <UpkeepDueCard rows={due} />
               {list.map((card) => (
                 <MachineCard key={card.machine.id} card={card} results={results} now={now} />
               ))}
@@ -120,7 +121,6 @@ export function NetworkPage() {
             <div className={CARD_STACK}>
               <TailscaleCard now={now} />
               <BackupsCard cards={list} now={now} />
-              <UpkeepDueCard rows={due} />
             </div>
           </div>
         )}

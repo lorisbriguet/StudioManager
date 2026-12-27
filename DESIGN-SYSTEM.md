@@ -54,8 +54,8 @@ Three roles, three distinct values, each step stronger:
 |-------|-------|------|------|
 | `--color-border-divider` | `#f3f3f3` | `#1e1e1e` | **Divider**: table rows, section separators, faint lines inside a surface |
 | `--color-border` | `#e8e8e8` | `#2a2a2a` | **Surface edge**: cards, menus, dialogs, popovers (`SURFACE`), the table header and footer, panel bars |
-| `--color-input-border` | `#d4d4d4` | `#3a3a3a` | **Control edge**: inputs, selects, outline buttons, filter chips. Under 3:1 by choice: a field's own fill already outlines it |
-| `--color-checkbox-border` | `#8a8a8a` | `#6b6b6b` | **Checkbox edge** (`border-checkbox-border`): 3:1 against bg, surface and its own input-bg fill, since the box is the whole control. Also the checkbox squares in Dropdown multi-select rows |
+| `--color-input-border` | `#d4d4d4` | `#3a3a3a` | **Quiet edge**: dashed boxes, `Kbd`, wiki code blocks, thumbnails. Under 3:1, so never the edge of a control |
+| `--color-checkbox-border` | `#8a8a8a` | `#6b6b6b` | **Control edge** (`border-checkbox-border`): 3:1 against bg, surface and an input-bg fill. Checkboxes (also the squares in Dropdown multi-select rows), fields, the composer, outline buttons, filter chips and the selected segment. A Select trigger has no edge |
 | `--color-toggle-track` | = checkbox-border | = checkbox-border | **Toggle off track**: 3:1 against bg and surface. An alias of `--color-checkbox-border`, so themes follow it |
 | `--color-sidebar-border` | `#e5e5e5` | `#333333` | Sidebar right edge |
 
@@ -75,16 +75,21 @@ Three roles, three distinct values, each step stronger:
 ### Accent
 | Token / utility | Value | Usage |
 |-------|-------|-------|
-| `--color-accent` | `#2563eb` in the stylesheet; at runtime the accent preset, or the theme's own (Default Dark: slate `#64748b`) | Fills, borders, rings, dots: primary buttons, selection, the active tab underline. Not text |
+| `--color-accent` | `#2563eb` in the stylesheet; at runtime the accent preset, or the theme's own (Default Dark: slate `#94a3b8`) | Fills, borders, rings, dots: primary buttons, selection, the active tab underline. Not text |
 | `--color-accent-text` | light: accent 60% over text; dark: accent 60% over white | Accent-coloured **text** (`text-accent-text`): links, `Button variant="link"`, active NavItem, accent Badge, the selected Dropdown row, calendar events. 4.5:1 on bg, surface, accent-light and the accent tints for every preset |
 | `--color-accent-light` | preset light / dark tint | Selected task chip, unread notification hover |
 | `bg-accent-tint` | accent 5% | Selected menu row, editing table row, today in the calendar |
 | `bg-accent-tint-strong` | accent 10% | Hovered selected row, drop zones, unread notification, dashboard drop placeholder |
 | `bg-accent-handle` | accent 25% | Resize handles: panel resizers, column resize (`hover:bg-accent-handle active:bg-accent`) |
 | `--color-accent-border` | accent 30% | A border around an accent-tinted box (`border-accent-border`) |
-| `--color-focus-ring` | accent 50% | The one focus ring, see below |
+| `--color-focus-ring` | accent text, solid | The one focus ring, 3:1 on every fill, see below |
+| `--hit-min` | 24px | Smallest click area, see `hit-area` below |
 
 **Focus.** One colour, `--color-focus-ring`, two shapes: `.focus-accent` (and every raw `button`/`[role=button]`) draws a 1px surface gap then a 2px ring on `:focus-visible`; `focus-row` draws a 2px inset ring on the keyboard-focused row of a list (`Table.Row focused`, Sidebar, Projects, Tasks). Never `ring-accent/40`.
+
+**Click area.** A control drawn under 24px keeps its look and takes the `hit-area` utility (`src/index.css`): a centred, invisible `::after` of `--hit-min` each way. The element must be `relative` (or absolute). `Checkbox`, `Radio`, `Toggle`, `IconButton size="xs"`, the × of a `Tag`, `SortHeader`, `SegmentedControl` and `Button variant="link"` have it built in.
+
+**Title bar.** `useWindowTheme` (`MainLayout`) gives the native title bar the light or dark look of the current theme.
 
 ### Status and tag colours
 The 9 tag colours are variables: `--color-tag-{blue,purple,green,red,yellow,cyan,orange,teal,gray}-{bg,text}`, light in `:root`, dark in `.dark`. `lib/tagColors.ts` returns them as `var(…)` strings (see [Tags](#tags)).
@@ -103,7 +108,7 @@ Status colours alias them, so a status pill and a tag of the same colour are the
 `--color-success`, `--color-warning`, `--color-danger` and `--color-info` are the solid fills (dots, the now line, the Sidebar timer pulse, the agent status dots: `bg-info` for a running agent); dark mode's danger is `#ef4444` and info `#60a5fa` (the dark tag blue, 3:1 as a dot on every dark theme's surface). Themes have no info colour of their own: `themeTokens` gives the one for their mode (`INFO_COLORS` in `lib/themeTokens.ts`). Status-coloured text (a StatTile value, an overdue date, a "paid" note) uses the `-text` token, never the solid. Calendar event kinds (`.fc-priority-high`, `.fc-deadline`, `.fc-invoice-overdue` → danger; `.fc-priority-medium`, `.fc-invoice-sent`, `.fc-quote-expiry` → warning; `.fc-done` → success) use the status tokens, so they follow dark mode and themes.
 
 ### Charts
-`useChartTheme()` returns CSS variable strings (Recharts passes them to SVG): grid `--color-border-divider`, ticks `--color-muted`, cursor `--color-overlay-hover`, tooltip `--color-surface` / `--color-text` / `--shadow-menu`. Series use `--color-chart-1…8`, or a tag colour (`getTagColor(name).text`) when the series is a category. A chart with two series or more has a legend: `dot`s with `text-xs text-muted` labels, in the card header's `action` (Finances), or under a pie. Tooltips name every amount.
+`useChartTheme()` returns CSS variable strings (Recharts passes them to SVG): grid `--color-border-divider`, ticks `tick={chart.tick}` (10px, `--color-muted`), a Recharts legend `wrapperStyle={chart.legendStyle}` (12px), cursor `--color-overlay-hover`, tooltip `--color-surface` / `--color-text` / `--shadow-menu`. Series use `--color-chart-1…8`, or a tag colour (`getTagColor(name).text`) when the series is a category. A chart with two series or more has a legend: `dot`s with `text-xs text-muted` labels, in the card header's `action` (Finances), or under a pie. Tooltips name every amount.
 
 ### PDF palette
 PDFs print on white and never follow the theme: `src/components/pdf/pdfPalette.ts` (`PDF.ink`, `muted`, `faint`, `rule`, `stripe`, status colours) is the one place their colours live. `documentStyles.ts`, `PdfDocumentLayout`, `InvoicesListPDF`, `ExpensesListPDF` and `PLPDF` all read it.
@@ -139,9 +144,9 @@ style={{ color: dark ? "#888" : "#999" }}
 Dark or light comes from the chosen theme's `mode`, never from the Mac's appearance: the store's `darkMode` follows the theme and is not a setting of its own. Before a theme is chosen, the app starts on Default Dark or Default Light to match the Mac (`storedThemeId`). The script in `index.html` sets `.dark` from the stored theme before React loads, so the first paint matches; it never sets text colours inline.
 
 ### Themes
-A theme (`src/lib/themes.ts`) gives its base colours: bg, surface, text, muted, border, sidebar, accent, status solids and charts. `applyThemeColors` (`stores/app-store.ts`) sets the full token set inline on `<html>` from `themeTokens()` (`src/lib/themeTokens.ts`), deriving what the theme leaves out with `color-mix`: text-secondary, input-bg (text 8% over surface, so fields show on cards), hover-row (text 4% over bg), border-divider (fainter than border), input-border (stronger than border), checkbox-border (muted 85% over surface), the status bg/text pairs (text: the status colour 55% over text in dark, 50% in light), accent-text, and on-accent / on-danger from `onColorFor`. Dark custom themes also re-derive the tag palette from their surface (tag colour 15% over surface, text 50% over the theme text), so tags don't read as dark holes on a lighter surface. A theme's muted must reach 4.5:1 on its bg and surface (the test checks it). It sets `--color-bg` / `--color-text`, never `body.style`.
+A theme (`src/lib/themes.ts`) gives its base colours: bg, surface, text, muted, border, sidebar, accent, status solids and charts. `applyThemeColors` (`stores/app-store.ts`) sets the full token set inline on `<html>` from `themeTokens()` (`src/lib/themeTokens.ts`), deriving what the theme leaves out with `color-mix`: text-secondary, input-bg (text 8% over surface, so fields show on cards), hover-row (text 4% over bg), border-divider (fainter than border), input-border (stronger than border), checkbox-border (muted 85% over surface), the status bg/text pairs (text: the status colour 55% over text in dark, 50% in light), accent-text, and on-accent / on-danger from `onColorFor`. Dark custom themes also re-derive the tag palette from their surface (tag colour 15% over surface, text 50% over the theme text), so tags don't read as dark holes on a lighter surface. A theme's muted must reach 4.5:1 on its bg and surface (the test checks it). In a dark theme the sidebar never has the page's colour (tested). It sets `--color-bg` / `--color-text`, never `body.style`.
 
-The two default themes mirror `src/index.css` value for value, except their accent (the `colourTokens` test checks both). Choosing one clears the inline overrides so the stylesheet applies and the dark-mode toggle keeps working; `applyAccentColor` (`stores/app-store.ts`) then sets only the theme's accent inline. Default Light's is the stylesheet blue `#2563eb`. Default Dark's is its own slate, `#64748b` (accent-light `#0f172a`, hover `#475569`), not the stylesheet's blue: `.dark` sets no accent, so the slate always comes from the theme. The test covers the slate like any accent (on-accent on the fill, accent-text 4.5:1 on bg, surface and accent-light). An accent preset picked afterwards replaces it the same way.
+The two default themes mirror `src/index.css` value for value, except their accent (the `colourTokens` test checks both). Choosing one clears the inline overrides so the stylesheet applies and the dark-mode toggle keeps working; `applyAccentColor` (`stores/app-store.ts`) then sets only the theme's accent inline. Default Light's is the stylesheet blue `#2563eb`. Default Dark's is its own light slate, `#94a3b8` (accent-light `#2c3646`, hover `#64748b`; near-black text on the fill), not the stylesheet's blue: `.dark` sets no accent, so the slate always comes from the theme. The test covers the slate like any accent (on-accent on the fill, accent-text 4.5:1 on bg, surface and accent-light). An accent preset picked afterwards replaces it the same way.
 
 ---
 
@@ -150,8 +155,9 @@ The two default themes mirror `src/index.css` value for value, except their acce
 | Element | Class | Pixels |
 |---------|-------|--------|
 | Cards, modals, dropdowns, panels | `rounded-xl` | 12px |
-| Inputs, buttons, selects | `rounded-lg` | 8px |
-| Buttons, fields, dropdown triggers (the 26px controls) | `rounded-md` | 6px |
+| Callouts, tracks that hold controls (SegmentedControl) | `rounded-lg` | 8px |
+| Buttons, fields, dropdown triggers (the 28px controls), menu and list rows | `rounded-md` | 6px |
+| Small text targets and chips inside a line (an editable title, `Kbd`) | `rounded` | 4px |
 | Badges, tags, pills | `rounded-full` | 99px |
 
 ---
@@ -160,7 +166,7 @@ The two default themes mirror `src/index.css` value for value, except their acce
 
 | Element | Classes |
 |---------|---------|
-| Level 1: page title, one per page, always an `h1` | `HEADING_1` = `text-xl font-semibold tracking-tight` (`PageHeader`, `SidebarTitle`; the one size exception is the wiki article title, an `h2` at this size, see [PageHeader](#pageheader)) |
+| Level 1: page title, one per page, always an `h1` | `HEADING_1` = `text-xl font-semibold tracking-tight` (`PageHeader`; the one size exception is the wiki article title, an `h2` at this size, see [PageHeader](#pageheader)) |
 | Level 2: card, widget, modal, peek panel, project block | `HEADING_2` = `text-sm font-semibold` (`PanelTitle`, `Card.Header`, `Modal` title) |
 | Label (year groups, categories, stat captions) | `<SectionLabel>` (`text-[10px] font-medium uppercase tracking-widest text-muted`) |
 | Stat value | `STAT_VALUE` = `text-xl font-semibold tabular-nums` (`StatTile`) |
@@ -172,6 +178,8 @@ The two default themes mirror `src/index.css` value for value, except their acce
 **Scale rule:** the only permitted sizes are `text-xl`, `text-sm`, `text-xs`,
 and the 10px section label (`text-[10px]`). No other `text-[Npx]` arbitrary
 sizes — 9px/11px/13px were folded into this scale (2026-08, audit item 345).
+10px is for labels in a small box (`SectionLabel`, `PILL_XS`, `Kbd`), never for
+a sentence: fine print is `text-xs`. ESLint refuses any other `text-[…]` size.
 
 ### Headings
 
@@ -189,17 +197,17 @@ Every page's title row is `ui/PageHeader`: the page's one `h1`.
 <PageHeader title={client.name} back={() => navigate(-1)} actions={…} />
 <PageHeader title={t.edit_invoice} back={async () => { if (await confirmIfDirty("/invoices")) navigate("/invoices"); }} />
 <PageHeader title={t.notifications} meta={`${n} ${t.unread}`} />
-<PageHeader title={calTitle} leading={<>‹ › Today</>} actions={<SegmentedControl …/>} />
+<PageHeader title={calTitle} actions={<>‹ › Today … <SegmentedControl …/></>} />
 <PageHeader compact title={`${ref} — ${client}`} back={…} actions={…} />
 ```
 
-- `back`: one `IconButton` (ArrowLeft, `t.back`). Put an unsaved-changes check in the callback.
-- `meta`: a muted line under the title (client link, unread count). `leading`: before the title (calendar arrows).
+- `back`: one `IconButton` (ArrowLeft, `t.back`). Put an unsaved-changes check in the callback. On a page it hangs in the 32px margin, so the title starts at the same point as on every other page; in a `compact` bar and in a peek panel it sits before the title.
+- `meta`: a muted line under the title (client link, unread count). `leading`: before the title (a machine's photo). Navigation such as the calendar's arrows goes in `actions`, never before the title.
 - `actions` (or `children`): right-aligned.
 - `compact`: preview pages. The `h1` at level 2 in a full-bleed bar with a bottom border on the surface fill.
 - `as="h2"`: a page inside another page. `ProjectDetailContent` uses it in peek panels and is the `h1` on the project page.
 - **Peek panels** (Projects, Calendar, Machines) are `layout/SidePeek`, which opens with `ui/PeekHeader`: close on the left, open the full page on the right, then the project's `PageHeader as="h2"`.
-- **Sidebar pages** (Settings, Profile) put the title at the top of their sidebar with `ui/SidebarTitle` (level 1 `h1`).
+- **Sidebar pages** (Settings, Profile) have the normal `PageHeader` above both columns. The category column moves 20px left (`-ml-5`), so its rows line up with the title.
 - **Flat list-and-detail pages** (Agents, Wiki) keep the normal `PageHeader` on the `p-8` canvas (never `-m-8`), with the page's primary action on the right, the same whether the feature is on or off. Below it the columns sit side by side `gap-8`, the right one opening with `border-l border-divider pl-8`; no cards. Lists are flat rows like a `Table`: a group row per group (32px, chevron, status dot, `SectionLabel` label, plain `text-xs text-muted` count, the header line `border-[var(--color-border)]` under it, like `Table.Group`), then rows with `border-divider` hairlines, `hover-row` on hover and `bg-accent-tint` when selected (as `Table.Row`), never a status-tinted background or a coloured count `Badge`. The detail opens with one 32px header row over the header line (the `HEADING_2` name, a muted status line, its buttons, and an `ICONS.more` `Dropdown` for the rarer and destructive actions), level with the list's first group row. The Wiki has three such columns (explorer with its `SearchBar` on top, the article, the links column) with no tab strip and no bottom bar: the article's header row holds back/forward, the breadcrumb, the word count and save state, the Edit/Read button and the "more" menu (Delete); the `PageHeader` holds the column toggles, "Graph view" (secondary, pressed while the graph shows) and "New Article"; the links column is group rows (Backlinks, Outgoing links, Outline, Unlinked mentions) over plain 36px rows. Under 1000px the links column floats over the article (`shadow-menu`).
 - **Wiki:** the page `h1` is its `PageHeader` "Wiki". An open article's title is an editable field inside an `h2` at level-1 size (`HEADING_1`), the document's own title under the page title; a project file shows its file name the same way unless the Markdown opens with its own `# …`. Prose headings are content and sit below the article title: `h1` 15px, `h2` 14px, `h3` 13px, all semibold (`src/index.css`, `.tiptap-editor .ProseMirror`, also used by DocView).
 
@@ -217,7 +225,7 @@ Every small uppercase label uses `src/components/ui/SectionLabel.tsx`. There is 
 - **Action:** `action` puts a button on the right of the same row.
 - **Spacing:** it sets no margin, so the caller adds it.
 - **Class string:** for a `<th>` or a third-party heading, use the `SECTION_LABEL` class string. `MENU_GROUP_LABEL` and `SectionHeader` (`ui/Settings`) are built on it.
-- **Not a title:** a page's own title is `PageHeader` (or `SidebarTitle`), never a section label.
+- **Not a title:** a page's own title is `PageHeader`, never a section label.
 
 ---
 
@@ -268,6 +276,24 @@ Four shadows, as variables in `src/index.css` (`:root`, deeper in `.dark`), each
 In dark mode a dark shadow alone doesn't show on a dark page, so floating surfaces get a faint light edge.
 
 Cards have no shadow: they separate by their `--color-border` edge (see [Card](#card)).
+
+---
+
+## Layers and opacity
+
+What covers what, lowest first. Use the step of the thing you build, never a number in between.
+
+| Layer | `z-index` |
+|--|--|
+| Inside one component (a sticky header, a control over a card link) | 10 |
+| A panel beside the page (peek panel) | 20 |
+| A bar over the page (BulkActionBar) | 40 |
+| Modal | 50 |
+| A dragged row | 55 |
+| Popover, menus | 60 |
+| Tooltip | 70 |
+
+Opacity says a state, not a colour: 50 for disabled, on every control; 40 for the row left behind by a drag; 0 to 100 for reveal and fades. For quieter text use `text-muted`, not an opacity: contrast is checked on the tokens only.
 
 ---
 
@@ -436,7 +462,7 @@ Priorities use colored `dot` class, never text symbols:
 
 Always use shared components from `src/components/ui/`. Never write raw HTML equivalents with custom classes.
 
-Import them from the index, `src/components/ui/index.ts` (`from "../components/ui"`), never from a component file: it exports every component and the shared classes, including the menu row classes (`MENU_ITEM`, `MENU_DIVIDER`, `MENU_GROUP_LABEL`, `MENU_TONE`), `Labelled`, and `TabList` / `tabIds`. Files inside `src/components/ui/` import each other directly (`./Dropdown`), never through the index, so the index never imports itself in a loop.
+Import them from the index, `src/components/ui/index.ts` (`from "../components/ui"`), never from a component file: it exports every component and the shared classes, including the menu row classes (`MENU_DIVIDER`, `MENU_GROUP_LABEL`, `MENU_TONE`; the row itself is `MenuItem`), `Labelled`, and `TabList` / `tabIds`. Files inside `src/components/ui/` import each other directly (`./Dropdown`), never through the index, so the index never imports itself in a loop. ESLint (`no-restricted-imports`) refuses a component file imported from anywhere else.
 
 ### Card
 ```tsx
@@ -478,7 +504,7 @@ import { Card } from "../components/ui";
 import { Button } from "../components/ui";
 <Button icon={ICONS.add}>Label</Button>
 ```
-**One size.** Every button is 26px tall, with 12px text and `rounded-md`. That is the same height as Input, Select, DatePicker and FilterChip, so every control in a row lines up. There is no `size` prop. The main action stands out by colour (primary), not by size.
+**One size.** Every button is 28px tall, with 12px text and `rounded-md`. That is the same height as Input, Select, DatePicker and FilterChip, so every control in a row lines up. There is no `size` prop. The main action stands out by colour (primary), not by size.
 
 **Variants:**
 - `primary`: the main action.
@@ -488,6 +514,10 @@ import { Button } from "../components/ui";
 - `link`: text only.
 
 **`loading`:** a spinner replaces the icon, and the button stays focusable: it is `aria-disabled` and `aria-busy`, and clicks (also a form's Enter submit) are ignored. It is not `disabled`, which would drop the keyboard focus to `<body>`. `disabled` still disables.
+
+**`disabledReason`:** when the button is off for a reason the user can act on, pass the reason (`disabledReason={testMode ? t.demo_data_blocked_test : undefined}`). It is shown in a Tooltip and read as the button's description. The button is then `aria-disabled` and ignores clicks: a `disabled` one gets no hover and no focus, so nobody could read why.
+
+**States, the same on every control:** disabled is `opacity-50`, once (never on a wrapper and its content). Pressed is `active:bg-overlay-hover`, or `active:opacity-75` on a filled or text button.
 
 Deep dive, with the counts behind this choice: [StudioManager Button](https://claude.ai/artifact/1wWC1A5CxpM4qxsXjd6wbw). The IconButton one: [StudioManager IconButton](https://claude.ai/artifact/BMjCuNLsU3XthiC8Vjmewo).
 
@@ -516,7 +546,7 @@ Deep dive, with the counts behind this choice: [StudioManager Button](https://cl
 | `icon` | a lucide icon component | `ICONS.edit`, not `<Pencil />` |
 | `to` · `href` | a route · a URL | Renders a router `Link` or an `<a>` with the same look, for an icon that navigates (open a record). Other anchor props (`target`, `rel`) pass through. |
 | `label` | string (required) | aria-label and hover title, from `useT()` |
-| `size` | `sm` (default) · `xs` | `sm`: a 26px square with a 14px icon (toolbars, headers, dialogs, next to fields). `xs`: a 20px square with a 12px icon (inside table rows, lists, tree rows). The box is fixed, so there's no padding to set. |
+| `size` | `sm` (default) · `xs` | `sm`: a 28px square with a 14px icon (toolbars, headers, dialogs, next to fields). `xs`: a 20px square with a 12px icon (inside table rows, lists, tree rows). The box is fixed, so there's no padding to set. |
 | `tone` | `default` · `danger` · `accent` | Hover colour and tint: text + hover-row, danger-text + danger-bg, accent + hover-row |
 | `reveal` | `true` · `"row"` · `"task"` · `"sub"` · `"item"` · `"col"` | Hidden until its row is hovered (`true` is the nearest `group`; a name targets `group/<name>`) or the button has keyboard focus |
 | `active` | boolean | Open look, visual only (an open menu's trigger) |
@@ -525,7 +555,7 @@ Deep dive, with the counts behind this choice: [StudioManager Button](https://cl
 | `iconClassName` | string | Classes on the icon, e.g. a rotating expand chevron. The icon size can't be changed. |
 | `floating` | boolean | A round chip on a bordered surface, pinned over the top-right corner of its `relative` parent: remove a thumbnail (the agent composer's attached images). No positioning classes to add |
 
-At rest an IconButton is `text-muted`. Disabled is `opacity-30`, with clicks turned off.
+At rest an IconButton is `text-muted`. Disabled is `opacity-50`, with clicks turned off.
 
 Always-coloured buttons (a running timer, a confirm check) use `color`. A primary confirm with a label is a `Button`, not an IconButton. The × in a tag is `Tag onRemove`, and in a badge it's an `IconButton size="xs"`.
 
@@ -537,6 +567,19 @@ These patterns keep raw `<button>` elements — do not convert them to the share
 - **Banner action chips** — inverse-colored chips on mode banners (`MainLayout` test/presentation banners)
 - **Settings status chips** — the amber test-mode chip in `SettingsPage`. (The danger-outline chips are now `Button variant="danger"`.)
 - **Dashed dropzones** — full-width dashed add-affordances (`ProjectBlockLayout` add-block)
+- **Ruled 36px rows** — the wiki explorer and its side panel, and the agent list
+
+### List rows
+
+`ListRow` (`src/components/ui/ListRow.tsx`) is a row that opens or picks something in a list that is not a table: a project's invoices and quotes, linked articles, services, the organisation switcher.
+
+```tsx
+<ListRow icon={ICONS.wikiArticle} onClick={open}><span className="truncate">{title}</span></ListRow>
+<ListRow onClick={open} action={<IconButton size="xs" reveal … />}>…</ListRow>   // a second button, beside the row's own
+<ListRow fill icon={ICONS.invoice} onClick={create}>{label}</ListRow>             // a filled tile (Quick create)
+```
+
+32px, `rounded-md`, `hover-row` on hover, the focus ring; `selected` is the accent tint with `aria-current`. A row in a floating panel is a `MenuItem`, a data row a `Table.Row`.
 
 ### Link Button Conventions
 
@@ -563,7 +606,7 @@ Text fields use `Input` and `Textarea` from `src/components/ui/Input.tsx`, and p
 ```tsx
 import { Input, Textarea, InlineRename, AddRow } from "../components/ui";
 
-<Input value={v} onChange={…} />                                  // 26px, like every control
+<Input value={v} onChange={…} />                                  // 28px, like every control
 <Input numeric step="0.01" unit={currency} width="md" />         // amounts
 <Input numeric unit="h" width="xs" aria-label={t.hours} />       // short numbers
 <Input icon={Search} onClear={() => setQ("")} />                  // SearchBar is this
@@ -576,11 +619,11 @@ import { Input, Textarea, InlineRename, AddRow } from "../components/ui";
 <AddRow placeholder={t.new_task} onAdd={createTask} />
 ```
 
-One size: `CONTROL_BOX` (`px-2.5 py-1 text-xs leading-4 border`) and `rounded-md`, the height of Button and the Select trigger. There is no `size` prop.
+One size: `CONTROL_BOX` (`px-2.5 py-1.25 text-xs leading-4 border`) and `rounded-md`, the height of Button and the Select trigger. There is no `size` prop.
 
 | | Look |
 |--|--|
-| `variant="default"` | `bg-[var(--color-input-bg)] border-[var(--color-input-border)]`, `focus-accent` |
+| `variant="default"` | `bg-[var(--color-input-bg)] border-checkbox-border`, `focus-accent` |
 | `variant="bare"` | transparent; border and fill appear on hover/focus (table cells) |
 | `variant="inline"` | transparent, `border-b border-accent`, `focus-accent`, inherits the font (use `InlineRename`) |
 | `readOnly` | no fill, dashed border, muted text |
@@ -594,11 +637,19 @@ One size: `CONTROL_BOX` (`px-2.5 py-1 text-xs leading-4 border`) and `rounded-md
 - **Width:** full width by default. Short fields take `width`: `xs` 64px (hours, minutes), `sm` 96px (rates, %), `md` 144px (amounts with a unit). Never `w-16`/`w-24`/… on a field.
 - **Wrapper:** with `icon`, `unit`, `onClear` or `trailing`, the field sits in a wrapper: `className` goes on the wrapper (layout) and `inputClassName` on the field.
 - **Textarea:** `rows` (3) is the starting height. It grows with its content up to `maxRows` (12), then scrolls: CSS `field-sizing: content`, with a height that follows the content where the engine lacks it. Notes use the default 3 rows. `fill` fills the parent's height, without growing or a resize handle.
-- **Composer:** `Textarea variant="composer"` (`TextareaVariant` is `default` · `bare` · `composer`) is a message box (the Agents composer): one `rounded-xl` frame (input-bg, input-border, `p-2`, accent border on `focus-within`) holding the text and its buttons. `leading` (attach) sits left of the text, `trailing` (send) on the right, both bottom-aligned with the first line; `attachments` is a wrapping row of thumbnails above the text; `highlight` draws the accent frame without focus (a file dragged over the window). `className` goes on the frame, `textareaClassName` on the textarea. The slots are ignored by the other variants. A thumbnail's remove button is `IconButton size="xs" floating`.
+- **Composer:** `Textarea variant="composer"` (`TextareaVariant` is `default` · `bare` · `composer`) is a message box (the Agents composer): one `rounded-xl` frame (input-bg, checkbox-border, `p-2`, accent border on `focus-within`) holding the text and its buttons. `leading` (attach) sits left of the text, `trailing` (send) on the right, both bottom-aligned with the first line; `attachments` is a wrapping row of thumbnails above the text; `highlight` draws the accent frame without focus (a file dragged over the window). `className` goes on the frame, `textareaClassName` on the textarea. The slots are ignored by the other variants. A thumbnail's remove button is `IconButton size="xs" floating`.
 - **Names:** every field has one: a `FormField` label, or `aria-label` (table cells: the column name).
 - **Dark mode:** the native-field defaults in `src/index.css` sit in `@layer base`, so these classes win over them.
 - **Class string:** for the rare control that can't be one of these, use `fieldClass({ variant, width, readOnly, detected, numeric })`.
 - **Not text fields:** checkboxes, radios, colour and file inputs stay native.
+
+#### EditTrigger
+
+`src/components/ui/EditTrigger.tsx`, around a value that turns into a field (a task title, a table cell). It opens on double-click (`on="click"` for a single click), and on Enter, Space or F2 with keyboard focus. Give `label` when the text alone doesn't name it (an empty cell, a number). Never put a raw `onDoubleClick` on text: a test refuses it.
+
+```tsx
+<EditTrigger onEdit={() => setEditing(true)} className="flex-1 text-sm">{task.title}</EditTrigger>
+```
 
 #### InlineRename
 
@@ -626,6 +677,8 @@ One size: `CONTROL_BOX` (`px-2.5 py-1 text-xs leading-4 border`) and `rounded-md
 - `readOnly` shows the pills only. `variant="bare"` and `width` as for Input. Inside a `FormField` the field gets the label.
 
 #### SearchBar
+
+**`verbatim`:** on `Input`, for text that must stay as typed (links, hosts, paths, IBANs, searches): no spelling marks, no macOS corrections, no automatic capitals. `SearchBar` and the Dropdown search have it.
 
 `SearchBar` is `Input` with `icon={Search}` and `onClear`, 256px wide by default (`className` sets the width). See [SearchBar](#searchbar).
 
@@ -697,19 +750,20 @@ import { Modal, Kbd } from "../components/ui";
 - **Rendering:** it renders on `<body>`, so a transformed panel (the side peek) can't trap it. Tests should query `document` or `screen`, not the render container.
 - **Position:** `position="top"` places the dialog 20% from the top.
 - **Built in:** backdrop click and Esc close the dialog (a press that starts in a field and ends on the backdrop never counts; only the topmost one closes, when a confirmation is open over a form; an Esc a child already handled with `preventDefault`, such as a suggestion list closing, doesn't close the dialog), focus is trapped while open (Tab skips `tabindex="-1"` elements such as calendar days, and hidden ones), and focus returns to where it was on close.
+- **The page under it is inert** (`useInertBehind`, `ui/inertBehind.ts`): no click, no Tab, not read out. Menus opened from the dialog and the toasts stay usable.
 - **Never build your own overlay** (`fixed inset-0 bg-black/…`).
 - **`Kbd`:** draws a key hint.
 
 ### Toggle
 ```tsx
-import { Toggle } from "../components/ui/Toggle";
+import { Toggle } from "../components/ui";
 <Toggle checked={value} onChange={setValue} />
 ```
-Use for boolean settings. Don't use checkboxes for settings toggles.
+Use for boolean settings. Don't use checkboxes for settings toggles. The knob is white when off and `on-accent` when on, so it reads on a pale accent.
 
 ### Skeleton
 ```tsx
-import { Skeleton } from "../components/ui/Skeleton";
+import { Skeleton } from "../components/ui";
 <Skeleton width="60%" height={14} rounded="md" />
 ```
 Use while data is loading. Match the shape of what will appear: `ListSkeleton`, `CardGridSkeleton`, `DetailSkeleton` and `TableSkeleton` are ready-made; see [Empty, loading and error states](#empty-loading-and-error-states). `inline` renders a span, for a placeholder inside text or a button (a tab label still loading). Never show an empty state ("nothing here yet") before the data has loaded.
@@ -744,7 +798,7 @@ import { Tag } from "../components/ui";
 |--|--|--|--|
 | `PILL` | 20px | `px-2 py-0.5 text-xs leading-4 rounded-full font-medium` | Tag, Badge (default), the status pills on invoice, quote and task rows |
 | `PILL_XS` | 16px | `px-1.5 text-[10px] leading-4 rounded-full font-medium` | `size="xs"` on Tag and Badge (dense rows, table cells), CountBadge |
-| `CONTROL_BOX` | 26px | the control box | FilterChip (it's clickable, so it lines up with Button and Select) |
+| `CONTROL_BOX` | 28px | the control box | FilterChip (it's clickable, so it lines up with Button and Select) |
 
 The × on a removable Tag is a 16px round hit area with a hover tint. Deep dive: [StudioManager Pills](https://claude.ai/artifact/WcEWyoB8NSz8JSJTRS5Si3).
 
@@ -758,7 +812,7 @@ A toggle pill in a filter row (status filters, saved views, tag filters). It set
 <FilterChip tag={tag} active={tagFilter === tag} activeIcon={<ICONS.close size={ICON_SIZE.pill} />} onClick={…} />
 ```
 
-- **Off:** `border-[var(--color-input-border)] text-muted`, with a hover-row background on hover.
+- **Off:** `border-checkbox-border text-muted`, with a hover-row background on hover.
 - **On:** `bg-accent text-on-accent`. With `tag`, it takes the tag's own colour instead.
 - **Size:** `px-2.5 py-1 text-xs rounded-full`.
 
@@ -820,7 +874,7 @@ Forms are built from `FormLayout`, `FormSection`, `FormGrid`, `FormField` and `F
 
 - **Labels:** above the field, 12px muted, plain weight, linked to the field. Only `FormField` draws them; a label over several controls uses `FIELD_LABEL`. No 10px, bold or uppercase field labels, and no placeholder-only forms.
 - **Required:** an accent `*`. **Hint:** a muted line under the field. **Error:** the red line that takes the hint's place on screen, announced, with the field's border in red. The hint stays linked (`sr-only` while there is an error): the field's `aria-describedby` is its own ids, then the hint, then the error, merged, never replaced.
-- **Fields:** one height, 26px. Don't add padding to make one taller.
+- **Fields:** one height, 28px. Don't add padding to make one taller.
 - **Checkboxes and toggles:** their own `label` / `description`, never wrapped in a hand-written `<label>`.
 - **Actions:** right-aligned with the primary last: Cancel (secondary), other actions, primary. A destructive action sits on the far left. In a Modal they go in `footer`, which is the same row.
 - **Every dialog with fields is a `FormModal`:** creating a record (client, expense, income, project, resource, `md`) and the small prompts (new organisation, paid date, make recurring, save as template, `sm`). The body is a `<form>`, so Enter submits; Cancel · other actions · primary in the footer, a Delete in `destructive` on the far left (the column editor). The first field has `autoFocus`. While it saves, pass `submitting` (spinner on the primary, no second submit), not `submitDisabled`, which is for a form that isn't ready. A field that uses Enter itself (suggestions, tag entry) calls `preventDefault`. Tests press Enter with `pressEnter` (`src/__tests__/fixtures/form.ts`): happy-dom doesn't submit a form from a keydown.
@@ -871,8 +925,9 @@ Every data table uses `Table` (`src/components/ui/Table.tsx`). Don't write `<tab
 - **One line per row:** `singleLine` on `Table` stops cells from wrapping; a table wider than its place scrolls sideways (expenses, machines, time entries). In a narrow window, `useNarrow()` (`src/hooks/useNarrow.ts`, content under 960px) tells a list to drop details rather than hide the amount: expenses keep the category code only, in `compact`; machines drop the location.
 - **Selection:** `label` is required on `Table.SelectAll` (`t.select_all`) and `Table.Select` (`t.select_row` with the row's name), so every checkbox is named.
 - **Keyboard:** `useListNavigation` moves DOM focus onto the row (`tabindex="-1"`, the `focus-row` ring), so a screen reader reads it. It leaves keys alone on controls (buttons, links, comboboxes, radios, tabs, switches) and keys another handler already took.
-- **Rows:** a minimum height, so a row holding a 26px field or a pill is as tall as a text row. Divider line, hover tint, accent tint when selected.
+- **Rows:** a minimum height, so a row holding a field or a pill is as tall as a text row. Divider line, hover tint, accent tint when selected.
 - **Opening a row:** `onOpen` makes a single click anywhere on the row open it (pointer cursor). Clicks on checkboxes, buttons, links and fields act on themselves. Enter (`useListNavigation`) and the context menu still work. Editing grids have no `onOpen`.
+- **Rows by keyboard:** a `Table.Row` with `onOpen` is a tab stop and Enter opens it. A `data-list-row` row is driven by the list's own arrow keys instead.
 - **Row actions:** always the last column, `IconButton size="xs"` inside `Table.Actions`, shown on row hover, keyboard focus or while a menu from it is open.
 - **Numbers:** `numeric` on `Th` and `Td` right-aligns them with tabular digits.
 - **Empty:** `Table.Empty` inside the body, so the header stays. **Loading:** `TableSkeleton` with the same `density`.
@@ -880,6 +935,9 @@ Every data table uses `Table` (`src/components/ui/Table.tsx`). Don't write `<tab
 - **Totals:** `Table.Foot`, inside the table.
 - **Groups:** `Table.Group`, a collapsible row with a chevron, `SectionLabel`, a count and a total on the right.
 - No container border; the table scrolls sideways when it is too wide.
+
+- **Rows that are not a `Table`** but read as one (Tasks) are 40px too: `min-h-10`.
+- **Room for the selection bar:** `BulkActionBar` leaves 60px of space where it is rendered, so the last rows can scroll clear of it. Render it last inside the element that scrolls.
 
 Not tables: the projects card grid, notifications, dashboard widget lists and the P&L lines are lists with their own layout.
 
@@ -891,7 +949,7 @@ Shared class strings and small parts that the components are built from (`src/co
 
 | | What it is | Used by |
 |--|--|--|
-| `CONTROL_BOX` | The 26px control box: `px-2.5 py-1 text-xs leading-4 border` | Button, Input, Select trigger, FilterChip, SegmentedControl (its segments are 22px inside a 2px track, 26px in total) |
+| `CONTROL_BOX` | The 28px control box: `px-2.5 py-1.25 text-xs leading-4 border` | Button, Input, Select trigger, FilterChip, SegmentedControl (its segments are 24px inside a 2px track, 28px in total). `NavItem` and `TabItem` are rows, with their own heights |
 | `MUTED_INTERACTIVE` | Muted text that darkens on hover | NavItem, TabItem, SegmentedControl, FilterChip, SortHeader, DragHandle |
 | `SURFACE` / `SURFACE_FILL` | A raised surface with / without a border. Add the shadow per use | Popover, Modal / BulkActionBar |
 | `PILL` / `PILL_XS` | The 20px and 16px label pills | Tag, Badge, CountBadge, status pills |
@@ -925,7 +983,9 @@ From `src/components/ui/Feedback.tsx` and `Tooltip.tsx`:
 ```
 
 - **Bars:** `ProgressBar` is the one thin bar (`h-1.5`, `--color-input-bg` track, rounded fill) for progress, shares, stock levels, drive age and plan limits. The value is clamped to 0–100 (a non-number shows empty); `className` sets the width and spacing (`w-[120px]`). `color` overrides `tone` for a bar coloured by category (revenue shares) or by threshold: plan limits (menu bar Usage tab) use `--color-warning` from 75% and `--color-danger` from 90%. Never rebuild the track and fill by hand.
-- **Hints:** never use the native `title` attribute for a hint on a button or link. Use `Tooltip`, or `IconButton`, which shows its `label` as a tooltip. A tooltip that only repeats the element's `aria-label` is not linked as its description (it would be read twice); one that adds something (a shortcut) is. `title` stays only on truncated plain text, where it reveals the full text.
+- **Hints:** never use the native `title` attribute for a hint on a button or link. Use `Tooltip`, or `IconButton`, which shows its `label` as a tooltip. A tooltip that only repeats the element's `aria-label` is not linked as its description (it would be read twice); one that adds something (a shortcut) is. Text that is cut (`truncate`, `line-clamp`) takes `<Tooltip content={text} whenCut>`, which shows only when it does not fit. A disabled `Button` says why with `disabledReason`. Only an `<iframe>` has a `title`: it is its name.
+- **A tooltip stays open under the pointer,** so a long one can be read and selected; a click on it does not reach the row behind.
+- **A failure shown in place:** `ErrorCallout` (`src/components/shared/ErrorCallout.tsx`) shows a translated message and keeps the raw error behind "Copy details". Never print the raw error on screen; log it with `logError`.
 - **Asking before an action:** see [Confirmations](#confirmations).
 - **Telling the user what happened:** see [Toasts](#toasts).
 - **Nothing to show, still loading, failed to load:** see [Empty, loading and error states](#empty-loading-and-error-states).
@@ -1049,7 +1109,7 @@ await notify.progress(t.generating_pdf, work(), {          // spinner, then the 
 
 ### Toaster
 
-`<Toaster/>` (`src/components/ui/Toaster.tsx`), mounted once in `App`, bottom right: a `SURFACE` card (surface fill, header border, `rounded-xl`) with `shadow-menu`, 14px text, a `dot` in the kind's colour (a `Spinner` while loading), the description muted, the action (Undo, Copy details) as an accent link. It follows the app's light/dark setting. Its region is named by `t.toast_region_label`. Error toasts stay polite like the others: sonner 2.0.8 has no assertive option.
+`<Toaster/>` (`src/components/ui/Toaster.tsx`), mounted once in `App`, bottom right: a `SURFACE` card (surface fill, header border, `rounded-xl`) with `shadow-menu`, 14px text, a `dot` in the kind's colour (a `Spinner` while loading), the description muted, the action (Undo, Copy details) as an accent link. It follows the app's light/dark setting. Its region is named by `t.toast_region_label`. That region is polite; an error's title is also put in a visually hidden `role="alert"`, so a failure is read out at once.
 
 ---
 
@@ -1145,8 +1205,8 @@ const base = useId();
 />
 ```
 
-- **Look:** an `input-bg` track, `p-0.5 rounded-lg`. The selected segment is `surface` with a hairline shadow and `font-medium`. The others are `text-muted`.
-- **Options:** `size` is `sm` (the default, `px-3 py-1 text-xs`) or `md`. `fullWidth` stretches it and the segments share the width.
+- **Look:** an `input-bg` track, `p-0.5 rounded-lg`. The selected segment is `bg-raised` with a checkbox-border edge, a hairline shadow and `font-medium`. The others are `text-muted`.
+- **Options:** one size, 28px like every control. `fullWidth` stretches it and the segments share the width.
 - **Keyboard:** it is a radio group with one tab stop (the selected segment; the first enabled one when the value matches none). Arrow keys and Home/End move and select, skipping disabled options.
 - **When not to use it:**
   - More options, or options that need a description: use `Select` or radios.
@@ -1156,6 +1216,8 @@ const base = useId();
 ---
 
 ## Settings
+
+**Width.** Every settings page is `FORM_WIDTH` (768px) wide, set once in `SettingsPage`. The pages that are a table (expense categories, time entries) take the full width. A settings component sets no width of its own.
 
 Settings pages use `src/components/ui/Settings.tsx`. Never rebuild the card shell or its header by hand.
 
@@ -1253,16 +1315,16 @@ Every menu and select in the app uses `src/components/ui/Dropdown.tsx`. Never us
 
 **Names.** Every `Select` / `DropdownSelect` needs a name: inside `FormField` or `SettingRow` it gets one from the label; elsewhere (a toolbar, a table cell) pass `aria-label` (`t.status`, or `${t.status}: ${row.reference}` in a row). In development a select with no `aria-label`, `aria-labelledby` or `id` logs a warning. The open list and a `Dropdown`'s menu are labelled by their trigger (`aria-labelledby`); `Dropdown` and `ContextMenu` take an `aria-label` for a name of their own (ContextMenu defaults to `t.actions`).
 
-Item icons are components, drawn at 14px. A popover that holds more than commands (a preset list with delete buttons and a name field, a column header menu) builds its rows from `MenuItem` (`ui/MenuItem.tsx`: the same `MENU_ITEM` row, with `icon`, `selected` and `danger`), never raw `MENU_ITEM` buttons.
+Item icons are components, drawn at 14px. A popover that holds more than commands (a preset list with delete buttons and a name field, a column header menu) builds its rows from `MenuItem` (`ui/MenuItem.tsx`: the same `MENU_ITEM` row, with `icon`, `selected`, `danger`, `trailing` for a muted detail on the right, and `active` for the row the arrow keys are on while the focus stays in a field), never raw `MENU_ITEM` buttons.
 
-**Trigger.** One size, thin everywhere, forms included: `bg-[var(--color-input-bg)]`, no border, `px-2.5 py-1 text-xs rounded-md`, chevron 12 (the same 26px as `Button` secondary). Options:
+**Trigger.** One size, thin everywhere, forms included: `bg-[var(--color-input-bg)]`, no border, `px-2.5 py-1.25 text-xs rounded-md`, chevron 12 (the same 28px as `Button` secondary). Options:
 - `prefix="Status:"`: a muted label inside the trigger, for toolbars and page headers.
 - `variant="bare"`: no fill, no padding, no colour of its own. For table cells and status pills.
 - `fullWidth`: defaults to `true`. Pass `false` inline.
 
 **Panel.** `bg-[var(--color-surface)] border-[var(--color-border)] rounded-xl shadow-menu p-1`, min 160px, max 320px wide, 288px tall then scrolls. It renders on `<body>`, 4px under the trigger, so tables, cards and modals never clip it. It flips up when there's no room below.
 
-**Rows.** Inset: `px-2 py-1 rounded-md text-sm`, hover `bg-[var(--color-hover-row)]`. Selected: `text-accent-text font-medium bg-accent-tint` plus a check 14 on the right. Danger: `text-[var(--color-danger-text)]` on `bg-[var(--color-danger-bg)]`, always last, after a divider. Divider: `my-1 border-t border-[var(--color-border-divider)]`. Group label: the 10px uppercase section label. For any custom popover use `Popover` (its surface is `POPOVER_SURFACE`) with `MenuItem` rows, or the `MENU_ITEM`, `MENU_TONE`, `MENU_DIVIDER` and `MENU_GROUP_LABEL` classes, all from the `ui` index. A list of picks in a panel (the quick timer's project suggestions and task list) is `MenuItem` rows, the current one `selected`, never hand-rolled rows with an `accent-light` hover.
+**Rows.** Inset: `px-2 py-1 rounded-md text-sm`, hover `bg-[var(--color-hover-row)]`. Selected: `text-accent-text font-medium bg-accent-tint` plus a check 14 on the right. Danger: `text-[var(--color-danger-text)]` on `bg-[var(--color-danger-bg)]`, always last, after a divider. Divider: `my-1 border-t border-[var(--color-border-divider)]`. Group label: the 10px uppercase section label. For any custom popover use `Popover` (its surface is `POPOVER_SURFACE`) with `MenuItem` rows, and the `MENU_TONE`, `MENU_DIVIDER` and `MENU_GROUP_LABEL` classes, all from the `ui` index. A list of picks in a panel (the quick timer's project suggestions and task list) is `MenuItem` rows, the current one `selected`, never hand-rolled rows with an `accent-light` hover.
 
 **Behaviour.**
 - Search turns on by itself above 10 options.
@@ -1271,7 +1333,7 @@ Item icons are components, drawn at 14px. A popover that holds more than command
 - **Lazy options:** `onOpen` on `Select` / `DropdownSelect` runs each time the list opens (click, arrow keys, `defaultOpen`): load or refresh the options there. Not `onFocus`: WebKit doesn't focus a clicked button.
 - `Select` sends no DOM `change` event. Inside a `FormModal`, a pick (in `Select`, `DropdownSelect`, or a `Dropdown` menu action) marks the form dirty by itself; any other form that tracks dirty state with `<div onChange>` must call `markDirty()` in each Select's `onChange`.
 - Tests: open with `pickOption(trigger, "Label")` from `src/__tests__/fixtures/dropdown.ts`.
-- A popup that opens at the text caret and keeps the focus in the editor (the wiki's slash menu and link picker) is a `Popover` with the `MENU_*` row look, `role="listbox"` with `role="option"` rows; `Popover` flips above the caret or slides left instead of leaving the window, and closes when the editor scrolls. A right-click menu is always `ContextMenu`, never hand-built, and never the only way in: WebKit sends no `contextmenu` event from the keyboard, so the same items also sit behind a "more" `IconButton` (`ICONS.more`, `reveal`, also shown while the row has focus: `group-focus-within:opacity-100`) opening a `Dropdown` (the wiki explorer's article rows).
+- A popup that opens at the text caret and keeps the focus in the editor (the wiki's slash menu and link picker) is a `Popover` with `role="listbox"` and `MenuItem role="option"` rows, `active` on the current one; `Popover` flips above the caret or slides left instead of leaving the window, and closes when the editor scrolls. A right-click menu is always `ContextMenu`, never hand-built, and never the only way in: WebKit sends no `contextmenu` event from the keyboard, so the same items also sit behind a "more" `IconButton` (`ICONS.more`, `reveal`, also shown while the row has focus: `group-focus-within:opacity-100`) opening a `Dropdown` (the wiki explorer's article rows).
 
 ---
 
@@ -1300,18 +1362,32 @@ Always `layout/SidePeek` (Projects, Calendar, Machines), never a hand-built pane
 
 ## Transitions
 
-All animations respect `prefers-reduced-motion` and the app's own **Reduce motion** setting (the `reduce-motion` class on `<html>`). Under either, `index.css` cuts motion globally: animations end at once, transitions are instant and scrolling jumps; only spinners (`.animate-spin`) keep turning. Motion started from script follows the same rule through `src/lib/motion.ts` (`prefersReducedMotion()`, `scrollBehavior()` for `scrollIntoView`). Use existing CSS classes:
+All animations respect `prefers-reduced-motion` and the app's own **Reduce motion** setting (the `reduce-motion` class on `<html>`). Under either, `index.css` cuts motion globally: animations end at once, transitions are instant and scrolling jumps; only spinners (`.animate-spin`) keep turning. Motion started from script follows the same rule through `src/lib/motion.ts` (`prefersReducedMotion()`, `scrollBehavior()` for `scrollIntoView`). The times and curves are tokens in `index.css`, also available as Tailwind classes (`duration-fast`, `ease-move`). Never write a number (`duration-200`) or `transition-all`: name the property that moves.
 
-| Effect | Class | Duration |
-|--------|-------|----------|
-| Page enter | `page-transition` | 200ms |
-| Card fade-in | `animate-in` | 200ms |
-| Modal open | `modal-animate` | 200ms |
-| Peek slide | `peek-enter` / `peek-exit` | 200ms |
-| Status color change | `status-transition` | 150ms |
-| Row stagger | `stagger-in` | varies |
+| Token | Value | For |
+|-------|-------|-----|
+| `--duration-instant` | 80ms | A label that goes away |
+| `--duration-fast` | 120ms | Hover, menus, backdrops, switches; what a bare `transition-colors` takes |
+| `--duration-normal` | 200ms | Dialogs, page enter, sidebar width, progress bars |
+| `--duration-slow` | 280ms | The side peek coming in |
+| `--duration-exit` | 160ms | The side peek going out |
+| `--ease-enter` / `--ease-exit` / `--ease-move` | | Coming in / going out / changing in place |
+| `--ease-spring` | | The tick of a checkbox only |
 
-Global transition on interactive elements: `transition-colors` with `--duration-fast` (150ms).
+| Effect | Class |
+|--------|-------|
+| Page enter | `page-transition`, on the main scroll area only: never nest it |
+| Card fade-in | `animate-in` |
+| Menu, tooltip, dialog backdrop | `animate-popover` (opacity only) |
+| Dialog | `modal-animate` |
+| Peek slide | `peek-enter` / `peek-exit` |
+| Status color change | `status-transition` |
+| Row stagger | `stagger-in` |
+
+- **Closing:** `Modal` (140ms), `BulkActionBar` (120ms), `Popover` and `Tooltip` (80ms) fade out by themselves, and so does everything built on them. Just stop rendering them: `useExitFade` (`ui/exitFade.ts`) leaves an inert copy for the length of the fade, so focus and state never wait.
+- **A row that leaves a list:** `await exitRow(row)` (`lib/motion.ts`), then save. It fades (160ms) and its place closes (120ms); with reduced motion it resolves at once.
+- **Loading:** skeletons and `PageSpinner` appear after 180ms (`loading-appear`). In `QueryState`, one that has appeared stays at least 300ms, then the content fades in.
+- **Tooltips** open after 400ms, or at once while another one is open.
 
 ---
 
@@ -1369,8 +1445,9 @@ Before merging any new UI work, verify:
 - [ ] Settings sections use `SettingsCard` / `SettingRow`
 - [ ] Navigation rows use `NavItem` / `navItemClass`
 - [ ] Dialogs use `Modal` (no hand-built overlay), key hints use `Kbd`
-- [ ] Hints use `Tooltip` (no `title` on buttons/links); progress, notices, confirms and drag grips use the Feedback components
+- [ ] Hints use `Tooltip` (no native `title`), cut text `whenCut`, a disabled button `disabledReason`; progress, notices, confirms and drag grips use the Feedback components
 - [ ] Forms use `FormLayout` / `FormGrid` / `FormField` / `FormActions` (no hand-written labels or button rows)
+- [ ] Clickable rows use `ListRow`, or `MenuItem` in a floating panel
 - [ ] Data tables use `Table` (no hand-styled `<th>`/`<td>`), row actions in `Table.Actions`
 - [ ] 2–4 way choices use `SegmentedControl`
 - [ ] Tag pills use `Tag`, filter pills use `FilterChip`, number pills use `CountBadge`

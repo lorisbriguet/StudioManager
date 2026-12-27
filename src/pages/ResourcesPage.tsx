@@ -1,6 +1,32 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useChanged } from "../hooks/useChanged";
-import { ICONS, ICON_SIZE, PageHeader, Button, EmptyState, QueryState, NoResults, FormField, Select, IconButton, Tag, FilterChip, Input, Callout, FormGrid, FormModal, Table, TableSkeleton, SearchBar } from "../components/ui";
+import {
+  ICONS,
+  ICON_SIZE,
+  PageHeader,
+  Button,
+  EmptyState,
+  QueryState,
+  NoResults,
+  FormField,
+  Select,
+  IconButton,
+  Tag,
+  FilterChip,
+  Input,
+  Callout,
+  FormGrid,
+  FormModal,
+  Table,
+  TableSkeleton,
+  SearchBar,
+  SortHeader,
+  sortRows,
+  type SortState,
+  ContextMenu,
+  type ContextMenuState,
+  BulkActionBar,
+} from "../components/ui";
 import { TagInput } from "../components/shared/TagInput";
 import * as v from "../lib/validate";
 import { SavedFilterBar } from "../components/shared/SavedFilterBar";
@@ -14,12 +40,10 @@ import {
   useDeleteResource,
 } from "../db/hooks/useResources";
 import { getResourceTags } from "../db/queries/resources";
-import { SortHeader, sortRows, type SortState } from "../components/ui/SortHeader";
-import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
-import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useNewItem } from "../hooks/useNewItem";
 import { useBulkDelete } from "../hooks/useBulkDelete";
+import { plural } from "../i18n/plural";
 import { useT } from "../i18n/useT";
 import { undoableFromStore, undoTop } from "../lib/undo";
 import type { SavedFilterData, FilterCondition, FilterableField } from "../types/saved-filter";
@@ -254,7 +278,7 @@ export function ResourcesPage() {
       </QueryState>
 
       <div className="text-xs text-muted mt-3">
-        {filtered.length} {filtered.length === 1 ? t.resources_count_singular : t.resources_count_plural}
+        {plural(filtered.length, t.resources_count_one, t.resources_count_other)}
       </div>
       {ctxMenu && (
         <ContextMenu

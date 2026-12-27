@@ -6,8 +6,7 @@ import { AgentList } from "../components/agents/AgentList";
 import { Conversation } from "../components/agents/Conversation";
 import { PromptAnswer } from "../components/agents/PromptAnswer";
 import { StartAgentForm } from "../components/agents/StartAgentForm";
-import { IconButton } from "../components/ui/IconButton";
-import { Textarea } from "../components/ui/Input";
+import { IconButton, Textarea } from "../components/ui";
 import { agentGroupDotClass, agentGroupTextClass, routineRunTextClass } from "../lib/statusColors";
 import { logError } from "../lib/log";
 import { setInvokeHandler, clearInvokedCommands, invokedCommands } from "../__mocks__/tauri-api";
@@ -120,7 +119,7 @@ describe("Textarea composer", () => {
   it("highlight gives the frame the accent border", () => {
     const { rerender } = render(<Textarea variant="composer" aria-label="Message" className="f" />);
     const frame = () => screen.getByRole("textbox").closest(".f") as HTMLElement;
-    expect(frame().className).toContain("border-[var(--color-input-border)]");
+    expect(frame().className).toContain("border-checkbox-border");
     rerender(<Textarea variant="composer" aria-label="Message" className="f" highlight />);
     expect(frame().className).toMatch(/(^| )border-accent( |$)/);
   });

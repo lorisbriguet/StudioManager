@@ -3,12 +3,22 @@ import { ChevronRight, ChevronsDownUp } from "lucide-react";
 import { useT } from "../../i18n/useT";
 import { useOrgStore } from "../../stores/org-store";
 import { useWikiFolders } from "../../db/hooks/useWiki";
-import { Dropdown, SearchBar, IconButton, SECTION_LABEL, Tooltip, ICONS, ICON_SIZE, type DropdownItem } from "../ui";
+import {
+  Dropdown,
+  SearchBar,
+  IconButton,
+  SECTION_LABEL,
+  Tooltip,
+  ICONS,
+  ICON_SIZE,
+  type DropdownItem,
+  ContextMenu,
+  type ContextMenuItem,
+} from "../ui";
 import type { WikiArticleWithTags } from "../../types/wiki";
 import type { ProjectDoc } from "../../db/hooks/useProjectDocs";
 import type { WikiRef } from "../../lib/wikiTabs";
 import { colorFor } from "./wikiColors";
-import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useChanged } from "../../hooks/useChanged";
 
 /** A 36px tree row with the row hairline, like a Table row. */

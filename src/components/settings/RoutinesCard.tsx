@@ -1,6 +1,20 @@
 import { useEffect, useState } from "react";
-import { SettingRow, SettingsCard } from "../ui/Settings";
-import { Button, FIELD_LABEL, FormActions, FormField, FormLayout, ICONS, IconButton, Input, Radio, SectionLabel, Select, Textarea } from "../ui";
+import {
+  SettingRow,
+  SettingsCard,
+  Button,
+  FIELD_LABEL,
+  FormActions,
+  FormField,
+  FormLayout,
+  ICONS,
+  IconButton,
+  Input,
+  Radio,
+  SectionLabel,
+  Select,
+  Textarea,
+} from "../ui";
 import { useConfirm } from "../../lib/confirm";
 import { ModelMenu } from "../agents/ModelMenu";
 import { slugifyName, typedName } from "../agents/StartAgentForm";
@@ -288,19 +302,19 @@ function RoutineForm({
       ) : (
         <>
           <FormField label={t.routines_program} required error={errors.program}>
-            <Input value={program} onChange={(e) => setProgram(e.target.value)} />
+            <Input verbatim value={program} onChange={(e) => setProgram(e.target.value)} />
           </FormField>
           <FormField label={t.routines_args}>
             <Textarea rows={3} value={argsText} onChange={(e) => setArgsText(e.target.value)} />
           </FormField>
           <FormField label={t.routines_cwd} required error={errors.cwd}>
-            <Input value={cwd} onChange={(e) => setCwd(e.target.value)} />
+            <Input verbatim value={cwd} onChange={(e) => setCwd(e.target.value)} />
           </FormField>
         </>
       )}
 
       <FormField label={t.routines_result_link}>
-        <Input value={resultLink} onChange={(e) => setResultLink(e.target.value)} />
+        <Input verbatim value={resultLink} onChange={(e) => setResultLink(e.target.value)} />
       </FormField>
       <Choices
           name="routine-schedule"

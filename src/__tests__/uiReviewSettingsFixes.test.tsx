@@ -33,9 +33,10 @@ vi.mock("../db/queries/expenses", async (orig) => ({
 
 // ── CustomListsManager (A11) ─────────────────────────────────────────────
 const createListMutate = vi.fn();
+let listRows: { id: number; name: string }[] = [];
 const NO_ROWS: never[] = []; // stable: the manager re-syncs its local items on every new array
 vi.mock("../db/hooks/useCustomLists", () => ({
-  useCustomLists: () => ({ data: NO_ROWS }),
+  useCustomLists: () => ({ data: listRows }),
   useCustomListItems: () => ({ data: NO_ROWS }),
   useCreateCustomList: () => ({ mutateAsync: createListMutate }),
   useUpdateCustomList: () => ({ mutateAsync: vi.fn() }),
@@ -89,6 +90,25 @@ describe("CustomListsManager", () => {
     await act(async () => { fireEvent.keyDown(field, { key: "Enter" }); });
     expect(createListMutate).toHaveBeenCalledWith("Materials");
     expect((screen.getByRole("textbox", { name: t.list_name }) as HTMLInputElement).value).toBe("Materials");
+  });
+});
+
+describe("CustomListsManager by keyboard", () => {
+  beforeEach(() => { listRows = [{ id: 1, name: "Papers" }, { id: 2, name: "Inks" }]; });
+  afterEach(() => { listRows = []; });
+
+  it("each list is a button that selects it", () => {
+    render(<CustomListsManager />);
+    const inks = screen.getByRole("button", { name: "Inks" });
+    expect(inks.tagName).toBe("BUTTON");
+    fireEvent.click(inks);
+    expect(inks).toHaveAttribute("aria-current", "true");
+  });
+
+  it("a pencil renames it, as a double-click does", () => {
+    render(<CustomListsManager />);
+    fireEvent.click(screen.getAllByRole("button", { name: t.rename })[1]);
+    expect(screen.getByRole("textbox", { name: t.rename })).toHaveValue("Inks");
   });
 });
 

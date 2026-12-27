@@ -9,7 +9,7 @@ import { FieldError } from "./FormField";
  *     <InlineRename value={list.name} label={t.rename} className="flex-1 text-xs"
  *       onSave={(name) => { rename(name); setEditing(false); }}
  *       onCancel={() => setEditing(false)} />
- *   ) : <span onDoubleClick={() => setEditing(true)}>{list.name}</span>}
+ *   ) : <EditTrigger onEdit={() => setEditing(true)}>{list.name}</EditTrigger>}
  *
  * Opens focused with the text selected, and keeps the row's text size and weight
  * (pass them in `className`; the field inherits the font).

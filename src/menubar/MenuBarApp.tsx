@@ -1,6 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { BottomBar, Button, PANEL_TOP_BAR, TabItem } from "../components/ui";
-import { TabList, tabIds } from "../components/ui/TabItem";
+import { BottomBar, Button, PANEL_TOP_BAR, TabItem, TabList, tabIds } from "../components/ui";
 import { AgentsTab } from "./AgentsTab";
 import { UsageTab } from "./UsageTab";
 import { DayTab } from "./DayTab";

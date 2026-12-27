@@ -18,11 +18,27 @@ import {
 import type { WorkloadColumn } from "../types/workload";
 import { DEFAULT_WORKLOAD_COLUMNS } from "../types/workload";
 import type { ProjectStatus } from "../types/project";
-import { ContextMenu, type ContextMenuState } from "./ui/ContextMenu";
+import {
+  ContextMenu,
+  type ContextMenuState,
+  Badge,
+  Button,
+  DatePicker,
+  ICONS,
+  InlineRename,
+  PageHeader,
+  Select,
+  Textarea,
+  EmptyState,
+  QueryError,
+  DetailSkeleton,
+  ListRow,
+  ListSkeleton,
+  ProgressBar,
+  Tooltip,
+} from "./ui";
 import { useInvoices, useInvoicesByProject, useUpdateInvoice } from "../db/hooks/useInvoices";
 import { useQuotes, useQuotesByProject, useUpdateQuote } from "../db/hooks/useQuotes";
-import { Badge, Button, DatePicker, ICONS, InlineRename, PageHeader, Select, Textarea, EmptyState, QueryError, DetailSkeleton, ListSkeleton } from "./ui";
-import { ProgressBar } from "./ui/Feedback";
 import { invoiceStatusVariant, quoteStatusVariant } from "../lib/statusColors";
 import { useOpenTab } from "../hooks/useOpenTab";
 import { open as openDirectory } from "@tauri-apps/plugin-dialog";
@@ -214,15 +230,11 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
             ) : (
               <div className="divide-y divide-[var(--color-border-divider)]">
                 {projectInvoices.map((inv) => (
-                  <button
-                    key={inv.id}
-                    onClick={() => navigate(`/invoices/${inv.id}/preview`)}
-                    className="w-full flex items-center gap-2 py-1.5 text-left hover:bg-[var(--color-hover-row)] rounded-md px-1 transition-colors"
-                  >
-                    <span className="text-sm truncate">{documentDisplayRef(inv, t)}</span>
+                  <ListRow key={inv.id} onClick={() => navigate(`/invoices/${inv.id}/preview`)}>
+                    <span className="truncate">{documentDisplayRef(inv, t)}</span>
                     <InvoiceAmount invoice={inv} className="text-xs text-muted" />
                     <Badge variant={invoiceStatusVariant(inv.status)} className="ml-auto">{statusLabel(inv.status, t)}</Badge>
-                  </button>
+                  </ListRow>
                 ))}
               </div>
             )}
@@ -266,15 +278,11 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
             ) : (
               <div className="divide-y divide-[var(--color-border-divider)]">
                 {projectQuotes.map((qt) => (
-                  <button
-                    key={qt.id}
-                    onClick={() => navigate(`/quotes/${qt.id}/preview`)}
-                    className="w-full flex items-center gap-2 py-1.5 text-left hover:bg-[var(--color-hover-row)] rounded-md px-1 transition-colors"
-                  >
-                    <span className="text-sm truncate">{documentDisplayRef(qt, t)}</span>
+                  <ListRow key={qt.id} onClick={() => navigate(`/quotes/${qt.id}/preview`)}>
+                    <span className="truncate">{documentDisplayRef(qt, t)}</span>
                     <span className="text-xs text-muted">{formatMoney(qt.total, qt.currency)}</span>
                     <Badge variant={quoteStatusVariant(qt.status)} className="ml-auto">{statusLabel(qt.status, t)}</Badge>
-                  </button>
+                  </ListRow>
                 ))}
               </div>
             )}
@@ -332,9 +340,11 @@ export function ProjectDetailContent({ projectId, compact, onBack, actions }: Pr
               onCancel={() => setRenaming(false)}
             />
           ) : (
-            <button type="button" title={t.rename} onClick={() => setRenaming(true)} className="block max-w-full truncate text-left cursor-text rounded focus-accent">
-              {project.name}
-            </button>
+            <Tooltip content={t.rename}>
+              <button type="button" onClick={() => setRenaming(true)} className="block max-w-full truncate text-left cursor-text rounded focus-accent">
+                {project.name}
+              </button>
+            </Tooltip>
           )}
           back={onBack}
           meta={client && (

@@ -28,32 +28,25 @@ interface SegmentedControlProps<V extends string> {
   onChange: (value: V) => void;
   options: SegmentedOption<V>[];
   "aria-label": string;
-  size?: "sm" | "md";
   /** Stretch to the container, segments share the width. */
   fullWidth?: boolean;
   className?: string;
 }
 
-// sm is 26px tall in total, like every other control (tokens.ts CONTROL_BOX):
+// 28px tall in total, like every other control (tokens.ts CONTROL_BOX):
 //   track p-0.5            2 + 2  =  4
-//   segment py-0.5         2 + 2  =  4
+//   segment py-0.75        3 + 3  =  6
 //   segment line leading-4        = 16
 //   segment border         1 + 1  =  2
-//                                   26
-// So a segment is CONTROL_BOX with 1px less padding top and bottom (22px);
-// its border stays, transparent, so the box is the same as the others.
-const SEGMENT_BOX = CONTROL_BOX.replace("py-1", "py-0.5");
-
-const SIZE = {
-  sm: `${SEGMENT_BOX} border-transparent`,
-  md: "px-3.5 py-1.5 text-sm",
-};
+//                                   28
+// So a segment is CONTROL_BOX with 1px less padding top and bottom (24px).
+// Its border is transparent, and the checkbox edge on the selected one (3:1).
+const SEGMENT_BOX = CONTROL_BOX.replace("py-1.25", "py-0.75");
 
 export function SegmentedControl<V extends string>({
   value,
   onChange,
   options,
-  size = "sm",
   fullWidth = false,
   className = "",
   ...aria
@@ -98,12 +91,12 @@ export function SegmentedControl<V extends string>({
             tabIndex={i === tabStop ? 0 : -1}
             disabled={o.disabled}
             onClick={() => !on && onChange(o.value)}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors focus-accent disabled:opacity-40 disabled:cursor-not-allowed ${
-              SIZE[size]
+            className={`relative hit-area inline-flex items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors focus-accent disabled:opacity-50 disabled:cursor-not-allowed ${
+              SEGMENT_BOX
             } ${fullWidth ? "flex-1" : ""} ${
               on
-                ? "bg-raised text-[var(--color-text)] font-medium shadow-control"
-                : MUTED_INTERACTIVE
+                ? "bg-raised border-checkbox-border text-[var(--color-text)] font-medium shadow-control"
+                : `border-transparent ${MUTED_INTERACTIVE}`
             }`}
           >
             {o.icon}

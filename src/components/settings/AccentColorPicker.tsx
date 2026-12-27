@@ -1,5 +1,5 @@
 import type { AccentPreset } from "../../stores/app-store";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip } from "../ui";
 
 export function AccentColorPicker({
   presets,

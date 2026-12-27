@@ -96,4 +96,12 @@ describe("fatal overlay", () => {
     expect(overlay.textContent).toContain("Database initialization failed");
     expect(overlay.textContent).toContain("unable to open database file");
   });
+
+  it("follows the app's theme, not the Mac's appearance", async () => {
+    const { overlay } = await show(new Error("unable to open database file"));
+    const css = overlay.querySelector("style")!.textContent!;
+    expect(css).toContain("var(--color-bg");
+    expect(css).toContain(".dark .db-fatal");
+    expect(css).not.toContain("prefers-color-scheme");
+  });
 });

@@ -189,6 +189,7 @@ export function SynologyForm({ onDone, onCancel, connection }: ConnectionFormPro
           <FormGrid cols={3}>
             <FormField label={t.upkeep_syno_host} required span={2}>
               <Input
+                verbatim
                 value={f.host}
                 placeholder={t.upkeep_syno_host_placeholder}
                 autoFocus
@@ -200,7 +201,7 @@ export function SynologyForm({ onDone, onCancel, connection }: ConnectionFormPro
             </FormField>
           </FormGrid>
           <FormField label={t.upkeep_syno_account} required>
-            <Input value={f.account} autoComplete="off" onChange={(e) => set("account", e.target.value)} />
+            <Input verbatim value={f.account} autoComplete="off" onChange={(e) => set("account", e.target.value)} />
           </FormField>
           <FormField label={t.upkeep_password} required={!existing || needPassword} error={error ?? undefined}>
             <Input

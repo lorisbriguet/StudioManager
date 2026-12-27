@@ -1,7 +1,21 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { PDFViewer } from "@react-pdf/renderer";
 import { notify } from "../../lib/notify";
-import { Checkbox, Button, ICONS, Input, Select, IconButton, FormField, FormLayout, FormSection, FormGrid, FormGroup, FormActions } from "../ui";
+import {
+  Checkbox,
+  Button,
+  ICONS,
+  Input,
+  Select,
+  IconButton,
+  FormField,
+  FormLayout,
+  FormSection,
+  FormGrid,
+  FormGroup,
+  FormActions,
+  SegmentedControl,
+} from "../ui";
 import { InvoicePDF } from "./InvoicePDF";
 import { useT } from "../../i18n/useT";
 import {
@@ -10,7 +24,6 @@ import {
   useSetDefaultTemplate,
 } from "../../db/hooks/useInvoiceTemplates";
 import type { InvoiceTemplate } from "../../types/invoice-template";
-import { SegmentedControl } from "../ui/SegmentedControl";
 import { useBusinessProfile } from "../../db/hooks/useBusinessProfile";
 import { sampleClient, sampleInvoice, sampleLineItems, templatePreviewProfile } from "./templateSample";
 
@@ -244,7 +257,7 @@ export function TemplateEditor({ template, onSaved }: TemplateEditorProps) {
                     value={accentColor}
                     onChange={(e) => setAccentColor(e.target.value)}
                     aria-label={t.invoice_template_accent_color}
-                    className="h-6.5 w-10 cursor-pointer rounded-md border border-[var(--color-input-border)] bg-[var(--color-input-bg)] p-0.5"
+                    className="h-7 w-10 cursor-pointer rounded-md border border-checkbox-border bg-[var(--color-input-bg)] p-0.5"
                   />
                   <Input
                     value={accentColor}

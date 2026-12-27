@@ -2,8 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { createRef } from "react";
 import { Search } from "lucide-react";
-import { Input } from "../components/ui/Input";
-import { FormField } from "../components/ui/FormField";
+import { Input, FormField } from "../components/ui";
 
 afterEach(cleanup);
 
@@ -111,7 +110,7 @@ describe("Input readOnly and detected", () => {
     );
     const el = screen.getByRole("textbox", { name: "Amount" });
     expect(el.className).toContain("border-accent");
-    expect(el.className).not.toContain("border-[var(--color-input-border)]");
+    expect(el.className).not.toContain("border-checkbox-border");
     expect(el.className).not.toContain("!border");
     // The error is a variant class: it applies over the resting colour.
     expect(el.className).toContain("aria-[invalid=true]:border-danger-text");

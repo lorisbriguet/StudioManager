@@ -1,4 +1,4 @@
-import { ICONS, IconButton } from "../ui";
+import { ICONS, IconButton, ListRow } from "../ui";
 import { useT } from "../../i18n/useT";
 import { checkReason } from "../../lib/network/format";
 import { linkUrl } from "../../lib/network/model";
@@ -19,14 +19,15 @@ export function ServiceRow({ file, result }: { file: MachineFile; result?: Check
   const reason = checkReason(result, t);
   const open = () => void openMachineAttachment({ kind: "link", path_or_url: linkUrl(file.path_or_url) });
   return (
-    <div className="group flex items-center gap-1 border-b border-[var(--color-border-divider)] rounded-md hover:bg-[var(--color-hover-row)] -mx-2 px-2">
-      <button type="button" onClick={open} className="flex flex-1 min-w-0 items-center gap-2 h-10 text-left text-sm focus-accent rounded-md">
-        <span className={`dot-sm ${dotClass(result)}`} aria-hidden />
-        {result?.state === "up" && <span className="sr-only">{t.net_service_up}</span>}
-        <span className="truncate">{file.label}</span>
-        {reason && <span className="text-xs text-muted shrink-0">{reason}</span>}
-      </button>
-      <IconButton icon={ICONS.openExternal} label={t.net_open_service.replace("{label}", file.label)} size="xs" reveal onClick={open} />
-    </div>
+    <ListRow
+      onClick={open}
+      action={<IconButton icon={ICONS.openExternal} label={t.net_open_service.replace("{label}", file.label)} size="xs" reveal onClick={open} />}
+      className="min-h-10 -mx-2 border-b border-[var(--color-border-divider)]"
+    >
+      <span className={`dot-sm ${dotClass(result)}`} aria-hidden />
+      {result?.state === "up" && <span className="sr-only">{t.net_service_up}</span>}
+      <span className="truncate">{file.label}</span>
+      {reason && <span className="text-xs text-muted shrink-0">{reason}</span>}
+    </ListRow>
   );
 }

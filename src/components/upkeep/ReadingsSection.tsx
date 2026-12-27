@@ -71,7 +71,7 @@ function Disks({ machineId }: { machineId: number }) {
                 </Table.Td>
                 <Table.Td>
                   <div className="flex items-center gap-2.5">
-                    <ProgressBar className="w-[120px]" value={(years / DRIVE_LIFE_YEARS) * 100} tone={ageTone(years)} aria-label={age} />
+                    <ProgressBar className="w-30" value={(years / DRIVE_LIFE_YEARS) * 100} tone={ageTone(years)} aria-label={age} />
                     <span className="text-xs text-muted tabular-nums whitespace-nowrap">{age}</span>
                   </div>
                 </Table.Td>

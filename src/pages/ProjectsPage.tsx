@@ -9,11 +9,38 @@ import { useQuery } from "@tanstack/react-query";
 import type { Subtask } from "../types/task";
 import { useAppStore } from "../stores/app-store";
 import { useOpenTab } from "../hooks/useOpenTab";
-import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
+import {
+  ContextMenu,
+  type ContextMenuState,
+  BulkActionBar,
+  ICONS,
+  InlineRename,
+  Checkbox,
+  Button,
+  Badge,
+  PageHeader,
+  SearchBar,
+  DatePicker,
+  Input,
+  FormField,
+  FormGrid,
+  FormModal,
+  EmptyState,
+  QueryState,
+  CardGridSkeleton,
+  Select,
+  FilterChip,
+  ProgressBar,
+  HEADING_2,
+  Card,
+  CARD_GAP,
+  CARD_LINK,
+  CARD_CONTROL,
+  revealClass,
+} from "../components/ui";
 import { useStartAgentOn } from "../hooks/useStartAgentOn";
 import { useNewItem } from "../hooks/useNewItem";
 import { agentMenuItems } from "../lib/agentStart";
-import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { SavedFilterBar } from "../components/shared/SavedFilterBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useListNavigation } from "../hooks/useListNavigation";
@@ -24,7 +51,6 @@ import type { ProjectStatus } from "../types/project";
 import { effectivePriority, type TaskPriority } from "../types/task";
 import { useT } from "../i18n/useT";
 import type { UIKey } from "../i18n/ui";
-import { ICONS, InlineRename, Checkbox, Button, Badge, PageHeader, SearchBar, DatePicker, Input, FormField, FormGrid, FormModal, EmptyState, QueryState, CardGridSkeleton, Select, FilterChip, ProgressBar, HEADING_2, Card, CARD_GAP, CARD_LINK, CARD_CONTROL, revealClass } from "../components/ui";
 import { undoable, deleteWithUndo } from "../lib/undo";
 import { confirmDelete } from "../lib/confirm";
 import { useBulkDelete } from "../hooks/useBulkDelete";
@@ -371,6 +397,16 @@ export function ProjectsPage() {
         </div>
         )}
         </QueryState>
+        <BulkActionBar
+          count={bulk.count}
+          onClear={bulk.clearSelection}
+          actions={[
+            { label: t.mark_active, icon: ICONS.markActive, onClick: () => bulkSetStatus("active") },
+            { label: t.mark_completed, icon: ICONS.markDone, onClick: () => bulkSetStatus("completed") },
+            { label: t.mark_on_hold, icon: ICONS.onHold, onClick: () => bulkSetStatus("on_hold") },
+            { label: t.delete, icon: ICONS.delete, onClick: bulkDelete, danger: true },
+          ]}
+        />
       </div>
 
       {ctxMenu && (
@@ -404,17 +440,6 @@ export function ProjectsPage() {
           <ProjectDetailContent key={peekId} projectId={peekId} compact />
         </SidePeek>
       )}
-
-      <BulkActionBar
-        count={bulk.count}
-        onClear={bulk.clearSelection}
-        actions={[
-          { label: t.mark_active, icon: ICONS.markActive, onClick: () => bulkSetStatus("active") },
-          { label: t.mark_completed, icon: ICONS.markDone, onClick: () => bulkSetStatus("completed") },
-          { label: t.mark_on_hold, icon: ICONS.onHold, onClick: () => bulkSetStatus("on_hold") },
-          { label: t.delete, icon: ICONS.delete, onClick: bulkDelete, danger: true },
-        ]}
-      />
     </div>
   );
 }

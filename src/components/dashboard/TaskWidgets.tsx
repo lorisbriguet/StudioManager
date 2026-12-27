@@ -2,8 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import { ICONS, ICON_SIZE } from "../ui/icons";
-import { StatTile } from "../ui/StatTile";
+import { ICONS, ICON_SIZE, StatTile, EmptyState, ListSkeleton } from "../ui";
 import { useProjects } from "../../db/hooks/useProjects";
 // V1.11 C1: task-list widgets (today, overdue, deadlines, this-week, stale,
 // free-days, recently-completed) use useVisibleTasks so tasks of cancelled/
@@ -15,10 +14,10 @@ import { todayLocalISO } from "../../utils/localDate";
 import { getSubtasksWithDueDate } from "../../db/queries/tasks";
 import { effectivePriority } from "../../types/task";
 import { useChartTheme } from "../../hooks/useChartTheme";
+import { useAppStore } from "../../stores/app-store";
+import { shortWeekdayNames } from "../../lib/monthNames";
 import { useT } from "../../i18n/useT";
 import { WidgetShell, WidgetTitle } from "./WidgetShell";
-import { EmptyState } from "../ui/EmptyState";
-import { ListSkeleton } from "../ui/Skeleton";
 import { qk } from "../../db/queryKeys";
 import { useNow } from "../../hooks/useNow";
 import { KPI_TILE, PriorityDot } from "./widgetParts";
@@ -239,16 +238,16 @@ export function WeeklyStreak() {
 
 // ── Phase 18: Busiest day of week ──
 
-const DAY_NAMES_MON = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 export function BusiestDay() {
   const { data: tasks } = useAllTasks();
   const chart = useChartTheme();
   const t = useT();
+  const language = useAppStore((s) => s.language);
 
   const data = useMemo(() => {
+    const names = shortWeekdayNames(language);
     const counts = [0, 0, 0, 0, 0, 0, 0]; // Mon(0)-Sun(6)
-    if (!tasks) return DAY_NAMES_MON.map((name) => ({ name, count: 0 }));
+    if (!tasks) return names.map((name) => ({ name, count: 0 }));
     for (const task of tasks) {
       if (task.due_date) {
         const jsDay = new Date(task.due_date + "T00:00:00").getDay(); // 0=Sun
@@ -256,8 +255,8 @@ export function BusiestDay() {
         counts[monIdx]++;
       }
     }
-    return DAY_NAMES_MON.map((name, i) => ({ name, count: counts[i] }));
-  }, [tasks]);
+    return names.map((name, i) => ({ name, count: counts[i] }));
+  }, [tasks, language]);
 
   return (
     <WidgetShell>
@@ -266,8 +265,8 @@ export function BusiestDay() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 10, fill: chart.tickFill }} width={25} axisLine={false} tickLine={false} />
+            <XAxis dataKey="name" tick={chart.tick} axisLine={false} tickLine={false} />
+            <YAxis tick={chart.tick} width={25} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={chart.tooltipStyle} />
             <Bar dataKey="count" fill="var(--color-accent)" radius={[4, 4, 0, 0]} name={t.tasks_due} />
           </BarChart>

@@ -39,9 +39,9 @@ def add(cat, name, path, props, prev, dd=None, kw=""):
     E.append(dict(cat=cat, name=name, path=path, props=props, prev=prev, dd=dd, kw=kw))
 
 # Controls
-add("Controls", "Button", "ui/Button.tsx", "variant primary · secondary · outline · danger · link; icon; loading; type defaults to \"button\". One size, 26px.",
+add("Controls", "Button", "ui/Button.tsx", "variant primary · secondary · outline · danger · link; icon; loading; type defaults to \"button\". One size, 28px.",
     f'<div class="row">{btn("New invoice","primary","plus")}{btn("Cancel","secondary")}{btn("Export","outline")}{btn("Delete","danger")}<span class="btn link">View all</span></div>', "button", "cta action submit")
-add("Controls", "IconButton", "ui/IconButton.tsx", "icon, label (tooltip + aria-label, required); size sm 26px · xs 20px; tone; color; reveal on row hover; active.",
+add("Controls", "IconButton", "ui/IconButton.tsx", "icon, label (tooltip + aria-label, required); size sm 28px · xs 20px; tone; color; reveal on row hover; active.",
     f'<div class="row">{ib("more")}{ib("pencil")}{ib("trash","sm","danger")}<span class="sep"></span>{ib("x","xs")}{ib("plus","xs")}</div>', "iconbutton", "icon only")
 add("Controls", "Input", "ui/Input.tsx", "variant default · bare · inline; numeric; unit; icon + onClear; width xs 64 · sm 96 · md 144; readOnly; detected.",
     f'<div class="col">{fld("Fondation Artvis")}<div class="row">{fld("980.50","num w-md","",'<span class="unit">CHF</span>')}{fld("10","num w-xs","",'<span class="unit">%</span>')}</div>{fld("Linked to “Statuses”","ro")}</div>', "inputs", "text field number unit")
@@ -61,7 +61,7 @@ add("Controls", "Toggle", "ui/Toggle.tsx", "On/off switch with role=switch; size
     '<div class="col"><span class="tg on"><i></i>Round time entries</span><span class="tg"><i></i>Auto-backup</span></div>', None, "switch")
 add("Controls", "SegmentedControl", "ui/SegmentedControl.tsx", "2–4 way choice, one tab stop, arrow keys; size sm · md; fullWidth.",
     '<span class="seg"><span class="on">Month</span><span>Week</span><span>Day</span></span>', None, "tabs switch view")
-add("Controls", "FilterChip", "ui/FilterChip.tsx", "Toggle pill with aria-pressed; count; tag colour when filtering by tag. 26px like other controls.",
+add("Controls", "FilterChip", "ui/FilterChip.tsx", "Toggle pill with aria-pressed; count; tag colour when filtering by tag. 28px like other controls.",
     '<div class="row"><span class="chip on">Active <b>3</b></span><span class="chip">On hold</span><span class="chip">Done</span></div>', "pills", "filter pill")
 
 # Labels
@@ -75,9 +75,9 @@ add("Labels", "Kbd · Tooltip", "ui/Kbd.tsx · ui/Tooltip.tsx", "Key hints; styl
     '<div class="row"><span class="kbd">⌘</span><span class="kbd">K</span><span class="tip">Delete invoice</span></div>', None, "shortcut hint")
 
 # Type & headings
-add("Headings", "PageHeader", "ui/PageHeader.tsx", "Level-1 title; back (with unsaved-changes check); meta line; leading (calendar arrows); actions; compact bar for previews.",
+add("Headings", "PageHeader", "ui/PageHeader.tsx", "Level-1 title; back (with unsaved-changes check); meta line; leading (photo); actions; compact bar for previews.",
     f'<div class="ph"><div class="row nowrap">{ib("back")}<span class="h1">Key visual 2027</span><span class="grow"></span>{btn("Delete","danger")}</div><span class="phm">Alder Finch · due 12.12.2026</span></div>', "headings", "title header back")
-add("Headings", "PanelTitle · PeekHeader · SidebarTitle", "ui/PanelTitle.tsx · ui/PeekHeader.tsx · ui/SidebarTitle.tsx", "Level-2 title (14px semibold) with count and action; peek panel bar (close left, open full page right); sidebar level-1 title.",
+add("Headings", "PanelTitle · PeekHeader", "ui/PanelTitle.tsx · ui/PeekHeader.tsx", "Level-2 title (14px semibold) with count and action; peek panel bar (close left, open full page right).",
     f'<div class="col"><div class="row nowrap"><span class="h2">Revenue by client</span><span class="lcnt">12</span><span class="grow"></span><span class="btn link">View all</span></div><div class="peek">{ib("x","xs")}<span class="grow"></span><span class="btn link">Open full page</span></div></div>', "headings", "title heading")
 add("Headings", "Type scale", "ui/tokens.ts", "HEADING_1 20px semibold tight · HEADING_2 14px semibold · label 10px uppercase · body 14px · small 12px · STAT_VALUE 20px.",
     '<div class="col"><span class="h1">Invoices</span><span class="h2">Recurring invoices</span><span class="lbl">Year 2026</span><span class="body">Body text, 14px.</span><span class="small">Small text, 12px muted.</span></div>', "headings", "font size typography")
@@ -147,7 +147,7 @@ add("Labels", "Colour tokens", "src/index.css · lib/themeTokens.ts", "Borders b
 CATS = ["Controls", "Labels", "Headings", "Surfaces", "Forms", "Data", "Navigation", "Patterns"]
 
 TOKENS = [
-    ("CONTROL_BOX", "26px control box", "Button, Input, Select trigger, FilterChip, SegmentedControl"),
+    ("CONTROL_BOX", "28px control box", "Button, Input, Select trigger, FilterChip, SegmentedControl"),
     ("MUTED_INTERACTIVE", "Muted text that darkens on hover", "NavItem, TabItem, SortHeader, FilterChip"),
     ("SURFACE · SURFACE_FILL · POPOVER_SURFACE", "Raised surfaces", "Modal, Popover, BulkActionBar, Toaster"),
     ("PILL · PILL_XS", "20px and 16px label pills", "Tag, Badge, CountBadge, status pills"),
@@ -163,7 +163,7 @@ COLORS = [("bg", "--color-bg"), ("surface", "--color-surface"), ("input-bg", "--
           ("border-header", "--color-border-header"), ("input-border", "--color-input-border"), ("text", "--color-text"), ("muted", "--color-muted"),
           ("accent", "--color-accent"), ("success", "--color-success-text"), ("warning", "--color-warning-text"), ("danger", "--color-danger-text")]
 RULES = [
-    ("Sizes", "One 26px control height. IconButton 26 / 20px. Pills 20 / 16px. Table rows 40 / 32px. Modal 400 / 560 / full."),
+    ("Sizes", "One 28px control height. IconButton 28 / 20px. Pills 20 / 16px. Table rows 40 / 32px. Modal 400 / 560 / full."),
     ("Type", "Two heading sizes (20px page, 14px card) and the 10px label. No 12, 16 or 18px titles."),
     ("Spacing", "12px inside forms, 24px between form blocks, 16px between cards, 16 / 12px card padding."),
     ("Actions", "Right-aligned, primary last, destructive far left. The verb on the button, never OK or Yes."),
@@ -243,7 +243,7 @@ h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.02em; text-
 .q { flex: 1 1 220px; min-width: 0; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 8px; background: var(--color-input-bg); border: 1px solid var(--color-input-border); color: var(--color-muted); }
 .q input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--color-text); outline: none; }
 .fchips { display: flex; flex-wrap: wrap; gap: 4px; }
-.fchip { font: inherit; font-size: 12px; height: 26px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--color-input-border); background: transparent; color: var(--color-muted); cursor: pointer; }
+.fchip { font: inherit; font-size: 12px; height: 28px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--color-input-border); background: transparent; color: var(--color-muted); cursor: pointer; }
 .fchip:hover { color: var(--color-text); }
 .fchip.on { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
 .seg-t { display: inline-flex; background: var(--color-input-bg); border-radius: 6px; padding: 2px; gap: 2px; }
@@ -273,13 +273,13 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .row.nowrap { flex-wrap: nowrap; width: 100%; }
 .col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; max-width: 280px; }
 .grow { flex: 1; } .sep { width: 1px; height: 18px; background: var(--color-border-header); margin: 0 4px; }
-.btn { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; font-size: 12px; font-weight: 500; border-radius: 6px; border: 1px solid transparent; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font-size: 12px; font-weight: 500; border-radius: 6px; border: 1px solid transparent; white-space: nowrap; }
 .btn.primary { background: var(--color-accent); color: #fff; } .btn.secondary { background: var(--color-input-bg); color: var(--color-text-secondary); }
 .btn.outline { border-color: var(--color-input-border); color: var(--color-muted); } .btn.danger { border-color: color-mix(in srgb, var(--color-danger-text) 30%, transparent); color: var(--color-danger-text); }
 .btn.link { padding: 0; height: auto; color: var(--color-accent); }
-.ib { display: inline-grid; place-items: center; border-radius: 6px; color: var(--color-muted); } .ib.sm { width: 26px; height: 26px; } .ib.xs { width: 20px; height: 20px; border-radius: 4px; }
+.ib { display: inline-grid; place-items: center; border-radius: 6px; color: var(--color-muted); } .ib.sm { width: 28px; height: 28px; } .ib.xs { width: 20px; height: 20px; border-radius: 4px; }
 .ib:hover, .ib.sm:first-child { background: var(--color-hover-row); color: var(--color-text); } .ib.danger:hover { color: var(--color-danger-text); }
-.fld { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; font-size: 12px; border-radius: 6px; background: var(--color-input-bg); border: 1px solid var(--color-input-border); color: var(--color-text); width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; }
+.fld { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font-size: 12px; border-radius: 6px; background: var(--color-input-bg); border: 1px solid var(--color-input-border); color: var(--color-text); width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; }
 .fld .fv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .fld.ph .fv, .fv.ph { color: var(--color-muted); }
 .fld.num .fv { text-align: right; font-variant-numeric: tabular-nums; } .fld.num-l .fv { font-variant-numeric: tabular-nums; }
 .fld .unit, .fld .lead, .fld .trail { color: var(--color-muted); display: inline-flex; }
@@ -304,7 +304,7 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .seg { display: inline-flex; background: var(--color-input-bg); border-radius: 6px; padding: 2px; gap: 2px; font-size: 12px; }
 .seg span { height: 22px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 4px; color: var(--color-muted); }
 .seg .on { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
-.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12px; border: 1px solid var(--color-input-border); color: var(--color-muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 99px; font-size: 12px; border: 1px solid var(--color-input-border); color: var(--color-muted); }
 .chip.on { background: var(--color-accent); border-color: var(--color-accent); color: #fff; } .chip b { font-weight: 500; opacity: .85; }
 .pill { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 99px; font-size: 12px; font-weight: 500; background: var(--color-input-bg); color: var(--color-text-secondary); white-space: nowrap; }
 .pill.success { background: var(--color-success-bg); color: var(--color-success-text); } .pill.warning { background: var(--color-warning-bg); color: var(--color-warning-text); }
@@ -354,9 +354,9 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 @keyframes pulse { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 .nav { display: flex; align-items: center; gap: 8px; width: 180px; height: 28px; padding: 0 10px; border-radius: 6px; font-size: 13px; color: var(--color-muted); }
 .nav.on { background: var(--color-hover-row); color: var(--color-text); font-weight: 500; }
-.tab { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; font-size: 12px; border-radius: 6px; color: var(--color-muted); white-space: nowrap; }
+.tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; font-size: 12px; border-radius: 6px; color: var(--color-muted); white-space: nowrap; }
 .tab.on { background: var(--color-surface); color: var(--color-text); box-shadow: 0 0 0 1px var(--color-border-header); }
-.ic2 { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--color-muted); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border-header) inset; }
+.ic2 { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--color-muted); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border-header) inset; }
 .iren { font-size: 14px; border-bottom: 1px solid var(--color-accent); padding: 0 2px; }
 /* Reference sections */
 .ref { border: 1px solid var(--color-border-header); border-radius: 12px; background: var(--color-surface); overflow: hidden; }

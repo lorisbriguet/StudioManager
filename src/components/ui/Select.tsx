@@ -30,7 +30,6 @@ export interface SelectProps {
   disabled?: boolean;
   id?: string;
   name?: string;
-  title?: string;
   placeholder?: string;
   /** bare: no fill, for table cells */
   variant?: "default" | "bare";

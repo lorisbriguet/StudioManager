@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Input } from "./ui/Input";
-import { FormField } from "./ui/FormField";
-import { FormGrid, FormModal } from "./ui/Form";
-import { Radio } from "./ui/Checkbox";
+import { Input, FormField, FormGrid, FormModal, Radio } from "./ui";
 import { createOrganisation, DEFAULT_ORG_PREFS, type Organisation } from "../lib/orgs";
 import { useOrgStore } from "../stores/org-store";
 import { useTimerActions } from "../hooks/useTimerActions";

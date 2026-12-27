@@ -2,10 +2,8 @@ import { useState } from "react";
 import type { SelectOption } from "../../types/workload";
 import { TAG_COLOR_NAMES } from "../../lib/tagColors";
 import { useT } from "../../i18n/useT";
-import { Popover } from "../ui/Popover";
-import { Tag } from "../ui/Tag";
+import { Popover, MenuItem, Tag, Input, ICONS, ICON_SIZE } from "../ui";
 
-import { Input, ICONS, ICON_SIZE } from "../ui";
 interface Props {
   options: SelectOption[];
   value: string[];
@@ -71,31 +69,25 @@ export function SelectTagPicker({
           placeholder={t.search_or_create}
         />
       </div>
-      <div className="max-h-48 overflow-y-auto">
+      <div className="max-h-48 overflow-y-auto px-1 pb-1">
         {filtered.map((opt) => {
           const selected = value.includes(opt.value);
           return (
-            <button
+            <MenuItem
               key={opt.value}
+              selected={selected}
+              aria-pressed={selected}
+              trailing={selected && <ICONS.close size={ICON_SIZE.control} />}
               onClick={() => toggle(opt.value)}
-              className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-[var(--color-hover-row)] ${
-                selected ? "bg-[var(--color-hover-row)]" : ""
-              }`}
             >
               <Tag name={opt.value} color={opt.color} />
-              {selected && (
-                <ICONS.close size={ICON_SIZE.control} className="ml-auto text-muted shrink-0" />
-              )}
-            </button>
+            </MenuItem>
           );
         })}
         {search.trim() && !options.some((o) => o.value === search.trim()) && (
-          <button
-            onClick={createOption}
-            className="w-full text-left px-3 py-2 text-sm text-accent-text hover:bg-[var(--color-hover-row)]"
-          >
+          <MenuItem icon={ICONS.add} onClick={createOption}>
             {t.create} &quot;{search.trim()}&quot;
-          </button>
+          </MenuItem>
         )}
       </div>
     </Popover>

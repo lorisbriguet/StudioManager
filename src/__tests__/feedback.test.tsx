@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
-import { ProgressBar, Callout, ConfirmButton, DragHandle } from "../components/ui/Feedback";
-import { Tooltip } from "../components/ui/Tooltip";
+import { ProgressBar, Callout, ConfirmButton, DragHandle, Tooltip } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 
 afterEach(cleanup);
@@ -81,6 +80,8 @@ describe("Tooltip", () => {
     act(() => vi.advanceTimersByTime(450));
     expect(screen.getByRole("tooltip")).toHaveTextContent("Open full page");
     fireEvent.mouseLeave(link);
+    // Stays for a moment, so that the pointer can reach it
+    act(() => vi.advanceTimersByTime(150));
     expect(screen.queryByRole("tooltip")).toBeNull();
     vi.useRealTimers();
   });

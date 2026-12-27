@@ -1,10 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { PageHeader } from "../components/ui/PageHeader";
-import { PeekHeader } from "../components/ui/PeekHeader";
-import { SidebarTitle } from "../components/ui/SidebarTitle";
-import { PanelTitle } from "../components/ui/PanelTitle";
-import { HEADING_1, HEADING_2 } from "../components/ui/tokens";
+import { PageHeader, PeekHeader, PanelTitle, HEADING_1, HEADING_2 } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 
 beforeEach(() => {
@@ -80,13 +76,6 @@ describe("PeekHeader", () => {
     fireEvent.click(second);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onOpenFull).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("SidebarTitle", () => {
-  it("is the page h1 at level 1", () => {
-    render(<SidebarTitle>Settings</SidebarTitle>);
-    expect(screen.getByRole("heading", { level: 1, name: "Settings" }).className).toContain(HEADING_1);
   });
 });
 

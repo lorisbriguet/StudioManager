@@ -9,7 +9,7 @@ import { formatDisplayDateTime } from "../../utils/formatDate";
 import { briefingLines } from "../../lib/agents";
 import { useNow } from "../../hooks/useNow";
 import { useBriefingStatus } from "../../hooks/useBriefingStatus";
-import { Badge, Button, EmptyState, ICONS, SegmentedControl } from "../ui";
+import { Badge, Button, EmptyState, ICONS, SegmentedControl, Tooltip } from "../ui";
 import { FileCaptureForm } from "./FileCaptureForm";
 
 /** A capture is tried this many times by the brief session, then it shows as failed. */
@@ -118,9 +118,9 @@ function CaptureItem({ capture: c, selected, onFile, onDismiss, onRestore, onBri
       }`}
     >
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p title={c.text} className="text-sm line-clamp-2 whitespace-pre-wrap">
-          {c.text}
-        </p>
+        <Tooltip content={c.text} whenCut>
+          <p className="text-sm line-clamp-2 whitespace-pre-wrap">{c.text}</p>
+        </Tooltip>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
           <span>{t[SOURCE_KEYS[c.source]]}</span>
           <span aria-hidden>·</span>

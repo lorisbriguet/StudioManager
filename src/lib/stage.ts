@@ -1,4 +1,4 @@
-import type { BadgeVariant } from "../components/ui/Badge";
+import type { BadgeVariant } from "../components/ui";
 import type { Agent } from "./agents";
 import type { OpenLink } from "../db/queries/taskAgents";
 import type { TaskStage } from "../types/task";

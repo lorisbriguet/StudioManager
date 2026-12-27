@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { StatTile } from "../ui/StatTile";
+import { StatTile, EmptyState, ListSkeleton } from "../ui";
 import { useRevenueByClient } from "../../db/hooks/useFinance";
 import { useInvoices } from "../../db/hooks/useInvoices";
 import { useClients } from "../../db/hooks/useClients";
@@ -7,8 +7,6 @@ import { toLocalISO } from "../../utils/localDate";
 import { useT } from "../../i18n/useT";
 import { useDashboardYear } from "./DashboardYearContext";
 import { WidgetShell, WidgetTitle } from "./WidgetShell";
-import { EmptyState } from "../ui/EmptyState";
-import { ListSkeleton } from "../ui/Skeleton";
 import { KPI_TILE, formatCHF } from "./widgetParts";
 
 // ── Phase 18: Top client ──

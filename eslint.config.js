@@ -48,6 +48,17 @@ const noDbInUi = {
     };
   },
 };
+// Shared components come from the ui index (see "Shared Components" in
+// DESIGN-SYSTEM.md); only the files of src/components/ui import each other.
+const SONNER_PATH = {
+  name: 'sonner',
+  message: 'Use notify from src/lib/notify.ts (see "Toasts" in DESIGN-SYSTEM.md).',
+};
+const UI_FILE_PATTERN = {
+  regex: '/ui/[^/]+$',
+  message: 'Import from the ui index (src/components/ui), not from a component file.',
+};
+const OFF_SCALE_TEXT = '/text-\\[(?!10px\\])[0-9.]+(px|rem|em)\\]/';
 const studio = { rules: { 'no-inline-query-key': noInlineQueryKey, 'no-db-in-ui': noDbInUi } };
 
 export default tseslint.config(
@@ -94,14 +105,7 @@ export default tseslint.config(
       // DESIGN-SYSTEM.md.
       'no-restricted-imports': [
         'error',
-        {
-          paths: [
-            {
-              name: 'sonner',
-              message: 'Use notify from src/lib/notify.ts (see "Toasts" in DESIGN-SYSTEM.md).',
-            },
-          ],
-        },
+        { paths: [SONNER_PATH], patterns: [UI_FILE_PATTERN] },
       ],
       // Icons: sizes come from ICON_SIZE (src/components/ui/icons.ts) and
       // glyphs are lucide icons, never text. See "Icon Sizes" in DESIGN-SYSTEM.md.
@@ -115,6 +119,12 @@ export default tseslint.config(
         {
           selector: 'JSXText[value=/[✓✔✕✖✗]/]',
           message: 'Use a lucide icon (ICONS.done, ICONS.close), not a text glyph.',
+        },
+        // Text sizes: text-xl, text-sm, text-xs and the 10px label, see "Scale
+        // rule" in DESIGN-SYSTEM.md.
+        {
+          selector: `Literal[value=${OFF_SCALE_TEXT}], TemplateElement[value.raw=${OFF_SCALE_TEXT}]`,
+          message: 'Off-scale text size. Use text-xl, text-sm or text-xs (10px is for small labels only).',
         },
         // Money: formatMoney (src/lib/money.ts), see "Money as text" in DESIGN-SYSTEM.md.
         {
@@ -148,6 +158,11 @@ export default tseslint.config(
     // Tests build their own keys
     files: ['src/**/*.test.{ts,tsx}', 'src/__tests__/**'],
     rules: { 'studio/no-inline-query-key': 'off' },
+  },
+  {
+    // The ui files import each other directly, never through their own index
+    files: ['src/components/ui/**'],
+    rules: { 'no-restricted-imports': ['error', { paths: [SONNER_PATH] }] },
   },
   {
     // The only two files that may import sonner

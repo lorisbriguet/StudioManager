@@ -45,15 +45,15 @@
   --color-text-secondary: #374151;
   --color-surface: #ffffff;
   /* Borders by role: divider (rows, sections) < border (surface edge:
-     cards, menus, dialogs, table header) < input-border (control edge) */
+     cards, menus, dialogs, table header) < input-border (dashed boxes,
+     code, Kbd). Control edges are checkbox-border */
   --color-border-divider: #f3f3f3;
   --color-border: #e8e8e8;
   --color-input-border: #d4d4d4;
   --color-input-bg: #f5f5f5;
   --color-hover-row: #f8f8f8;
-  /* Checkbox edge: 3:1 against bg, surface and the box's own input-bg fill
-     (a control boundary, unlike field borders, which the field's own fill
-     already outlines) */
+  /* Control edge (checkboxes, fields, outline buttons, chips, the selected
+     segment): 3:1 against bg, surface and an input-bg fill */
   --color-checkbox-border: #8a8a8a;
   /* The Toggle's off track: the same control-boundary grey, 3:1 on bg and
      surface. A var, so .dark and themes follow it. */
@@ -72,7 +72,9 @@
   --color-accent-text: color-mix(in srgb, var(--color-accent) 60%, var(--color-text));
   /* Accent derivatives, so they follow the accent at runtime */
   --color-accent-border: color-mix(in srgb, var(--color-accent) 30%, transparent);
-  --color-focus-ring: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  /* The focus ring: solid, and dark enough (light mode) or light enough (dark)
+     to be 3:1 on every fill, whatever the accent. */
+  --color-focus-ring: var(--color-accent-text);
   /* Overlays */
   --color-scrim: rgba(0, 0, 0, 0.4);
   --color-overlay-hover: rgba(0, 0, 0, 0.1);
@@ -92,6 +94,26 @@
   --color-tag-orange-bg: #ffedd5;  --color-tag-orange-text: #c2410c;
   --color-tag-teal-bg: #ccfbf1;    --color-tag-teal-text: #0f766e;
   --color-tag-gray-bg: #f3f4f6;    --color-tag-gray-text: #5f6672;
+}
+
+/* ─── Targets ───
+   A control drawn under 24px keeps its look and grows what can be clicked:
+   a centred ::after of at least --hit-min each way. The element needs a
+   position (add `relative` unless it is already absolute), and 24px between
+   the centres of two neighbours. */
+:root {
+  --hit-min: 24px;
+}
+@utility hit-area {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--hit-min));
+    height: max(100%, var(--hit-min));
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* ─── Shadows, tints, focus ───
@@ -456,19 +478,38 @@ button:focus-visible:not(.focus-accent),
 
 /* ─── Animation tokens ─── */
 :root {
-  --duration-fast: 150ms;
+  --duration-instant: 80ms;
+  --duration-fast: 120ms;
   --duration-normal: 200ms;
-  --duration-slow: 300ms;
+  --duration-slow: 280ms;
+  --duration-exit: 160ms;
+  --delay-loading: 180ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-move: cubic-bezier(0.2, 0, 0, 1);
+  /* The tick of a checkbox only */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The same as Tailwind classes: duration-fast, delay-normal, ease-move… A bare
+   transition-colors takes the fast one. */
+@theme inline reference {
+  --transition-duration-instant: var(--duration-instant);
+  --transition-duration-fast: var(--duration-fast);
+  --transition-duration-normal: var(--duration-normal);
+  --transition-duration-slow: var(--duration-slow);
+  --transition-delay-normal: var(--duration-normal);
+  --ease-enter: var(--ease-enter);
+  --ease-exit: var(--ease-exit);
+  --ease-move: var(--ease-move);
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-move);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --duration-fast: 0ms; --duration-normal: 0ms; --duration-slow: 0ms; }
-  .skeleton { animation: none; }
+  :root { --duration-instant: 0ms; --duration-fast: 0ms; --duration-normal: 0ms; --duration-slow: 0ms; --duration-exit: 0ms; }
 }
-.reduce-motion { --duration-fast: 0ms; --duration-normal: 0ms; --duration-slow: 0ms; }
-.reduce-motion .skeleton { animation: none; }
+.reduce-motion { --duration-instant: 0ms; --duration-fast: 0ms; --duration-normal: 0ms; --duration-slow: 0ms; --duration-exit: 0ms; }
 
 /* Reduced motion, everywhere: animations end at once, transitions are instant,
    scrolling jumps. Spinners keep turning (they show work, not decoration). */
@@ -477,6 +518,7 @@ button:focus-visible:not(.focus-accent),
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }
@@ -485,16 +527,20 @@ button:focus-visible:not(.focus-accent),
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
   scroll-behavior: auto !important;
 }
 
-/* ─── Global transitions (Notion-like smooth feel) ─── */
-table tbody tr {
-  transition: background-color var(--duration-fast) ease;
-}
+/* ─── Global transitions (Notion-like smooth feel) ───
+   In the base layer: a transition class on the element wins. */
+@layer base {
+  table tbody tr {
+    transition: background-color var(--duration-fast) var(--ease-move);
+  }
 
-button, a, select, [role="button"] {
-  transition: color var(--duration-fast) ease, background-color var(--duration-fast) ease, border-color var(--duration-fast) ease, opacity var(--duration-fast) ease;
+  button, a, select, [role="button"] {
+    transition: color var(--duration-fast) var(--ease-move), background-color var(--duration-fast) var(--ease-move), border-color var(--duration-fast) var(--ease-move), opacity var(--duration-fast) var(--ease-move);
+  }
 }
 
 /* ─── Animations ─── */
@@ -503,16 +549,35 @@ button, a, select, [role="button"] {
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-in {
-  animation: fade-in var(--duration-normal) var(--ease-out);
+  animation: fade-in var(--duration-normal) var(--ease-enter);
 }
 
-/* Floating panels (menus, dropdowns, pickers): a plain fade, no movement. */
+/* Floating panels (menus, dropdowns, pickers) and the backdrop of a dialog: a
+   plain fade, no movement. */
 @keyframes popover-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 .animate-popover {
-  animation: popover-in 100ms ease-out;
+  animation: popover-in var(--duration-fast) var(--ease-enter);
+}
+
+/* What a closed panel leaves for the length of its fade (ui/exitFade.ts) */
+.exit-copy {
+  pointer-events: none !important;
+}
+.exit-copy, .exit-copy * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* A skeleton or page spinner shows only when the load takes longer than the
+   delay; the content that takes its place fades in (useLoadingHold). */
+.loading-appear {
+  animation: popover-in var(--duration-fast) var(--ease-enter) var(--delay-loading) both;
+}
+.content-appear > * {
+  animation: popover-in var(--duration-fast) var(--ease-enter);
 }
 
 /* Agent working indicator: three dots pulsing in turn */
@@ -530,7 +595,7 @@ button, a, select, [role="button"] {
   to { opacity: 1; transform: translateY(0); }
 }
 .page-transition {
-  animation: page-enter var(--duration-normal) var(--ease-out);
+  animation: page-enter var(--duration-normal) var(--ease-enter);
 }
 
 /* Checkbox pop */
@@ -543,25 +608,9 @@ button, a, select, [role="button"] {
   animation: check-pop var(--duration-normal) var(--ease-spring);
 }
 
-/* Checkmark stroke draw */
-@keyframes stroke-draw {
-  from { stroke-dashoffset: 20; }
-  to { stroke-dashoffset: 0; }
-}
-.stroke-draw {
-  stroke-dasharray: 20;
-  animation: stroke-draw var(--duration-normal) var(--ease-out);
-}
-
-/* Strikethrough sweep */
-@keyframes strike-sweep {
-  from { width: 0; }
-  to { width: 100%; }
-}
-
 /* Status pill crossfade */
 .status-transition {
-  transition: background-color var(--duration-normal) ease, color var(--duration-normal) ease;
+  transition: background-color var(--duration-normal) var(--ease-move), color var(--duration-normal) var(--ease-move);
 }
 
 /* Modal open */
@@ -570,19 +619,14 @@ button, a, select, [role="button"] {
   to { opacity: 1; transform: scale(1); }
 }
 .modal-animate {
-  animation: modal-open var(--duration-normal) var(--ease-out);
+  animation: modal-open var(--duration-normal) var(--ease-enter);
 }
 @keyframes bulk-bar-in {
-  from { opacity: 0; transform: translateX(-50%) translateY(12px); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .bulk-bar-animate {
-  animation: bulk-bar-in var(--duration-normal) var(--ease-spring);
-}
-
-/* Sidebar active indicator */
-.sidebar-indicator {
-  transition: transform var(--duration-normal) var(--ease-spring);
+  animation: bulk-bar-in var(--duration-normal) var(--ease-enter);
 }
 
 /* Staggered fade-in for dashboard widgets (opacity-only to avoid overriding grid transform) */
@@ -592,18 +636,7 @@ button, a, select, [role="button"] {
 }
 .stagger-in {
   opacity: 0;
-  animation: stagger-fade var(--duration-slow) var(--ease-out) forwards;
-}
-
-/* Task row exit animation (when checked off in filtered view) */
-@keyframes task-exit {
-  0% { opacity: 1; transform: translateX(0); max-height: 60px; }
-  60% { opacity: 0; transform: translateX(16px); max-height: 60px; }
-  100% { opacity: 0; transform: translateX(16px); max-height: 0; padding-top: 0; padding-bottom: 0; }
-}
-.task-exit {
-  animation: task-exit 500ms var(--ease-out) forwards;
-  overflow: hidden;
+  animation: stagger-fade var(--duration-slow) var(--ease-enter) forwards;
 }
 
 /* Side peek slide-in / slide-out (width + opacity for smooth card reflow) */
@@ -628,10 +661,10 @@ button, a, select, [role="button"] {
   }
 }
 .peek-enter {
-  animation: peek-in var(--duration-slow) var(--ease-out) forwards;
+  animation: peek-in var(--duration-slow) var(--ease-enter) forwards;
 }
 .peek-exit {
-  animation: peek-out var(--duration-slow) var(--ease-out) forwards;
+  animation: peek-out var(--duration-exit) var(--ease-exit) forwards;
   pointer-events: none;
 }
 
@@ -645,15 +678,6 @@ button, a, select, [role="button"] {
   background: linear-gradient(90deg, var(--color-input-bg) 25%, var(--color-surface) 37%, var(--color-input-bg) 63%);
   background-size: 800px 100%;
   animation: shimmer 1.8s ease-in-out infinite;
-}
-
-/* Drag item lift */
-.drag-lift {
-  transition: box-shadow var(--duration-fast) ease, transform var(--duration-fast) ease;
-}
-.drag-lift:active, .drag-lift.dragging {
-  box-shadow: var(--shadow-menu);
-  transform: scale(1.02);
 }
 
 /* ─── Tiptap editor ─── */
