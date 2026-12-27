@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { buildUpkeepOverview } from "../lib/upkeep/overview";
 import type { Consumable, Machine, Subscription, UpkeepItem } from "../types/upkeep";
 import type { UpkeepOverview } from "../lib/upkeep/overview";
+import { addInterval } from "../utils/recurringDates";
+import { todayLocalISO } from "../utils/localDate";
 
 const markDone = vi.fn();
 const snooze = vi.fn();
@@ -143,6 +145,32 @@ describe("DueList", () => {
     ]);
     fireEvent.click(within(menu).getByText("3 days"));
     expect(snooze).toHaveBeenCalledWith(expect.objectContaining({ id: 7, days: 3 }));
+  });
+});
+
+describe("snoozing", () => {
+  const snoozeOf = (next_due_on: string) => {
+    snooze.mockClear();
+    const rows = buildUpkeepOverview({ ...base, machines: [machine()], items: [item({ id: 7, next_due_on })] }).due;
+    render(<MemoryRouter><DueList rows={rows} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Snooze" }));
+    fireEvent.click(within(screen.getByRole("menu")).getByText("1 day"));
+    return snooze.mock.calls[0][0] as { from: string };
+  };
+
+  it("counts from today for an overdue item", () => {
+    expect(snoozeOf("2020-01-01").from).toBe(todayLocalISO());
+  });
+
+  // From today, one day would land before the due date and change nothing.
+  it("counts from the due date for an item that isn't due yet", () => {
+    const soon = addInterval(todayLocalISO(), 5, "day", 1);
+    const rows = [{ item: item({ id: 7, next_due_on: soon }), machine: machine(), state: "soon" as const, due: soon }];
+    snooze.mockClear();
+    render(<MemoryRouter><DueList rows={rows} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Snooze" }));
+    fireEvent.click(within(screen.getByRole("menu")).getByText("1 day"));
+    expect(snooze).toHaveBeenCalledWith(expect.objectContaining({ from: soon }));
   });
 });
 

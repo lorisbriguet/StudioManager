@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { setInvokeHandler } from "../__mocks__/tauri-api";
 import { useAppStore } from "../stores/app-store";
 import { useOrgStore } from "../stores/org-store";
 import { uiLabels } from "../i18n/ui";
@@ -153,3 +154,17 @@ describe("Select inside a FormModal", () => {
   });
 });
 
+
+// 3-30: the texts of the Backup category.
+describe("backup texts", () => {
+  it("say what is kept, and show dates in the chosen format and language", async () => {
+    const at = new Date(2026, 10, 3, 14, 5).getTime();
+    setInvokeHandler((cmd) => (cmd === "snapshot_taken_at" ? at : null));
+    useAppStore.setState({ language: "FR", dateFormat: "dd.MM.yyyy", autoBackupInterval: 1440, lastAutoBackup: at });
+    renderPage("backup");
+    expect(screen.queryByText(/N derniers/)).toBeNull();
+    expect(screen.getByText("Dernière : 03.11.2026 14:05")).toBeInTheDocument();
+    expect(await screen.findByText("Pris le 03.11.2026 14:05")).toBeInTheDocument();
+    setInvokeHandler(null);
+  });
+});

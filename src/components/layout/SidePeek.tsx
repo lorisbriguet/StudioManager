@@ -5,10 +5,25 @@ import { useChanged } from "../../hooks/useChanged";
 
 export const PEEK_MIN = 20;
 export const PEEK_MAX = 70;
+/** In pixels: the panel's content is cut below this, and the list beside it needs the rest. */
+const PEEK_MIN_PX = 420;
+const LIST_MIN_PX = 345;
 const PEEK_STEP = 5;
 const WIDTH_KEY = "peekWidth";
 
 const clamp = (pct: number) => Math.max(PEEK_MIN, Math.min(PEEK_MAX, pct));
+
+/** `clamp`, and within the pixel limits of a row this wide. The list's room wins when both don't fit. */
+function clampIn(rowWidth: number, pct: number): number {
+  if (!rowWidth) return clamp(pct);
+  const least = (PEEK_MIN_PX / rowWidth) * 100;
+  const most = ((rowWidth - LIST_MIN_PX) / rowWidth) * 100;
+  return clamp(Math.min(Math.max(pct, least), most));
+}
+
+/** The same limits in CSS, for a window that is resized or a width saved in a wider one. */
+const PANEL_MAX_WIDTH = `calc(100% - ${LIST_MIN_PX}px)`;
+const PANEL_MIN_WIDTH = `min(${PEEK_MIN_PX}px, ${PANEL_MAX_WIDTH})`;
 
 function readWidth(): number {
   try {
@@ -46,6 +61,7 @@ const OPEN_LAYERS = '[role="dialog"][aria-modal="true"], [role="menu"], [role="l
  *   or to whatever had focus when the peek opened.
  * - `resizable` adds the divider: drag it, or focus it (Tab) and use Left/Right,
  *   Home/End. The width (20–70%) is remembered across launches.
+ * - Never narrower than 420px, and the list beside it keeps at least 340px.
  * - Keys inside the panel stay there: `useListNavigation` ignores them (`data-side-peek`).
  */
 export function SidePeek({
@@ -137,8 +153,10 @@ export function SidePeek({
     return () => document.removeEventListener("keydown", onKey);
   }, [close]);
 
+  const rowWidth = () => dividerRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
+
   const applyWidth = (pct: number) => {
-    const next = clamp(pct);
+    const next = clampIn(rowWidth(), pct);
     setWidth(next);
     saveWidth(next);
   };
@@ -149,7 +167,7 @@ export function SidePeek({
     if (!container) return;
     const pctAt = (x: number) => {
       const rect = container.getBoundingClientRect();
-      return clamp(((rect.right - x) / rect.width) * 100);
+      return clampIn(rect.width, ((rect.right - x) / rect.width) * 100);
     };
     const onMove = (ev: PointerEvent) => {
       if (panelRef.current) panelRef.current.style.width = `${pctAt(ev.clientX)}%`;
@@ -170,9 +188,11 @@ export function SidePeek({
   // The divider sits left of the panel: Left widens the panel, Right narrows it.
   const onDividerKeyDown = (e: ReactKeyboardEvent) => {
     const step = e.shiftKey ? PEEK_STEP * 2 : PEEK_STEP;
+    // From the width on screen, which the limits may have moved from the saved one.
+    const shown = clampIn(rowWidth(), width);
     const next =
-      e.key === "ArrowLeft" ? width + step
-      : e.key === "ArrowRight" ? width - step
+      e.key === "ArrowLeft" ? shown + step
+      : e.key === "ArrowRight" ? shown - step
       : e.key === "Home" ? PEEK_MIN
       : e.key === "End" ? PEEK_MAX
       : null;
@@ -207,8 +227,8 @@ export function SidePeek({
         role="region"
         aria-label={t.side_peek}
         tabIndex={-1}
-        className={`shrink-0 min-w-0 outline-none ${resizable ? "" : "w-1/2"} ${closing ? "peek-exit overflow-hidden" : "peek-enter overflow-y-auto"} ${className}`}
-        style={resizable ? { width: `${width}%` } : undefined}
+        className={`shrink-0 outline-none ${resizable ? "" : "w-1/2"} ${closing ? "peek-exit overflow-hidden" : "peek-enter overflow-y-auto"} ${className}`}
+        style={{ width: resizable ? `${width}%` : undefined, minWidth: PANEL_MIN_WIDTH, maxWidth: PANEL_MAX_WIDTH }}
         onAnimationEnd={(e) => { if (closing && e.target === e.currentTarget) onClose(); }}
       >
         <PeekHeader onClose={close} onOpenFull={onOpenFull} />

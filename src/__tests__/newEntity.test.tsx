@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { useState } from "react";
 import { newEntityFor, requestNewItem, takeNewItemRequest } from "../lib/newEntity";
@@ -13,6 +13,9 @@ import { useAppStore } from "../stores/app-store";
 vi.mock("../db/hooks/useClients", () => ({ useClients: () => ({ data: [] }) }));
 vi.mock("../db/hooks/useProjects", () => ({ useProjects: () => ({ data: [] }) }));
 vi.mock("../db/hooks/useInvoices", () => ({ useInvoices: () => ({ data: [] }) }));
+vi.mock("../db/hooks/useUpkeep", () => ({
+  useMachines: () => ({ data: [{ id: 9, name: "Large format printer", maker: "Acme", model: "P900" }] }),
+}));
 
 /** A list page that opens its form on a new-item request. */
 function FormPage({ path }: { path: string }) {
@@ -28,7 +31,7 @@ describe("newEntityFor", () => {
   it("maps every list page to its new item", () => {
     expect(newEntityFor("/invoices")).toEqual({ kind: "route", to: "/invoices/new" });
     expect(newEntityFor("/quotes")).toEqual({ kind: "route", to: "/quotes/new" });
-    for (const p of ["/clients", "/projects", "/expenses", "/income", "/wiki"]) {
+    for (const p of ["/clients", "/projects", "/expenses", "/income", "/wiki", "/resources"]) {
       expect(newEntityFor(p)).toEqual({ kind: "form", path: p });
     }
     expect(newEntityFor("/tasks")).toEqual({ kind: "task", projectId: null });
@@ -98,6 +101,7 @@ describe("Palette New actions", () => {
         <Routes>
           <Route path="/" element={<div />} />
           <Route path="/clients" element={<FormPage path="/clients" />} />
+          <Route path="/upkeep/machines/:id" element={<div data-testid="machine" />} />
           <Route path="/invoices/new" element={<div data-testid="new-invoice" />} />
           <Route path="/projects/:id" element={<div />} />
         </Routes>
@@ -125,8 +129,33 @@ describe("Palette New actions", () => {
 
   it("lists New task, quote, income and article", () => {
     renderPalette("/");
-    for (const label of ["New Task", "New Quote", "New Income", "New article"]) {
+    for (const label of ["New Task", "New Quote", "New Income", "New Article"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+  });
+
+  it("finds a machine and opens its page", async () => {
+    renderPalette("/");
+    fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: "large format" } });
+    fireEvent.click(await screen.findByText("Large format printer"));
+    await waitFor(() => expect(screen.getByTestId("machine")).toBeInTheDocument());
+  });
+
+  it("opens with an empty search after it was closed with a query in it", async () => {
+    renderPalette("/");
+    const input = () => screen.getByPlaceholderText(/search/i) as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: "zzz" } });
+    act(() => useAppStore.getState().closeCommandPalette());
+    await waitFor(() => expect(screen.queryByPlaceholderText(/search/i)).toBeNull());
+    act(() => useAppStore.setState({ commandPaletteOpen: true }));
+    expect(input().value).toBe("");
+  });
+
+  it("names its keys in the app's language", () => {
+    useAppStore.setState({ language: "FR" });
+    renderPalette("/");
+    expect(screen.queryByText("select")).toBeNull();
+    expect(screen.getByText("ouvrir")).toBeInTheDocument();
+    useAppStore.setState({ language: "EN" });
   });
 });

@@ -72,7 +72,7 @@ Built with **Tauri v2** (Rust backend) and **React** (TypeScript frontend), it d
 - Recurring invoice templates (monthly, quarterly, biannual, annual) — create from any invoice via "Make recurring...", manage templates with pause/resume
 - Due recurring drafts generate at launch, daily while the app stays open, or on demand via "Generate now"
 - Bulk PDF export — select multiple invoices and export all PDFs to a chosen folder
-- Editable PO number field, VOID overlay for cancelled invoices
+- Editable PO number field, VOID stamp (in the invoice's language) on cancelled invoices, without a payment part
 - Draft reference deferral — reference generated only on send
 - Configurable footer text, bank details, and payment terms in PDF
 - Customizable templates — accent color, font, logo position, margins, field visibility, column order
@@ -172,7 +172,7 @@ Built with **Tauri v2** (Rust backend) and **React** (TypeScript frontend), it d
 - **Notifications** — persistent in-app notifications with unread badges
 - **Backup System** — automatic and manual backups with configurable paths
 - **Multiple Activities** — manage activities with French and English names in Settings; invoices/quotes print the client's language and charts group them as one
-- **Sidebar Keyboard Navigation** — arrow keys to navigate between pages
+- **Sidebar Keyboard Navigation** — arrow keys move between pages while a sidebar link has the focus
 - **Bilingual UI** — English and French interface
 - **Auto-Updater** — check for updates and install from within the app
 - **Offline-first** — all data stored locally in SQLite, no internet required

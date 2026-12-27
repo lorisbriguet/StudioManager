@@ -8,7 +8,7 @@ import { getAllSubtasks } from "../db/queries/tasks";
 import { useQuery } from "@tanstack/react-query";
 import type { Subtask } from "../types/task";
 import { useAppStore } from "../stores/app-store";
-import { useTabStore } from "../stores/tab-store";
+import { useOpenTab } from "../hooks/useOpenTab";
 import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
 import { useStartAgentOn } from "../hooks/useStartAgentOn";
 import { useNewItem } from "../hooks/useNewItem";
@@ -24,7 +24,7 @@ import type { ProjectStatus } from "../types/project";
 import { effectivePriority, type TaskPriority } from "../types/task";
 import { useT } from "../i18n/useT";
 import type { UIKey } from "../i18n/ui";
-import { ICONS, Checkbox, Button, Badge, PageHeader, SearchBar, DatePicker, Input, FormField, FormGrid, FormModal, EmptyState, QueryState, CardGridSkeleton, Select, FilterChip, ProgressBar, HEADING_2, Card, CARD_GAP, CARD_LINK, CARD_CONTROL, revealClass } from "../components/ui";
+import { ICONS, InlineRename, Checkbox, Button, Badge, PageHeader, SearchBar, DatePicker, Input, FormField, FormGrid, FormModal, EmptyState, QueryState, CardGridSkeleton, Select, FilterChip, ProgressBar, HEADING_2, Card, CARD_GAP, CARD_LINK, CARD_CONTROL, revealClass } from "../components/ui";
 import { undoable, deleteWithUndo } from "../lib/undo";
 import { confirmDelete } from "../lib/confirm";
 import { useBulkDelete } from "../hooks/useBulkDelete";
@@ -55,8 +55,9 @@ export function ProjectsPage() {
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
   const navigate = useNavigate();
-  const openTab = useTabStore((s) => s.openTab);
+  const openTab = useOpenTab();
   const projectOpenMode = useAppStore((s) => s.projectOpenMode);
+  const [renamingId, setRenamingId] = useState<number | null>(null);
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState<{ id: number; name: string }> | null>(null);
   const [showForm, setShowForm] = useState(false);
   // Cmd+N and the palette's New project open the form (lib/newEntity.ts).
@@ -319,9 +320,22 @@ export function ProjectsPage() {
                       }`}
                     />
                     <h2 className={`${HEADING_2} leading-tight truncate`}>
-                      <button type="button" className={`${CARD_LINK} truncate max-w-full`} onClick={() => handleProjectClick(p.id)}>
-                        {p.name}
-                      </button>
+                      {renamingId === p.id ? (
+                        <InlineRename
+                          value={p.name}
+                          label={t.rename}
+                          className={CARD_CONTROL}
+                          onSave={(name) => {
+                            updateProject.mutate({ id: p.id, data: { name } });
+                            setRenamingId(null);
+                          }}
+                          onCancel={() => setRenamingId(null)}
+                        />
+                      ) : (
+                        <button type="button" className={`${CARD_LINK} truncate max-w-full`} onClick={() => handleProjectClick(p.id)}>
+                          {p.name}
+                        </button>
+                      )}
                     </h2>
                   </div>
                   <Badge variant={projectStatusVariant(p.status)} className="shrink-0 ml-2">
@@ -366,7 +380,8 @@ export function ProjectsPage() {
           onClose={() => setCtxMenu(null)}
           items={[
             { label: t.view_details, icon: ICONS.preview, onClick: () => navigate(`/projects/${ctxMenu.item.id}`) },
-            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => openTab(`/projects/${ctxMenu.item.id}`, ctxMenu.item.name) },
+            { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => void openTab(`/projects/${ctxMenu.item.id}`, ctxMenu.item.name) },
+            { label: t.rename, icon: ICONS.edit, onClick: () => setRenamingId(ctxMenu.item.id) },
             ...agentMenuItems(agentsOn, startAgentOn, { kind: "project", id: ctxMenu.item.id }),
             { label: "", divider: true, onClick: () => {} },
             { label: t.delete, icon: ICONS.delete, danger: true, onClick: async () => {

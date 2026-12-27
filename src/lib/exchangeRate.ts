@@ -4,9 +4,14 @@ const SUPPORTED_CURRENCIES = ["CHF", "EUR", "USD", "GBP", "CAD", "AUD", "JPY", "
 export type Currency = typeof SUPPORTED_CURRENCIES[number];
 export const currencies: readonly Currency[] = SUPPORTED_CURRENCIES;
 
+// The host must be in the CSP (connect-src in src-tauri/tauri.conf.json).
+const RATE_API = "https://api.frankfurter.dev/v1";
+
 interface RateCache {
   rates: Record<string, number>;
   fetchedAt: number;
+  /** The day the rates were published, as Frankfurter says it. */
+  day: string | null;
 }
 
 // One entry per Frankfurter path: "latest" or a past "YYYY-MM-DD".
@@ -31,7 +36,7 @@ function ratePath(date: string | null | undefined): string {
 
 /**
  * Fetch exchange rate from CHF to target currency (or reverse).
- * Uses frankfurter.app free API. Returns rate relative to CHF.
+ * Uses the free Frankfurter API (European Central Bank rates). Returns rate relative to CHF.
  * e.g. getExchangeRate("EUR") returns how many EUR per 1 CHF.
  *
  * With a `date` (YYYY-MM-DD: the invoice or expense date) it returns that
@@ -54,7 +59,9 @@ export async function getExchangeRate(currency: Currency, date?: string | null):
 
   try {
     const resp = await fetch(
-      `https://api.frankfurter.app/${path}?from=CHF&to=${SUPPORTED_CURRENCIES.filter((c) => c !== "CHF").join(",")}`
+      `${RATE_API}/${path}?from=CHF&to=${SUPPORTED_CURRENCIES.filter((c) => c !== "CHF").join(",")}`,
+      // A moved service must fail here as it does under the CSP.
+      { redirect: "error" }
     );
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
@@ -64,12 +71,21 @@ export async function getExchangeRate(currency: Currency, date?: string | null):
     if (!isValidRate(rate)) return null;
     // Only cache once the requested rate proved valid — a failed or
     // malformed fetch must never poison the cache.
-    cache.set(path, { rates: rates as Record<string, number>, fetchedAt: Date.now() });
+    const day = typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date) ? data.date : null;
+    cache.set(path, { rates: rates as Record<string, number>, fetchedAt: Date.now(), day });
     return rate;
   } catch {
     // Offline or API error: no rate. The caller decides how to surface it.
     return null;
   }
+}
+
+/**
+ * The day the rate getExchangeRate gave for `date` was published (the last
+ * working day before a weekend). Null until that rate has been fetched.
+ */
+export function exchangeRateDay(date?: string | null): string | null {
+  return cache.get(ratePath(date))?.day ?? null;
 }
 
 /**

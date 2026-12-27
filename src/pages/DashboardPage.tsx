@@ -4,7 +4,7 @@ import type { Layout } from "react-grid-layout";
 import { ChevronDown, Lock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useClients } from "../db/hooks/useClients";
-import { useDashboardStore, WIDGET_CATALOG, DASHBOARD_BREAKPOINTS, DASHBOARD_COLS, isFullWidthLayout, presetJson, presetLayout, type WidgetType, type DashboardWidget } from "../stores/dashboard-store";
+import { useDashboardStore, WIDGET_CATALOG, DASHBOARD_BREAKPOINTS, DASHBOARD_COLS, isFullWidthLayout, twoColumnLayout, presetJson, presetLayout, differsFromPreset, type WidgetType, type DashboardWidget } from "../stores/dashboard-store";
 import type { LayoutItem } from "react-grid-layout";
 import { renderWidget } from "../components/dashboard/widgets";
 import { ErrorBoundary } from "react-error-boundary";
@@ -14,12 +14,13 @@ import { VatThresholdCallout } from "../components/dashboard/VatThresholdCallout
 import { ICONS, ICON_SIZE, MenuItem, PageHeader, Button, EmptyState, Select, Popover, IconButton, SectionLabel, AddRow, Card } from "../components/ui";
 import { MENU_ITEM, MENU_DIVIDER } from "../components/ui/Dropdown";
 import { useT } from "../i18n/useT";
-import { deleteWithUndo } from "../lib/undo";
-import { notify } from "../lib/notify";
+import { deleteWithUndo, pushUndoable } from "../lib/undo";
 import { useDashboardPresets, useCreateDashboardPreset, useUpdateDashboardPreset, useDeleteDashboardPreset } from "../db/hooks/useDashboardPresets";
 import "react-grid-layout/css/styles.css";
 
 const ROW_HEIGHT = 40;
+/** twoColumnLayout is written in 12 columns, so the narrower grids have 12 too. */
+const GRID_COLS = { ...DASHBOARD_COLS, md: DASHBOARD_COLS.lg, sm: DASHBOARD_COLS.lg };
 
 function lockSelection() {
   document.body.classList.add("grid-interacting");
@@ -87,7 +88,11 @@ function PresetDropdown() {
     });
   };
 
-  const displayName = activePresetId !== null ? activePresetName : t.custom_layout;
+  // Moving, resizing, adding and removing count alike: the preset keeps its name, marked as modified.
+  const activePreset = presets?.find((p) => p.id === activePresetId);
+  const modified = activePreset !== undefined && differsFromPreset(activePreset.layout_json, widgets, layout);
+  const displayName =
+    activePresetId === null ? t.custom_layout : modified ? t.preset_modified.replace("{name}", activePresetName) : activePresetName;
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -211,9 +216,14 @@ export function DashboardPage() {
     });
   }, [widgets, layout]);
 
-  // Below full width the dashboard is view-only: the grid shows a squeezed
-  // copy of the saved layout, so there is nothing the user could arrange.
+  // Below full width the dashboard is view-only: it shows a two-column copy
+  // of the saved layout, so there is nothing the user could arrange.
   const editable = isFullWidthLayout(width);
+
+  const layouts = useMemo(() => {
+    const narrow = twoColumnLayout(layout);
+    return { lg: layout, md: narrow, sm: narrow };
+  }, [layout]);
 
   // Save only what the user arranged, after a drag or resize at full width.
   // onLayoutChange also fires when the grid fits the layout to a narrower
@@ -316,9 +326,9 @@ export function DashboardPage() {
       {!isFirstRun && mounted && width > 0 && (
         <ResponsiveGridLayout
           width={width}
-          layouts={{ lg: layout }}
+          layouts={layouts}
           breakpoints={DASHBOARD_BREAKPOINTS}
-          cols={DASHBOARD_COLS}
+          cols={GRID_COLS}
           rowHeight={ROW_HEIGHT}
           onDragStart={lockSelection}
           onDragStop={handleInteractionStop}
@@ -342,7 +352,11 @@ export function DashboardPage() {
                 onClick={() => {
                   const item = layout.find((l) => l.i === widget.id);
                   removeWidget(widget.id);
-                  notify.undo(t.widget_removed, () => restoreWidget(widget, item));
+                  pushUndoable(t.widget_removed, {
+                    label: t.widget_removed,
+                    execute: () => restoreWidget(widget, item),
+                    redo: () => removeWidget(widget.id),
+                  });
                 }}
                 className="absolute top-1 right-1 z-10"
               />

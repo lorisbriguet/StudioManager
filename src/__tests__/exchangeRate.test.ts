@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import tauriConf from "../../src-tauri/tauri.conf.json";
 
 // getExchangeRate keeps a module-level rates cache — import a fresh copy of
 // the module in every test so one test's cache never leaks into another.
@@ -145,7 +146,7 @@ describe("getExchangeRate on a document date", () => {
     const getExchangeRate = await freshGetExchangeRate();
 
     await expect(getExchangeRate("EUR", "2026-03-14")).resolves.toBe(0.94);
-    expect(url(fetchMock, 0)).toMatch(/^https:\/\/api\.frankfurter\.app\/2026-03-14\?from=CHF&to=/);
+    expect(url(fetchMock, 0)).toMatch(/^https:\/\/api\.frankfurter\.dev\/v1\/2026-03-14\?from=CHF&to=/);
   });
 
   it("uses the latest rate for today, a later day, no date or a malformed one", async () => {
@@ -176,5 +177,31 @@ describe("getExchangeRate on a document date", () => {
     await expect(getExchangeRate("EUR", "2026-06-15")).resolves.toBe(0.93);
     await expect(getExchangeRate("EUR", "2026-01-15")).resolves.toBe(0.95);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the rate service", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  // The app may only reach the hosts in its CSP. A service that moves and
+  // redirects is refused there, so the called address must itself be allowed.
+  it("calls a host the app's CSP allows, and refuses a redirect", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(GOOD_RATES));
+    vi.stubGlobal("fetch", fetchMock);
+    const getExchangeRate = await freshGetExchangeRate();
+    await getExchangeRate("EUR");
+
+    const connectSrc = tauriConf.app.security.csp.split(";").find((d) => d.trim().startsWith("connect-src"))!.trim().split(/\s+/);
+    expect(connectSrc).toContain(new URL(String(fetchMock.mock.calls[0][0])).origin);
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: "error" });
+  });
+
+  it("knows the day a rate was published: Friday's for a Saturday", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse({ date: "2026-03-13", ...GOOD_RATES })));
+    vi.resetModules();
+    const { getExchangeRate, exchangeRateDay } = await import("../lib/exchangeRate");
+    expect(exchangeRateDay("2026-03-14")).toBeNull();
+    await getExchangeRate("EUR", "2026-03-14");
+    expect(exchangeRateDay("2026-03-14")).toBe("2026-03-13");
   });
 });

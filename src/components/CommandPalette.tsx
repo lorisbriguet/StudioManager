@@ -13,6 +13,8 @@ import { Modal, Kbd, ICONS, ICON_SIZE, ICON_STROKE, MENU_GROUP_LABEL } from "./u
 import { useClients } from "../db/hooks/useClients";
 import { useProjects } from "../db/hooks/useProjects";
 import { useInvoices } from "../db/hooks/useInvoices";
+import { useMachines } from "../db/hooks/useUpkeep";
+import { useChanged } from "../hooks/useChanged";
 import { pickableClients } from "../types/client";
 
 export function CommandPalette() {
@@ -24,9 +26,13 @@ export function CommandPalette() {
   const t = useT();
   const [search, setSearch] = useState("");
 
+  // However it was closed (Esc, a click outside, Cmd+K), it opens empty.
+  if (useChanged(open) && open) setSearch("");
+
   const { data: clients } = useClients();
   const { data: projects } = useProjects();
   const { data: invoices } = useInvoices();
+  const { data: machines } = useMachines();
 
   // Cmd+K to toggle
   useEffect(() => {
@@ -43,7 +49,6 @@ export function CommandPalette() {
   const go = async (path: string) => {
     // Close first so the unsaved-changes dialog isn't shown under the palette
     close();
-    setSearch("");
     if (await confirmIfDirty(path)) navigate(path);
   };
 
@@ -56,13 +61,11 @@ export function CommandPalette() {
       // on a project page it preselects that project, like Cmd+N there.
       const here = newEntityFor(location.pathname);
       close();
-      setSearch("");
       useAppStore.getState().openNewTask(here?.kind === "task" ? here.projectId : entity.projectId);
     } else if (entity.kind === "route") {
       await go(entity.to);
     } else {
       close();
-      setSearch("");
       if (!(await confirmIfDirty(page))) return;
       requestNewItem(page);
       navigate(page);
@@ -149,6 +152,21 @@ export function CommandPalette() {
             </Command.Group>
           )}
 
+          {/* Machines search */}
+          {machines && machines.length > 0 && (
+            <Command.Group heading={<GroupHeading>{t.upkeep_tab_machines}</GroupHeading>}>
+              {machines.map((m) => (
+                <PaletteItem
+                  key={m.id}
+                  icon={ICONS.upkeep}
+                  label={m.name}
+                  subtitle={[m.maker, m.model].filter(Boolean).join(" ")}
+                  onSelect={() => go(`/upkeep/machines/${m.id}`)}
+                />
+              ))}
+            </Command.Group>
+          )}
+
           {/* Invoices search */}
           {invoices && invoices.length > 0 && (
             <Command.Group heading={<GroupHeading>{t.invoices}</GroupHeading>}>
@@ -170,15 +188,15 @@ export function CommandPalette() {
         <div className="flex items-center gap-4 px-4 py-2 border-t border-[var(--color-border-divider)] text-[10px] text-muted">
           <span className="flex items-center gap-1">
             <Kbd>&uarr;&darr;</Kbd>
-            navigate
+            {t.palette_navigate}
           </span>
           <span className="flex items-center gap-1">
             <Kbd>&crarr;</Kbd>
-            select
+            {t.palette_open}
           </span>
           <span className="flex items-center gap-1">
             <Kbd>Esc</Kbd>
-            close
+            {t.palette_close}
           </span>
         </div>
       </Command>

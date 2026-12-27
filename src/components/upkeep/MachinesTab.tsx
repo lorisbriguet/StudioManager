@@ -4,6 +4,7 @@ import { Badge, Button, EmptyState, ICONS, PanelTitle, QueryState, Table, TableS
 import { SidePeek } from "../layout/SidePeek";
 import { MachineDetail } from "./MachineDetail";
 import { MachineForm } from "./MachineForm";
+import { useNarrow } from "../../hooks/useNarrow";
 import { useT } from "../../i18n/useT";
 import { useActiveUpkeepItems, useMachines } from "../../db/hooks/useUpkeep";
 import { machineStatusVariant } from "../../lib/statusColors";
@@ -17,6 +18,7 @@ export function MachinesTab() {
   const t = useT();
   const lang = useAppStore((s) => s.language);
   const navigate = useNavigate();
+  const [listRef, narrow] = useNarrow<HTMLDivElement>();
   const machinesQuery = useMachines();
   const machines = machinesQuery.data ?? [];
   const { data: items = [] } = useActiveUpkeepItems();
@@ -38,17 +40,17 @@ export function MachinesTab() {
 
   return (
     <div className="flex">
-      <div className="flex-1 min-w-0">
+      <div ref={listRef} className="flex-1 min-w-0">
         <PanelTitle title={t.upkeep_tab_machines} count={machines.length} action={addButton} className="mb-2" />
         <QueryState query={machinesQuery} skeleton={<TableSkeleton columns={5} />} errorMessage={t.load_error_upkeep}>
         {() => (
-        <Table>
+        <Table singleLine>
           <Table.Head>
             <Table.Th>{t.name}</Table.Th>
             <Table.Th>{t.upkeep_kind}</Table.Th>
-            <Table.Th>{t.upkeep_location}</Table.Th>
+            {!narrow && <Table.Th>{t.upkeep_location}</Table.Th>}
             <Table.Th>{t.upkeep_col_status}</Table.Th>
-            <Table.Th>{t.upkeep_next_upkeep}</Table.Th>
+            <Table.Th className="min-w-32">{t.upkeep_next_upkeep}</Table.Th>
           </Table.Head>
           <Table.Body>
             {machines.map((m) => {
@@ -62,18 +64,18 @@ export function MachinesTab() {
                 >
                   <Table.Td className="font-medium">{m.name}</Table.Td>
                   <Table.Td muted>{machineKindLabel(m.kind, lang)}</Table.Td>
-                  <Table.Td muted>{m.location}</Table.Td>
+                  {!narrow && <Table.Td muted>{m.location}</Table.Td>}
                   <Table.Td>
                     <Badge variant={machineStatusVariant(m.status)}>{t[`machine_status_${m.status}` as const]}</Badge>
                   </Table.Td>
-                  <Table.Td muted className="tabular-nums">
+                  <Table.Td muted className={`tabular-nums ${narrow ? "w-full max-w-0 truncate" : ""}`} title={narrow ? next?.title : undefined}>
                     {next ? `${formatDisplayDate(next.due)} · ${next.title}` : ""}
                   </Table.Td>
                 </Table.Row>
               );
             })}
             {machines.length === 0 && (
-              <Table.Empty colSpan={5}>
+              <Table.Empty colSpan={narrow ? 4 : 5}>
                 <EmptyState icon={ICONS.upkeep} message={t.upkeep_no_machines} action={addButton} />
               </Table.Empty>
             )}

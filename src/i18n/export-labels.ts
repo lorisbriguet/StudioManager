@@ -64,63 +64,63 @@ const exportLabels = {
   },
   FR: {
     // P&L
-    pl_title: "Compte de resultat",
+    pl_title: "Compte de résultat",
     pl_subtitle: "Profit & Loss Statement",
     revenue: "Revenus",
-    total_invoiced: "Total facture",
+    total_invoiced: "Total facturé",
     operating_expenses: "Frais d'exploitation",
     total_operating: "Total frais d'exploitation",
-    operating_net: "Resultat d'exploitation",
+    operating_net: "Résultat d'exploitation",
     social_charges: "Charges sociales",
     social_charges_label: "CS - Charges sociales AVS",
-    net_result: "Resultat net",
-    monthly_breakdown: "Detail mensuel",
+    net_result: "Résultat net",
+    monthly_breakdown: "Détail mensuel",
     month: "Mois",
-    expenses: "Depenses",
+    expenses: "Dépenses",
     net: "Net",
     total: "Total",
-    accounting: "Comptabilite",
-    generated_by: "Genere par StudioManager",
+    accounting: "Comptabilité",
+    generated_by: "Généré par StudioManager",
     ide: "IDE",
 
     // Invoices list
     invoices_title: "Factures",
-    reference: "Reference",
+    reference: "Référence",
     client: "Client",
     date: "Date",
-    due_date: "Echeance",
+    due_date: "Échéance",
     status: "Statut",
     amount: "Montant",
-    collected: "Encaisse",
+    collected: "Encaissé",
     invoice: "facture",
     invoices: "factures",
     status_draft: "Brouillon",
-    status_sent: "Envoyee",
-    status_paid: "Payee",
+    status_sent: "Envoyée",
+    status_paid: "Payée",
     status_overdue: "En retard",
-    status_cancelled: "Annulee",
-    cancelled_not_counted: "Les factures annulees sont listees mais pas comptees dans les totaux.",
+    status_cancelled: "Annulée",
+    cancelled_not_counted: "Les factures annulées sont listées mais pas comptées dans les totaux.",
 
     // Expenses list
-    expenses_title: "Depenses",
+    expenses_title: "Dépenses",
     supplier: "Fournisseur",
     cat: "Cat.",
-    paid: "Paye",
-    expense: "depense",
-    expenses_plural: "depenses",
-    category_breakdown: "Repartition par categorie",
+    paid: "Payé",
+    expense: "dépense",
+    expenses_plural: "dépenses",
+    category_breakdown: "Répartition par catégorie",
 
     // Other income list
     income_title: "Autres revenus",
     description: "Description",
     source: "Source",
-    category: "Categorie",
-    income_entry: "entree",
-    income_entries: "entrees",
+    category: "Catégorie",
+    income_entry: "entrée",
+    income_entries: "entrées",
     income_cat_side_income: "Revenu accessoire",
     income_cat_grant: "Subvention",
     income_cat_refund: "Remboursement",
-    income_cat_interest: "Interets",
+    income_cat_interest: "Intérêts",
     income_cat_other: "Autre",
   },
 } as const;
@@ -132,7 +132,7 @@ export function getExportLabels(lang: AppLanguage): ExportLabels {
 }
 
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MONTHS_FR = ["Jan", "Fev", "Mar", "Avr", "Mai", "Jun", "Jul", "Aou", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_FR = ["Jan", "Fév", "Mar", "Avr", "Mai", "Jun", "Jul", "Aoû", "Sep", "Oct", "Nov", "Dec"];
 
 export function getMonthNames(lang: AppLanguage): string[] {
   return lang === "FR" ? MONTHS_FR : MONTHS_EN;

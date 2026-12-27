@@ -216,7 +216,7 @@ describe("WikiPage new-article button", () => {
     });
   });
 
-  it("does not create the article twice when New article is clicked again while the create is pending", async () => {
+  it("does not create the article twice when New Article is clicked again while the create is pending", async () => {
     renderPage(<WikiPage />);
 
     const newArticleBtn = await screen.findByRole("button", { name: /^new article$/i });

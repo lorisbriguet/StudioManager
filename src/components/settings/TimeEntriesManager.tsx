@@ -110,7 +110,7 @@ export function TimeEntriesManager() {
       ) : entries === undefined ? (
         <TableSkeleton columns={5} rows={6} density="compact" />
       ) : (
-          <Table density="compact">
+          <Table density="compact" singleLine>
             <Table.Head>
               <Table.Th className="w-[130px]">{t.date}</Table.Th>
               <Table.Th>{t.project}</Table.Th>

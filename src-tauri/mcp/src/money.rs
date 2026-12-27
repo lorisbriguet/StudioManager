@@ -80,7 +80,7 @@ pub struct QuoteRow {
     pub quote_date: String,
     pub valid_until: Option<String>,
     pub total: f64,
-    pub currency: &'static str,
+    pub currency: String,
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
@@ -221,7 +221,7 @@ pub fn get_invoice(
     })
 }
 
-/// Quotes have no currency column: the app issues them in CHF.
+/// `total` is in the quote's own `currency`.
 pub fn list_quotes(
     conn: &Connection,
     access: &AccessConfig,
@@ -232,7 +232,8 @@ pub fn list_quotes(
     let status = status.map(|s| s.trim().to_lowercase());
     let year = year.map(|y| y.to_string());
     let mut stmt = db(conn.prepare(
-        "SELECT q.id, q.reference, COALESCE(c.name, ''), q.status, q.quote_date, q.valid_until, q.total
+        "SELECT q.id, q.reference, COALESCE(c.name, ''), q.status, q.quote_date, q.valid_until, q.total,
+                q.currency
          FROM quotes q LEFT JOIN clients c ON c.id = q.client_id
          WHERE (?1 IS NULL OR q.status = ?1)
            AND (?2 IS NULL OR strftime('%Y', q.quote_date) = ?2)
@@ -247,7 +248,7 @@ pub fn list_quotes(
             quote_date: r.get(4)?,
             valid_until: r.get(5)?,
             total: r2(r.get(6)?),
-            currency: "CHF",
+            currency: r.get(7)?,
         })
     }))?;
     db(rows.collect())
@@ -374,9 +375,9 @@ mod tests {
               (4, '2025-009', 'C-001', NULL, 'overdue', '2025-12-01', '2025-12-31', NULL, 200, 200, 'CHF', 1, 200, '', NULL, NULL, '');
             INSERT INTO invoice_line_items (invoice_id, designation, rate, unit, quantity, amount, sort_order) VALUES
               (1, 'Logo', 100, 'h', 6, 600, 2), (1, 'Guidelines', 100, 'h', 4, 400, 1);
-            INSERT INTO quotes (id, reference, client_id, status, quote_date, valid_until, total) VALUES
-              (1, 'D-2026-001', 'C-001', 'sent', '2026-01-15', '2026-02-15', 2500),
-              (2, 'D-2025-004', 'C-002', 'accepted', '2025-11-01', NULL, 800);
+            INSERT INTO quotes (id, reference, client_id, status, quote_date, valid_until, total, currency) VALUES
+              (1, 'D-2026-001', 'C-001', 'sent', '2026-01-15', '2026-02-15', 2500, 'CHF'),
+              (2, 'D-2025-004', 'C-002', 'accepted', '2025-11-01', NULL, 800, 'EUR');
             INSERT INTO expense_categories (code, name_fr, name_en, pl_section) VALUES
               ('T-OP', 'Outils', 'Tools', 'operating'), ('T-SC', 'Social', 'Social', 'social_charges');
             INSERT INTO expenses (id, reference, supplier, category_code, invoice_date, amount) VALUES
@@ -456,7 +457,7 @@ mod tests {
         assert_eq!(list_quotes(&c, &on(), None, None).unwrap().len(), 2);
         let q = list_quotes(&c, &on(), Some("accepted"), Some(2025)).unwrap();
         assert_eq!(q.len(), 1);
-        assert_eq!((q[0].reference.as_str(), q[0].total), ("D-2025-004", 800.0));
+        assert_eq!((q[0].reference.as_str(), q[0].total, q[0].currency.as_str()), ("D-2025-004", 800.0, "EUR"));
         assert!(list_quotes(&c, &on(), Some("accepted"), Some(2026))
             .unwrap()
             .is_empty());

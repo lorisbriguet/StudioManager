@@ -21,11 +21,6 @@ interface ModalProps {
   position?: "center" | "top";
   /** false: the content lays itself out edge to edge (no body padding). */
   padding?: boolean;
-  /**
-   * false: a click on the backdrop doesn't close (a form with unsaved changes;
-   * FormModal sets it). Esc and the close button still do.
-   */
-  closeOnBackdrop?: boolean;
   /** Accessible name when there is no visible title. */
   "aria-label"?: string;
 }
@@ -65,7 +60,7 @@ function isShown(el: HTMLElement): boolean {
   return true;
 }
 
-export function Modal({ open, onClose, title, children, footer, size = "sm", position = "center", padding = true, closeOnBackdrop = true, ...aria }: ModalProps) {
+export function Modal({ open, onClose, title, children, footer, size = "sm", position = "center", padding = true, ...aria }: ModalProps) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -92,6 +87,8 @@ export function Modal({ open, onClose, title, children, footer, size = "sm", pos
       // Portals mount on <body> in opening order, so the newest is last.
       const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
       if (dialogs.length > 0 && dialogs[dialogs.length - 1] !== ref.current) return;
+      // Taken: the form under a confirmation, or a peek, must not act on it too.
+      e.preventDefault();
       onClose();
     };
     document.addEventListener("keydown", handler);
@@ -162,7 +159,7 @@ export function Modal({ open, onClose, title, children, footer, size = "sm", pos
       onClick={(e) => {
         const pressed = pressedBackdropRef.current;
         pressedBackdropRef.current = false;
-        if (e.target === e.currentTarget && pressed && closeOnBackdrop) onClose();
+        if (e.target === e.currentTarget && pressed) onClose();
       }}
     >
       <div

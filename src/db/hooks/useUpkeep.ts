@@ -8,7 +8,8 @@ import { useAppStore } from "../../stores/app-store";
 import { todayLocalISO } from "../../utils/localDate";
 import { buildUpkeepOverview, type UpkeepOverview } from "../../lib/upkeep/overview";
 import { useUndoStore } from "../../stores/undo-store";
-import { getLabels } from "../../lib/notify";
+import { getLabels, notify } from "../../lib/notify";
+import { formatDisplayDate } from "../../utils/formatDate";
 import {
   removeItemEvents,
   removeSubscriptionEvent,
@@ -693,11 +694,16 @@ export function useDecideRenewal() {
 export function useSnoozeUpkeep() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: async ({ id, days, todayISO }: { id: number; days: 1 | 3 | 7; todayISO: string }) => {
-      await u.snoozeUpkeep(id, days, todayISO);
+    mutationFn: async ({ id, days, from }: { id: number; days: 1 | 3 | 7; from: string }) => {
+      const until = await u.snoozeUpkeep(id, days, from);
       void syncItemCalendar(id);
+      return until;
     },
-    onSuccess: invalidate,
+    onSuccess: (until) => {
+      // A snoozed item can stay in Due soon: say that it moved.
+      notify.success(getLabels().upkeep_snoozed_until.replace("{date}", formatDisplayDate(until)));
+      return invalidate();
+    },
   });
 }
 
