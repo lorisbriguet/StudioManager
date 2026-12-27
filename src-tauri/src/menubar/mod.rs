@@ -181,7 +181,6 @@ fn apply_tray(app: &AppHandle, enabled: bool) {
     let needs_you = ATTENTION.load(Ordering::Relaxed);
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("StudioManager")
-        .icon_as_template(!needs_you)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -195,7 +194,7 @@ fn apply_tray(app: &AppHandle, enabled: bool) {
             }
         });
     if let Some(img) = icon(needs_you) {
-        builder = builder.icon(img);
+        builder = if needs_you { builder.icon(img) } else { builder.icon_templated(img) };
     }
     if let Some(title) = count_title(NEEDS_COUNT.load(Ordering::Relaxed)) {
         builder = builder.title(title);
@@ -220,7 +219,8 @@ pub fn set_attention(app: &AppHandle, needs_you: bool) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Some(tray) = handle.tray_by_id(TRAY_ID) {
-            let _ = tray.set_icon_with_as_template(icon(needs_you), !needs_you);
+            let img = icon(needs_you);
+            let _ = if needs_you { tray.set_icon(img) } else { tray.set_icon_templated(img) };
         }
     });
 }

@@ -105,7 +105,7 @@ fn table_exists(conn: &Connection, table: &str) -> Result<bool, String> {
 fn table_csv(conn: &Connection, table: &str) -> Result<Option<String>, String> {
     let err = |e: rusqlite::Error| format!("{table}: {e}");
     let mut stmt = conn.prepare(&format!("SELECT * FROM {table}")).map_err(err)?;
-    let columns: Vec<String> = stmt.column_names().iter().map(|c| csv_text(c)).collect();
+    let columns: Vec<String> = stmt.column_names().map(csv_text).collect();
     let n = columns.len();
     let mut lines = vec![columns.join(",")];
     let mut rows = stmt.query([]).map_err(err)?;
