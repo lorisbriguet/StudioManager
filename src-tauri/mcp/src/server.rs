@@ -1175,7 +1175,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Write the result of your work on a task or subtask before you stop: what was done, what is left open, how to check it. Add the branch and the pull request link if there are any. They are saved on the task's agent link only when exactly one agent is linked to it."
+        description = "Write the result of your work on a task or subtask before you stop: what was done, what is left open, how to check it. Add the branch and the pull request link if there are any. They are saved on the task's agent link only when exactly one agent is linked to it, and not the pull request link when StudioManager started you as a worker: it opens that pull request itself."
     )]
     async fn report_result(&self, Parameters(p): Parameters<ReportResultInput>) -> CallToolResult {
         self.run(move |d| {
@@ -1227,7 +1227,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lead only. Get one entry with its task or subtask (title, brief, result), its project and, for a check, the stored diff."
+        description = "Lead only. Get one entry with its task or subtask (title, brief, result), its project, the pull request url its link stored and, for a check, the stored diff."
     )]
     async fn get_needs_you(&self, Parameters(p): Parameters<GetNeedsYouInput>) -> CallToolResult {
         self.run(move |d| {

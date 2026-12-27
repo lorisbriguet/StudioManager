@@ -10,7 +10,7 @@
 //! written (counter, `wrap_asked_at`) before the message is typed, so a failed send still counts.
 
 use super::budget::Budget;
-use super::events::{notice, stuck_in, Event, STUCK_IDLE_MS};
+use super::events::{is_stopped, notice, stuck_in, Event, STUCK_IDLE_MS};
 use super::start::Env;
 use super::store::{self, Counter, LinkEntry, NewCheck, WatcherLink};
 use super::{Deps, Memory};
@@ -88,7 +88,7 @@ pub fn step(env: &Env, d: &Deps, mem: &mut Memory, budget: &Budget, links: &[(Pa
         // The transcript is read only for an idle agent that has been idle for a while.
         let stuck = !given_up
             && agent.group == Group::Idle
-            && d.now - since >= STUCK_IDLE_MS
+            && (is_stopped(agent) || d.now - since >= STUCK_IDLE_MS)
             && (env.transcript_tail)(&agent.session_id).is_some_and(|t| stuck_in(&t));
         let ask = {
             let _shared = crate::org_shared();
@@ -107,9 +107,10 @@ pub fn step(env: &Env, d: &Deps, mem: &mut Memory, budget: &Budget, links: &[(Pa
                 let body = &format!("{WAITING}: {title}. Open the agent to answer it.");
                 note(mem, db, link, "prompt", since, LinkEntry { lead_state: Some("prompt"), title, body, ..entry(link) })
             }
-            Event::IdleNoResult { since } => {
+            Event::IdleNoResult { since, stopped } => {
+                let state = if stopped { "was stopped" } else { "is idle" };
                 let body = format!(
-                    "{NO_RESULT_OR_QUESTION}. The worker is idle: it did not call report_result and did not ask a question. \
+                    "{NO_RESULT_OR_QUESTION}. The worker {state}: it did not call report_result and did not ask a question. \
                      Type an instruction into it from here, or open it."
                 );
                 let body = body.as_str();
@@ -207,8 +208,13 @@ fn resume(env: &Env, d: &Deps, mem: &mut Memory, budget: &Budget, db: &Path, lin
         // Not running: start the session again on Opus with the worker's own arguments (the hook,
         // edits without a prompt, the dev server), the link follows the copy, then type into it.
         (env.cli)().and_then(|cli| {
-            let hook = super::start::hook_settings(d.app_dir, env.mcp_path, env.dev)?;
-            let extra = super::start::worker_args(env.dev, d.app_dir, env.mcp_path, &hook)?;
+            // The same rules as the start, for the same branch: it is named from the item. The
+            // guard is told the worktree of the link (the folder the session runs in, when the
+            // link has none).
+            let branch = super::git::branch_name(link.kind, link.item_id);
+            let worktree = link.worktree.as_deref().filter(|w| !w.trim().is_empty()).unwrap_or(&agent.cwd);
+            let hook = super::start::hook_settings(d.app_dir, env.mcp_path, env.dev, &link.org, worktree, &branch)?;
+            let extra = super::start::worker_args(env.dev, d.app_dir, env.mcp_path, &hook, &branch)?;
             let new_id = actions::resume_with(&*cli, &actions::home_dir(), agent, "opus", &extra)?;
             // Recorded before anything is typed: the old agent's "done" must not close the link.
             {
@@ -594,8 +600,16 @@ mod tests {
         let (f, _) = resumed_fx("switch");
         let calls = calls(&f);
         assert_eq!(calls[0], vec!["stop", "abc12345"]);
-        let hook = f.dir.join("watcher/hook-settings.json");
+        let hook = f.dir.join("watcher/hook-settings-a-sm-task-1.json");
         assert!(hook.exists(), "the hook file is made");
+        // The guard of this worker is told its worktree (the folder the session runs in here), its
+        // branch and its own settings file; the Stop hook is still there.
+        let written: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&hook).unwrap()).unwrap();
+        let guard = written["hooks"]["PreToolUse"][0]["hooks"][0]["command"].as_str().unwrap().to_string();
+        assert!(guard.contains(" --worker-guard --worktree '/x' --branch 'sm/task-1' --settings '"), "{guard}");
+        assert!(guard.ends_with(&format!("{}'", hook.display())), "{guard}");
+        assert_eq!(written["hooks"]["PreToolUse"][0]["hooks"][0]["onFailure"], "block");
+        assert!(written["hooks"]["Stop"][0]["hooks"][0]["command"].as_str().unwrap().ends_with(" --stop-hook"));
         assert_eq!(
             calls[1],
             vec![
@@ -613,12 +627,20 @@ mod tests {
                 "mcp__studiomanager__get_wiki_article",
                 "mcp__studiomanager__ask",
                 "mcp__studiomanager__report_result",
+                "Bash(git add *)",
+                "Bash(git commit *)",
+                "Bash(git push -u origin sm/task-1)",
+                "Bash(git push origin sm/task-1)",
+                "--disallowedTools",
+                "Edit(.git)",
+                "Edit(**/.git/**)",
+                format!("Edit(/{})", hook.display()).as_str(),
                 "--settings",
                 hook.to_string_lossy().as_ref(),
                 "--permission-mode",
                 "acceptEdits",
             ],
-            "the same arguments as the start: the allowed tools, the hook, edits without a prompt"
+            "the same arguments as the start: the allowed and denied rules, the hook, edits without a prompt"
         );
         assert_eq!(calls.len(), 2);
         let sent = f.sent.lock().unwrap().clone();
@@ -818,6 +840,54 @@ mod tests {
         go(&g, &idle(), &mut mem, 0);
         go(&g, &idle(), &mut mem, 40);
         assert_eq!(decide_count(&g), 1);
+    }
+
+    fn stopped() -> String {
+        agent_json("idle", Some("stopped"), false, None)
+    }
+
+    #[test]
+    fn a_stopped_worker_without_a_result_is_one_entry_at_the_next_pass_that_says_so() {
+        let f = watcher("stopped");
+        let mut mem = Memory::default();
+        go(&f, &stopped(), &mut mem, 2);
+        assert_eq!(decide_count(&f), 1, "no thirty-minute wait");
+        let (title, body): (String, String) = Connection::open(&f.db)
+            .unwrap()
+            .query_row("SELECT title, body FROM needs_you WHERE kind = 'decide'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!(title, NO_RESULT_OR_QUESTION);
+        assert!(body.contains("stopped") && !body.contains("is idle"), "{body}");
+        assert!(body.contains("Type an instruction into it from here, or open it"), "{body}");
+        // Once per wait.
+        go(&f, &stopped(), &mut mem, 3);
+        go(&f, &stopped(), &mut mem, 40);
+        assert_eq!(decide_count(&f), 1);
+        assert!(texts(&f).is_empty() && calls(&f).is_empty(), "nothing is typed, started or stopped");
+    }
+
+    #[test]
+    fn a_stopped_worker_that_reported_gets_no_stopped_entry_and_a_server_error_still_resumes() {
+        // Reported: `check`'s path, no decide entry.
+        let f = watcher("stopped-reported");
+        Connection::open(&f.db).unwrap().execute("UPDATE task_agents SET reported_at = 1", []).unwrap();
+        let mut mem = Memory::default();
+        go(&f, &stopped(), &mut mem, 2);
+        go(&f, &stopped(), &mut mem, 6);
+        assert_eq!(decide_count(&f), 0);
+        // A server error in the transcript: resumed, not an entry.
+        let g = watcher("stopped-error");
+        *g.tail.lock().unwrap() = Some(ERROR_TAIL.to_string());
+        let mut mem = Memory::default();
+        go(&g, &agent_json("idle", Some("stopped"), true, None), &mut mem, 2);
+        assert_eq!(decide_count(&g), 0);
+        assert_eq!(one::<i64>(&g, "SELECT resumes FROM task_agents"), 1);
+        // A plainly idle worker keeps the thirty minutes.
+        let h = watcher("idle-still");
+        let mut mem = Memory::default();
+        go(&h, &idle(), &mut mem, 2);
+        go(&h, &idle(), &mut mem, 31);
+        assert_eq!(decide_count(&h), 0);
     }
 
     // ------------------------------------------------------------ old

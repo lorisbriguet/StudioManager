@@ -18,7 +18,8 @@ pub struct ReportedResult {
 }
 
 /// Write the result of a task or subtask, and, when the item has exactly one open agent link,
-/// the branch and pull request link on it. With none or several, only the result is written.
+/// the branch and pull request link on it (no pull request link for a worker
+/// the watcher started: the app opens that pull request and stores its url). With none or several, only the result is written.
 /// Never writes the stage, the status or `ended_at`.
 pub fn report_result(
     dir: &Path,
@@ -76,7 +77,8 @@ pub fn report_result(
         if let [link] = open[..] {
             db(tx.execute(
                 "UPDATE task_agents SET reported_at = datetime('now'), \
-                 branch = COALESCE(?2, branch), pr_url = COALESCE(?3, pr_url) WHERE id = ?1",
+                 branch = COALESCE(?2, branch), \
+                 pr_url = CASE WHEN started_by = 'watcher' THEN pr_url ELSE COALESCE(?3, pr_url) END WHERE id = ?1",
                 params![link, branch, pr_url],
             ))?;
         } else if !open.is_empty() {
@@ -173,6 +175,33 @@ mod tests {
         assert_eq!(lines[0]["tool"], "report_result");
         assert_eq!(lines[0]["summary"], "Reported the result of task \"Logo variants\" (id 1)");
         assert!(dir.join("backups").join("agent").exists());
+    }
+
+    #[test]
+    fn a_watcher_links_pull_request_url_is_the_apps_only() {
+        let (dir, org, conn) = fixture();
+        let l = link(&conn, "task_id", 1, "2026-11-13 09:00:00", None);
+        conn.execute("UPDATE task_agents SET started_by = 'watcher' WHERE id = ?1", [l]).unwrap();
+        let report = |url| report_result(&dir, &org, Some(1), None, "Done", Some("work"), Some(url)).unwrap();
+        // The app opens the pull request of its workers: a worker's url is never stored.
+        report("https://github.com/studio-a/poster-tool/pull/5");
+        let (reported, branch, pr) = link_row(&conn, l);
+        assert!(reported.is_some());
+        assert_eq!((branch.as_deref(), pr), (Some("work"), None));
+        let app = "https://github.com/studio-a/poster-tool/pull/12";
+        conn.execute("UPDATE task_agents SET pr_url = ?1 WHERE id = ?2", params![app, l]).unwrap();
+        report("https://github.com/studio-a/poster-tool/pull/5");
+        assert_eq!(link_row(&conn, l).2.as_deref(), Some(app));
+    }
+
+    #[test]
+    fn an_agent_started_by_hand_can_replace_its_pull_request_url() {
+        let (dir, org, conn) = fixture();
+        let l = link(&conn, "task_id", 1, "2026-11-13 09:00:00", None);
+        for url in ["https://example.test/pr/1", "https://example.test/pr/2"] {
+            report_result(&dir, &org, Some(1), None, "Done", None, Some(url)).unwrap();
+            assert_eq!(link_row(&conn, l).2.as_deref(), Some(url));
+        }
     }
 
     #[test]
