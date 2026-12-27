@@ -21,6 +21,10 @@ interface MenuItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** The current choice (a sort direction, the active preset). */
   selected?: boolean;
   danger?: boolean;
+  /** The row the keyboard is on while the focus stays in a field (suggestions, a slash menu). */
+  active?: boolean;
+  /** Muted, at the right end (an amount, a project). */
+  trailing?: ReactNode;
   children: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 }
@@ -28,14 +32,16 @@ interface MenuItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const HOVER = "hover:bg-[var(--color-hover-row)] focus-visible:bg-[var(--color-hover-row)]";
 const DANGER_HOVER = "hover:bg-[var(--color-danger-bg)] focus-visible:bg-[var(--color-danger-bg)]";
 
-export function MenuItem({ icon, selected = false, danger = false, children, className = "", type = "button", ...props }: MenuItemProps) {
+export function MenuItem({ icon, selected = false, danger = false, active = false, trailing, children, className = "", type = "button", ...props }: MenuItemProps) {
   const tone = props.disabled
     ? MENU_TONE.disabled
     : selected
       ? MENU_TONE.selected
       : danger
         ? `${MENU_TONE.danger} ${DANGER_HOVER}`
-        : `${MENU_TONE.base} ${HOVER}`;
+        : active
+          ? MENU_TONE.active
+          : `${MENU_TONE.base} ${HOVER}`;
   return (
     <button type={type} className={`${MENU_ITEM} ${tone} ${className}`} {...props}>
       {icon != null && icon !== false && (
@@ -44,6 +50,7 @@ export function MenuItem({ icon, selected = false, danger = false, children, cla
         </span>
       )}
       <span className="flex-1 min-w-0 truncate">{children}</span>
+      {trailing != null && trailing !== false && <span className="shrink-0 max-w-32 truncate text-xs text-muted">{trailing}</span>}
     </button>
   );
 }

@@ -19,19 +19,43 @@ import { runBulkPdfExport } from "../lib/bulkPdfExport";
 import { useClients } from "../db/hooks/useClients";
 import { useRecurringTemplates, useCreateRecurringTemplate, useDeleteRecurringTemplate, useUpdateRecurringTemplate } from "../db/hooks/useRecurring";
 import { runRecurringCheck } from "../hooks/useRecurringCheck";
-import { SortHeader, type SortState } from "../components/ui/SortHeader";
+import {
+  SortHeader,
+  type SortState,
+  ContextMenu,
+  type ContextMenuState,
+  BulkActionBar,
+  ICONS,
+  PageHeader,
+  SearchBar,
+  Table,
+  TableSkeleton,
+  Button,
+  EmptyState,
+  QueryState,
+  NoResults,
+  ListSkeleton,
+  Card,
+  FormModal,
+  FormField,
+  FormGrid,
+  DatePicker,
+  Select,
+  IconButton,
+  CountBadge,
+  Toggle,
+  PILL,
+} from "../components/ui";
 import { formatDisplayDate } from "../utils/formatDate";
 import { todayLocalISO, parseLocalDate } from "../utils/localDate";
 import { advanceDate } from "../utils/recurringDates";
+import { plural } from "../i18n/plural";
 import { useT } from "../i18n/useT";
-import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
-import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { SavedFilterBar } from "../components/shared/SavedFilterBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useOpenTab } from "../hooks/useOpenTab";
 import { useYearGrouping } from "../hooks/useYearGrouping";
 import { useListNavigation } from "../hooks/useListNavigation";
-import { ICONS, PageHeader, SearchBar, Table, TableSkeleton, Button, EmptyState, QueryState, NoResults, ListSkeleton, Card, FormModal, FormField, FormGrid, DatePicker, Select, IconButton, CountBadge, Toggle } from "../components/ui";
 import { invoiceStatusVariant, statusClasses } from "../lib/statusColors";
 import { isDraftReference } from "../types/invoice";
 import { sortDocuments } from "../lib/documentSort";
@@ -39,7 +63,6 @@ import type { Invoice, InvoiceStatus } from "../types/invoice";
 import type { RecurringFrequency } from "../types/recurring";
 import type { SavedFilterData, FilterCondition, FilterableField } from "../types/saved-filter";
 import { applyFilterConditions, type ConditionLogic } from "../types/saved-filter";
-import { PILL } from "../components/ui/tokens";
 
 // Dynamic import keeps @react-pdf out of the main chunk until a PDF is needed.
 const exportInvoicePdf = async (id: number) =>
@@ -552,7 +575,7 @@ export function InvoicesPage() {
                   <Table.Group
                     colSpan={7}
                     label={year}
-                    count={`${yearInvoices.length} ${yearInvoices.length !== 1 ? t.invoices_count_plural : t.invoices_count_singular}`}
+                    count={plural(yearInvoices.length, t.invoices_count_one, t.invoices_count_other)}
                     total={formatMoney(yearTotal, "CHF")}
                     open={isOpen}
                     onToggle={() => toggleYear(year)}

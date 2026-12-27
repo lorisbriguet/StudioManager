@@ -46,7 +46,9 @@ describe("Day tab errors", () => {
       return null;
     });
     render(<DayTab />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("routine-runs.json is damaged");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the routines");
+    expect(screen.queryByText(/routine-runs.json/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy details" })).toBeInTheDocument();
   });
 
   it("shows a section link that cannot be opened", async () => {
@@ -58,6 +60,7 @@ describe("Day tab errors", () => {
     });
     render(<DayTab />);
     fireEvent.click(await screen.findByRole("button", { name: "Docs" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Not found: /Users/me/gone");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't open this link");
+    expect(screen.queryByText(/Users\/me/)).toBeNull();
   });
 });

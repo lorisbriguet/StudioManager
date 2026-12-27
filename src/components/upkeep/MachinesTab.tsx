@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Badge, Button, EmptyState, ICONS, PanelTitle, QueryState, Table, TableSkeleton } from "../ui";
+import { Badge, Button, EmptyState, ICONS, PanelTitle, QueryState, Table, TableSkeleton, Tooltip } from "../ui";
 import { SidePeek } from "../layout/SidePeek";
 import { MachineDetail } from "./MachineDetail";
 import { MachineForm } from "./MachineForm";
@@ -68,9 +68,11 @@ export function MachinesTab() {
                   <Table.Td>
                     <Badge variant={machineStatusVariant(m.status)}>{t[`machine_status_${m.status}` as const]}</Badge>
                   </Table.Td>
-                  <Table.Td muted className={`tabular-nums ${narrow ? "w-full max-w-0 truncate" : ""}`} title={narrow ? next?.title : undefined}>
-                    {next ? `${formatDisplayDate(next.due)} · ${next.title}` : ""}
-                  </Table.Td>
+                  <Tooltip content={next?.title} whenCut>
+                    <Table.Td muted className={`tabular-nums ${narrow ? "w-full max-w-0 truncate" : ""}`}>
+                      {next ? `${formatDisplayDate(next.due)} · ${next.title}` : ""}
+                    </Table.Td>
+                  </Tooltip>
                 </Table.Row>
               );
             })}

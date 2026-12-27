@@ -21,7 +21,7 @@ function StockBar({ c }: { c: Consumable }) {
   const amount = `${fmt(c.stock)} ${c.unit}`;
   return (
     <div className="flex items-center gap-2.5">
-      <ProgressBar className="w-[120px]" value={pct} tone={isLow(c) ? "danger" : "success"} aria-label={`${c.name}: ${amount}`} />
+      <ProgressBar className="w-30" value={pct} tone={isLow(c) ? "danger" : "success"} aria-label={`${c.name}: ${amount}`} />
       <span className="text-xs text-muted tabular-nums">{amount}</span>
     </div>
   );

@@ -8,8 +8,7 @@ import { getSubtaskById, getTaskById } from "../db/queries/tasks";
 import { confirm } from "./confirm";
 import { getLabels } from "./notify";
 import { isInside, type StartFolder } from "./agents";
-import { ICONS } from "../components/ui/icons";
-import type { ContextMenuItem } from "../components/ui/ContextMenu";
+import { ICONS, type ContextMenuItem } from "../components/ui";
 
 export type AgentKind = "task" | "subtask" | "project";
 

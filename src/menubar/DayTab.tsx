@@ -5,7 +5,9 @@ import { useAgents } from "../components/agents/useAgents";
 import { useT } from "../i18n/useT";
 import { useAppStore } from "../stores/app-store";
 import { openMainWindow } from "../lib/agents";
+import { ErrorCallout } from "../components/shared/ErrorCallout";
 import { logError } from "../lib/log";
+import { errorDetails } from "../lib/notify";
 import { routineRunTextClass } from "../lib/statusColors";
 import {
   AGENTS_OFF,
@@ -21,13 +23,14 @@ import {
   type Run,
 } from "../lib/routines";
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** Rust's answer while the Agents switch is off: a state to explain, not a failure. */
+const isOff = (cause: unknown) => (cause instanceof Error ? cause.message : cause) === AGENTS_OFF;
 
 /** Loads the routines and their last runs, and again whenever Rust says they changed. A failed
  *  load (e.g. "Agents are switched off", an unreadable runs file) keeps what is there and says why. */
 function useRoutines() {
   const [data, setData] = useState<{ routines: Routines; runs: Run[] } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ cause: unknown } | null>(null);
   useEffect(() => {
     let alive = true;
     let unlisten: (() => void) | null = null;
@@ -35,7 +38,8 @@ function useRoutines() {
       Promise.allSettled([getRoutines(), getRoutineRuns()]).then(([routines, runs]) => {
         if (!alive) return;
         const failed = [routines, runs].find((r): r is PromiseRejectedResult => r.status === "rejected");
-        setError(failed ? errorText(failed.reason) : null);
+        setError(failed ? { cause: failed.reason } : null);
+        if (failed && !isOff(failed.reason)) void logError("Routines: load failed:", errorDetails(failed.reason));
         setData((d) => ({
           routines: routines.status === "fulfilled" ? routines.value : (d?.routines ?? { sections: [], routines: [] }),
           runs: runs.status === "fulfilled" ? runs.value : (d?.runs ?? []),
@@ -139,20 +143,21 @@ export function DayTab() {
   const t = useT();
   const { data, error } = useRoutines();
   const { agents } = useAgents();
-  /** Why a section link didn't open (e.g. "Not found: …"), by section id. */
-  const [linkError, setLinkError] = useState<{ section: string; message: string } | null>(null);
+  /** The section whose link didn't open, and why. */
+  const [linkError, setLinkError] = useState<{ section: string; cause: unknown } | null>(null);
 
   if (!data) return null;
   const { routines, runs } = data;
-  const shownError = error === AGENTS_OFF ? t.agents_off : error;
-  const loadError = shownError && (
-    <div role="alert" className="px-4 pt-3 text-xs text-danger-text">
-      {shownError}
-    </div>
+  const shownError = error && (isOff(error.cause) ? t.agents_off : t.routines_load_failed);
+  const loadError = error && shownError && (
+    <ErrorCallout message={shownError} cause={isOff(error.cause) ? undefined : error.cause} className="mx-4 mt-3" />
   );
   const openLink = (section: string, index: number) => {
     setLinkError(null);
-    openSectionLink(section, index).catch((e) => setLinkError({ section, message: errorText(e) }));
+    openSectionLink(section, index).catch((cause) => {
+      void logError("Routines: link failed:", errorDetails(cause));
+      setLinkError({ section, cause });
+    });
   };
   if (routines.routines.length === 0 && routines.sections.every((s) => s.links.length === 0)) {
     return (
@@ -187,9 +192,7 @@ export function DayTab() {
               </div>
             </div>
             {linkError?.section === s.id && (
-              <div role="alert" className="px-4 mb-1 text-xs text-danger-text">
-                {linkError.message}
-              </div>
+              <ErrorCallout message={t.routines_link_failed} cause={linkError.cause} className="mx-4 mb-1" />
             )}
             {rows.map((r) => {
               const run = runs.find((x) => x.routineId === r.id);

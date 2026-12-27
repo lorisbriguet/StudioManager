@@ -29,7 +29,7 @@ interface AddRowProps {
   placeholder: string;
   /** The "+" button's label, when it differs from the placeholder. */
   buttonLabel?: string;
-  /** The "+" button: sm (26px, beside a form field) or xs (20px, in dense lists). */
+  /** The "+" button: sm (28px, beside a form field) or xs (20px, in dense lists). */
   size?: "xs" | "sm";
   /** Controls between the field and the "+" (a colour select). */
   children?: ReactNode;

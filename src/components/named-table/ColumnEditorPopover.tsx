@@ -1,5 +1,4 @@
-import { Button, Input, FormField, FormActions } from "../ui";
-import { Popover } from "../ui/Popover";
+import { Button, Input, FormField, FormActions, Popover } from "../ui";
 import { OptionsEditor } from "../shared/OptionsEditor";
 import type { TableColumnDef } from "../../types/project-table";
 import type { CustomList } from "../../db/queries/customLists";

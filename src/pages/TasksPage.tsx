@@ -1,5 +1,28 @@
 import { Fragment, useState, useMemo, useCallback } from "react";
-import { IconButton } from "../components/ui/IconButton";
+import {
+  IconButton,
+  ContextMenu,
+  type ContextMenuState,
+  BulkActionBar,
+  ICONS,
+  ICON_SIZE,
+  Checkbox,
+  Button,
+  Dropdown,
+  PageHeader,
+  SearchBar,
+  EmptyState,
+  QueryError,
+  NoResults,
+  ListSkeleton,
+  Select,
+  FilterChip,
+  AddRow,
+  EditTrigger,
+  InlineRename,
+  DragHandle,
+  PILL,
+} from "../components/ui";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { deleteWithUndo, undoable } from "../lib/undo";
@@ -25,8 +48,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useProjects } from "../db/hooks/useProjects";
 import { useClients } from "../db/hooks/useClients";
 import { TaskDatePicker } from "../components/TaskDatePicker";
-import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
-import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { SavedFilterBar } from "../components/shared/SavedFilterBar";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useBulkDelete } from "../hooks/useBulkDelete";
@@ -37,12 +58,11 @@ import { useDraftKeys } from "../stores/draft-store";
 import { useTimerActions } from "../hooks/useTimerActions";
 import { useT } from "../i18n/useT";
 import { plural } from "../i18n/plural";
-import { ICONS, ICON_SIZE, Checkbox, Button, Dropdown, PageHeader, SearchBar, EmptyState, QueryError, NoResults, ListSkeleton, Select, FilterChip, AddRow, InlineRename, DragHandle } from "../components/ui";
+import { exitRow } from "../lib/motion";
 import { taskStatusVariant, statusClasses } from "../lib/statusColors";
 import type { Task, Subtask, TaskStatus } from "../types/task";
 import type { SavedFilterData, FilterCondition, FilterableField } from "../types/saved-filter";
 import { applyFilterConditions, type ConditionLogic } from "../types/saved-filter";
-import { PILL } from "../components/ui/tokens";
 import { useStartAgentOn } from "../hooks/useStartAgentOn";
 import { agentMenuItems } from "../lib/agentStart";
 import { qk } from "../db/queryKeys";
@@ -286,6 +306,14 @@ export function TasksPage() {
   };
   const activeProjects = (projects ?? []).filter((p) => p.status === "active");
 
+  /** Ticks a task or subtask. When it leaves the current filter, its row fades out first. */
+  const tick = (box: HTMLInputElement, status: TaskStatus, save: () => void) => {
+    if (box.checked) box.classList.add("check-pop");
+    const row = filter !== "all" && status !== filter ? box.closest<HTMLElement>("[data-task-row]") : null;
+    if (row) void exitRow(row).then(save);
+    else save();
+  };
+
   return (
     <div>
       <PageHeader title={t.tasks} />
@@ -367,7 +395,7 @@ export function TasksPage() {
                   <div key={tk.id} data-task-row>
                     <div
                       data-list-row
-                      className={`flex items-center gap-3 px-4 py-2.5 group/task${taskIdxById.get(tk.id) === focusIdx ? " focus-row" : ""}`}
+                      className={`flex items-center gap-3 px-4 py-1 min-h-10 group/task${taskIdxById.get(tk.id) === focusIdx ? " focus-row" : ""}`}
                       onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, item: tk }); }}
                     >
                       <Checkbox
@@ -388,20 +416,8 @@ export function TasksPage() {
                         checked={tk.status === "done"}
                         aria-label={`${t.mark_done}: ${tk.title}`}
                         onChange={(e) => {
-                          if (e.target.checked) e.target.classList.add("check-pop");
-                          const newStatus = tk.status === "done" ? "todo" : "done";
-                          const willExit = filter !== "all" && newStatus !== filter;
-                          if (willExit) {
-                            const row = (e.target as HTMLElement).closest("[data-task-row]");
-                            if (row) {
-                              row.classList.add("task-exit");
-                              setTimeout(() => {
-                                updateTask.mutate({ id: tk.id, data: { status: newStatus } });
-                              }, 450);
-                              return;
-                            }
-                          }
-                          updateTask.mutate({ id: tk.id, data: { status: newStatus } });
+                          const status = tk.status === "done" ? "todo" : "done";
+                          tick(e.target, status, () => updateTask.mutate({ id: tk.id, data: { status } }));
                         }}
                         onAnimationEnd={(e) => (e.target as HTMLElement).classList.remove("check-pop")}
                       />
@@ -417,14 +433,14 @@ export function TasksPage() {
                           className="flex-1 text-sm"
                         />
                       ) : (
-                        <span
-                          onDoubleClick={() => setEditingTask(tk.id)}
+                        <EditTrigger
+                          onEdit={() => setEditingTask(tk.id)}
                           className={`flex-1 text-sm select-none ${
                             tk.status === "done" ? "line-through text-muted" : ""
                           }`}
                         >
                           {tk.title}
-                        </span>
+                        </EditTrigger>
                       )}
                       <StageChip kind="task" id={tk.id} stage={tk.stage} status={tk.status} />
                       {taskSubs.length > 0 && (
@@ -487,20 +503,8 @@ export function TasksPage() {
                               checked={s.status === "done"}
                               aria-label={`${t.mark_done}: ${s.title}`}
                               onChange={(e) => {
-                                if (e.target.checked) e.target.classList.add("check-pop");
-                                const newStatus = s.status === "done" ? "todo" : "done";
-                                const willExit = filter !== "all" && newStatus !== filter;
-                                if (willExit) {
-                                  const row = (e.target as HTMLElement).closest("[data-task-row]");
-                                  if (row) {
-                                    row.classList.add("task-exit");
-                                    setTimeout(() => {
-                                      updateSubtask.mutate({ id: s.id, data: { status: newStatus } });
-                                    }, 450);
-                                    return;
-                                  }
-                                }
-                                updateSubtask.mutate({ id: s.id, data: { status: newStatus } });
+                                const status = s.status === "done" ? "todo" : "done";
+                                tick(e.target, status, () => updateSubtask.mutate({ id: s.id, data: { status } }));
                               }}
                               onAnimationEnd={(e) => (e.target as HTMLElement).classList.remove("check-pop")}
                             />
@@ -516,14 +520,14 @@ export function TasksPage() {
                                 className="flex-1 text-xs"
                               />
                             ) : (
-                              <span
-                                onDoubleClick={() => setEditingSubtask(s.id)}
+                              <EditTrigger
+                                onEdit={() => setEditingSubtask(s.id)}
                                 className={`flex-1 text-xs select-none ${
                                   s.status === "done" ? "line-through text-muted" : ""
                                 }`}
                               >
                                 {s.title}
-                              </span>
+                              </EditTrigger>
                             )}
                             <StageChip kind="subtask" id={s.id} stage={s.stage} status={s.status} onClick={() => toggleSubPanel(s.id)} />
                             <AgentResultButton id={s.id} stage={s.stage} status={s.status} result={s.result} onClick={() => toggleSubPanel(s.id)} />
@@ -681,7 +685,7 @@ function SortableProjectGroup({ id, children }: { id: number; children: (dragHan
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : undefined,
-    zIndex: isDragging ? 50 : undefined,
+    zIndex: isDragging ? 55 : undefined,
   };
 
   return (

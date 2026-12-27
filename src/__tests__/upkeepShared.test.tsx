@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { Toaster } from "../components/ui/Toaster";
+import { Toaster } from "../components/ui";
 import { UpkeepPage } from "../pages/UpkeepPage";
 import { useSnoozeUpkeep } from "../db/hooks/useUpkeep";
 import { useAppStore } from "../stores/app-store";

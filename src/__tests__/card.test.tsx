@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
-import { Card, cardClass } from "../components/ui/Card";
-import { StatTile } from "../components/ui/StatTile";
+import { Card, cardClass, StatTile } from "../components/ui";
 
 afterEach(cleanup);
 

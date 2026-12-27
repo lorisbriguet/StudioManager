@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { OrganisationsCard } from "../components/settings/OrganisationsCard";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
+import { ConfirmHost } from "../components/ui";
 import { useOrgStore } from "../stores/org-store";
 import { useAppStore } from "../stores/app-store";
 import { uiLabels } from "../i18n/ui";

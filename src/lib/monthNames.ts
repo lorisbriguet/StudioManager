@@ -15,3 +15,10 @@ export function shortMonthNames(lang: AppLanguage): string[] {
   }
   return names;
 }
+
+/** Short weekday names in the app language, Monday first ("Mon"… / "lun"…). */
+export function shortWeekdayNames(lang: AppLanguage): string[] {
+  const fmt = new Intl.DateTimeFormat(lang === "FR" ? "fr-CH" : "en-GB", { weekday: "short", timeZone: "UTC" });
+  // 1 January 2024 was a Monday
+  return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(Date.UTC(2024, 0, 1 + i))).replace(/\.$/, ""));
+}

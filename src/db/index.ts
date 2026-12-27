@@ -80,13 +80,13 @@ export function showFatalDbError(err: unknown): void {
     const t = getLabels();
     const overlay = document.createElement("div");
     overlay.className = "db-fatal";
-    // Its own stylesheet, so it follows the system's dark mode even when the
-    // app's tokens never loaded (this can fire before the first render).
+    // Its own stylesheet: the theme's tokens when they are in, else plain
+    // light or dark (index.html sets .dark before the first render).
     const style = document.createElement("style");
     style.textContent =
-      ".db-fatal{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;text-align:center;background:#fff;color:#111;font-family:system-ui,-apple-system,sans-serif;}" +
-      ".db-fatal .db-fatal-detail{color:#666;}" +
-      "@media (prefers-color-scheme: dark){.db-fatal{background:#111;color:#e5e5e5;}.db-fatal .db-fatal-detail{color:#a3a3a3;}}";
+      ".db-fatal{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;text-align:center;background:var(--color-bg,#fff);color:var(--color-text,#111);font-family:system-ui,-apple-system,sans-serif;}" +
+      ".db-fatal .db-fatal-detail{color:var(--color-muted,#666);}" +
+      ".dark .db-fatal{background:var(--color-bg,#111);color:var(--color-text,#e5e5e5);}.dark .db-fatal .db-fatal-detail{color:var(--color-muted,#a3a3a3);}";
     overlay.appendChild(style);
     const title = document.createElement("h1");
     title.textContent = t.page_error_title;

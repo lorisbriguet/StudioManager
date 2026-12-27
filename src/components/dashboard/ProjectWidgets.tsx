@@ -12,9 +12,7 @@ import { useNow } from "../../hooks/useNow";
 import { effectivePriority } from "../../types/task";
 import { useT } from "../../i18n/useT";
 import { WidgetShell, WidgetTitle } from "./WidgetShell";
-import { ProgressBar } from "../ui/Feedback";
-import { EmptyState } from "../ui/EmptyState";
-import { ListSkeleton } from "../ui/Skeleton";
+import { ProgressBar, EmptyState, ListSkeleton } from "../ui";
 import { PriorityDot } from "./widgetParts";
 import { formatDisplayDate } from "../../utils/formatDate";
 

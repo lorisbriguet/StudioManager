@@ -7,7 +7,10 @@ import type { CSSProperties } from "react";
  */
 const CHART_THEME = {
   gridStroke: "var(--color-border-divider)",
-  tickFill: "var(--color-muted)",
+  /** Axis labels: the 10px of the small labels, so twelve months fit a widget. */
+  tick: { fontSize: 10, fill: "var(--color-muted)" },
+  /** Recharts' own legend, as `text-xs`. */
+  legendStyle: { fontSize: 12 } as CSSProperties,
   tooltipStyle: {
     fontSize: 12,
     borderRadius: 8,

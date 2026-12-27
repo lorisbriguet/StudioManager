@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { createRef } from "react";
-import { Input, Textarea, fieldClass } from "../components/ui/Input";
+import { Input, Textarea, fieldClass } from "../components/ui";
 
 afterEach(cleanup);
 
@@ -13,7 +13,7 @@ describe("Input", () => {
     const el = screen.getByRole("textbox", { name: "Name" });
     expect(ref.current).toBe(el);
     // sm by default: same height as the thin Select trigger
-    expect(el.className).toContain("px-2.5 py-1 text-xs leading-4 border rounded-md");
+    expect(el.className).toContain("px-2.5 py-1.25 text-xs leading-4 border rounded-md");
     expect(el.className).toContain("w-full");
     fireEvent.change(el, { target: { value: "Atelier Noir" } });
     expect(onChange).toHaveBeenCalled();
@@ -56,8 +56,8 @@ describe("Textarea", () => {
     render(<Textarea aria-label="Notes" />);
     const el = screen.getByRole("textbox", { name: "Notes" }) as HTMLTextAreaElement;
     // 3 and 12 lines of leading-relaxed (1.625em) + padding and border
-    expect(el.style.minHeight).toBe("calc(4.875em + 10px)");
-    expect(el.style.maxHeight).toBe("calc(19.5em + 10px)");
+    expect(el.style.minHeight).toBe("calc(4.875em + 12px)");
+    expect(el.style.maxHeight).toBe("calc(19.5em + 12px)");
     expect(el.className).toContain("[field-sizing:content]");
     expect(el.className).toContain("overflow-y-auto");
   });

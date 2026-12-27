@@ -10,8 +10,8 @@ export const wiki = {
     search_resources: "Search resources...",
     no_resources_yet: "No resources yet",
     no_matching_resources: "No matching resources",
-    resources_count_singular: "resource",
-    resources_count_plural: "resources",
+    resources_count_one: "{count} resource",
+    resources_count_other: "{count} resources",
 
     // Wiki
     wiki: "Wiki",
@@ -169,8 +169,8 @@ export const wiki = {
     search_resources: "Rechercher des ressources...",
     no_resources_yet: "Aucune ressource",
     no_matching_resources: "Aucune ressource correspondante",
-    resources_count_singular: "ressource",
-    resources_count_plural: "ressources",
+    resources_count_one: "{count} ressource",
+    resources_count_other: "{count} ressources",
 
     // Wiki
     wiki: "Wiki",

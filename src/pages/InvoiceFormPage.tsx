@@ -2,9 +2,26 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { ListTodo } from "lucide-react";
 import { isUntranslatedActivity } from "../lib/activityNudge";
-import { ICONS, ICON_SIZE, Button, Callout, ConfirmButton, DatePicker, Input, PageHeader, Select, FormField, FieldError, FormLayout, FormGrid, FormActions, Popover, Textarea } from "../components/ui";
+import {
+  ICONS,
+  ICON_SIZE,
+  Button,
+  Callout,
+  ConfirmButton,
+  DatePicker,
+  Input,
+  PageHeader,
+  Select,
+  FormField,
+  FieldError,
+  FormLayout,
+  FormGrid,
+  FormActions,
+  Popover,
+  Textarea,
+  MenuItem,
+} from "../components/ui";
 import { deleteWithUndo } from "../lib/undo";
-import { MENU_ITEM } from "../components/ui/Dropdown";
 import * as v from "../lib/validate";
 import { notify } from "../lib/notify";
 import { isDraftDocument } from "../lib/draftDocument";
@@ -943,17 +960,15 @@ function DesignationInput({
           aria-label={t.designation}
         >
           {filtered.map((tk, idx) => (
-            <button
+            <MenuItem
               key={`${tk.title}-${idx}`}
-              type="button"
               onClick={() => {
                 onChange(tk.title);
                 setOpen(false);
               }}
-              className={`${MENU_ITEM} cursor-pointer hover:bg-[var(--color-hover-row)]`}
             >
               {tk.title}
-            </button>
+            </MenuItem>
           ))}
         </Popover>
       )}

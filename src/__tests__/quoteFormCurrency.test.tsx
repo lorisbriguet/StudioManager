@@ -6,7 +6,7 @@ import { QuoteFormPage } from "../pages/QuoteFormPage";
 import { QuotesPage } from "../pages/QuotesPage";
 import { InvoiceFormPage } from "../pages/InvoiceFormPage";
 import { Sidebar } from "../components/layout/Sidebar";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
+import { ConfirmHost } from "../components/ui";
 import { useAppStore } from "../stores/app-store";
 import { useOrgStore } from "../stores/org-store";
 import { uiLabels } from "../i18n/ui";

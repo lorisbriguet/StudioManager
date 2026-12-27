@@ -4,11 +4,11 @@
  */
 
 /**
- * The one control height: 26px = py-1 (8px) + 16px line + 1px border top and bottom.
+ * The one control height: 28px = py-1.25 (10px) + 16px line + 1px border top and bottom.
  * Button, Input (sm), Select trigger, FilterChip and SegmentedControl segments
  * all use it, so every control in a row lines up. Add the radius per component.
  */
-export const CONTROL_BOX = "px-2.5 py-1 text-xs leading-4 border";
+export const CONTROL_BOX = "px-2.5 py-1.25 text-xs leading-4 border";
 
 /** Muted text that darkens on hover: inactive nav rows, tabs, segments, sort headers, grips. */
 export const MUTED_INTERACTIVE = "text-muted hover:text-[var(--color-text-secondary)]";
@@ -31,7 +31,7 @@ export const PILL_XS = "inline-flex items-center gap-1 rounded-full font-medium 
  * Tables. Two densities: default 40px rows with 16px sides (lists),
  * compact 32px rows with 12px sides (settings lists, editing grids).
  * The header is 32px in both. Rows have a minimum height so a row holding
- * a 26px control or a pill is as tall as a text row.
+ * a control or a pill is as tall as a text row.
  */
 export type TableDensity = "default" | "compact";
 export const TABLE_X: Record<TableDensity, string> = { default: "px-4", compact: "px-3" };
@@ -65,7 +65,7 @@ export const CARD_STACK = "space-y-4";
 
 /**
  * Headings. Two title levels and the 10px SectionLabel; no 12/16/18px titles.
- * Level 1: the page title, one per page, always an h1 (PageHeader, SidebarTitle;
+ * Level 1: the page title, one per page, always an h1 (PageHeader;
  * the wiki article title, an h2 under the "Wiki" h1, also uses this size). Level 2: cards, widgets, modals, peek panels and
  * project blocks (PanelTitle, Card.Header).
  */

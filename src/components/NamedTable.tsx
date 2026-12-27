@@ -17,7 +17,18 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Button, Card, DragHandle, Dropdown, ICONS, ICON_SIZE, InlineRename } from "./ui";
+import {
+  Button,
+  Card,
+  DragHandle,
+  Dropdown,
+  EditTrigger,
+  ICONS,
+  ICON_SIZE,
+  InlineRename,
+  IconButton,
+  Table,
+} from "./ui";
 import { TableCell } from "./named-table/TableCell";
 import { ColumnEditorPopover } from "./named-table/ColumnEditorPopover";
 import {
@@ -36,8 +47,6 @@ import { notify } from "../lib/notify";
 import { deleteWithUndo } from "../lib/undo";
 import { newId } from "../lib/clock";
 import type { ProjectTable, TableColumnDef, ProjectTableRow } from "../types/project-table";
-import { IconButton } from "./ui/IconButton";
-import { Table } from "./ui/Table";
 import { useChanged } from "../hooks/useChanged";
 
 const COLUMN_TYPES = ["text", "number", "checkbox", "select", "tags", "date"] as const satisfies readonly TableColumnDef["type"][];
@@ -224,9 +233,9 @@ export function NamedTable({ table, projectId }: Props) {
             className="text-sm font-medium"
           />
         ) : (
-          <span className="cursor-pointer hover:text-accent-text" onDoubleClick={() => setEditingName(true)}>
+          <EditTrigger className="cursor-pointer hover:text-accent-text" onEdit={() => setEditingName(true)}>
             {table.name}
-          </span>
+          </EditTrigger>
         )}
       />
 

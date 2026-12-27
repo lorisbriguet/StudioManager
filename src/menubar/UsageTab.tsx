@@ -130,7 +130,7 @@ function TokensChart({ activity, locale }: { activity: Activity; locale: string 
     <>
       <ResponsiveContainer width="100%" height={110}>
         <BarChart data={data}>
-          <XAxis dataKey="name" tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} />
+          <XAxis dataKey="name" tick={chart.tick} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={chart.tooltipStyle} cursor={{ fill: chart.cursorFill }} />
           {activity.clients.map((c, i) => (
             <Bar key={c} dataKey={c} stackId="tokens" fill={color(i)} isAnimationActive={false} />

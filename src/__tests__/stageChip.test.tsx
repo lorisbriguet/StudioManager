@@ -19,7 +19,7 @@ vi.mock("../lib/agents", async (orig) => ({
 import { StageChip, StageWord } from "../components/project/StageChip";
 import { stageVariant, waitingOnYou } from "../lib/stage";
 import { useAgents } from "../components/agents/useAgents";
-import { variantClasses } from "../components/ui/Badge";
+import { variantClasses } from "../components/ui";
 
 const agent = (over: Partial<Agent>): Agent => ({
   sessionId: "sess-1", shortId: "abcd1234", pid: null, name: "Poster tool", cwd: "/tmp/x", kind: "background",

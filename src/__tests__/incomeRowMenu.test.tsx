@@ -94,3 +94,15 @@ describe("Income row menu", () => {
     });
   });
 });
+
+describe("Income columns", () => {
+  it("end with Receipt then Amount, as on Expenses", async () => {
+    renderPage();
+    const row = (await screen.findByText("ACME Refund")).closest("tr")!;
+    const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    expect(heads.indexOf("Receipt")).toBeGreaterThan(0);
+    expect(heads.indexOf("Amount")).toBe(heads.indexOf("Receipt") + 1);
+    const cells = Array.from(row.cells).map((c) => c.textContent ?? "");
+    expect(cells.findIndex((c) => c.includes("120"))).toBe(heads.indexOf("Amount"));
+  });
+});

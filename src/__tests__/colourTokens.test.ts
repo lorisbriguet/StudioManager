@@ -227,7 +227,7 @@ describe("themes", () => {
         const fromCss = sheet[name];
         // Only literal colours: aliases and color-mix values aren't comparable.
         // The accent is checked on its own below: applyAccentColor sets it inline.
-        if (fromCss && /^#/.test(fromCss) && name !== "--color-accent" && name !== "--color-accent-light" && name !== "--color-accent-hover") {
+        if (fromCss && /^#/.test(fromCss) && name !== "--color-accent" && name !== "--color-accent-light" && name !== "--color-accent-hover" && name !== "--color-on-accent") {
           expect(value.toLowerCase(), `${id} ${name}`).toBe(fromCss.toLowerCase());
         }
       }
@@ -240,12 +240,12 @@ describe("themes", () => {
     expect(getThemeById("default-light")!.colors.accent).toBe(block("@theme")["--color-accent"]);
     expect(block(".dark")["--color-accent"]).toBeUndefined();
     const c = getThemeById("default-dark")!.colors;
-    expect([c.accent, c.accentLight, c.accentHover]).toEqual(["#64748b", "#0f172a", "#475569"]);
+    expect([c.accent, c.accentLight, c.accentHover]).toEqual(["#94a3b8", "#2c3646", "#64748b"]);
 
     applyThemeColors(getThemeById("default-dark")!);
     const style = document.documentElement.style;
-    expect(style.getPropertyValue("--color-accent")).toBe("#64748b");
-    expect(style.getPropertyValue("--color-on-accent")).toBe(onColorFor("#64748b"));
+    expect(style.getPropertyValue("--color-accent")).toBe("#94a3b8");
+    expect(style.getPropertyValue("--color-on-accent")).toBe(onColorFor("#94a3b8"));
 
     // The slate reads like any accent: on-accent on the fill, accent-text on
     // the dark page, surface and accent-light
@@ -287,7 +287,7 @@ describe("contrast", () => {
   it("status text reads 4.5:1 on its status bg in every theme", () => {
     for (const theme of THEMES) {
       const env = themeEnv(theme);
-      for (const s of ["success", "warning", "danger", "info"]) {
+      for (const s of ["success", "warning", "danger", "info", "indigo"]) {
         expect(ratio(env, `--color-${s}-text`, `--color-${s}-bg`), `${theme.id} ${s}`).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -296,7 +296,7 @@ describe("contrast", () => {
   it("status text reads 4.5:1 on bg and surface in every theme", () => {
     for (const theme of THEMES) {
       const env = themeEnv(theme);
-      for (const s of ["success", "warning", "danger"]) {
+      for (const s of ["success", "warning", "danger", "info", "indigo"]) {
         for (const bg of surfaces) {
           expect(ratio(env, `--color-${s}-text`, bg), `${theme.id} ${s} on ${bg}`).toBeGreaterThanOrEqual(4.5);
         }
@@ -310,6 +310,22 @@ describe("contrast", () => {
       for (const bg of surfaces) {
         expect(ratio(env, "--color-info", bg), `${theme.id} ${bg}`).toBeGreaterThanOrEqual(3);
       }
+    }
+  });
+
+  it("custom themes tint info and indigo from their own background and text", () => {
+    for (const theme of THEMES.filter((x) => !isDefaultTheme(x))) {
+      const tokens = themeTokens(theme);
+      for (const s of ["info", "indigo"]) {
+        expect(tokens[`--color-${s}-bg`], `${theme.id} ${s}`).toContain(theme.colors.bg);
+        expect(tokens[`--color-${s}-text`], `${theme.id} ${s}`).toContain(theme.colors.text);
+      }
+    }
+  });
+
+  it("the switch's knob is 3:1 on the accent track in every theme", () => {
+    for (const theme of THEMES) {
+      expect(contrastRatio(themeTokens(theme)["--color-on-accent"], theme.colors.accent), theme.id).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -342,6 +358,25 @@ describe("contrast", () => {
         env["--tint"] = `color-mix(in srgb, ${p.color} 10%, ${env["--color-bg"]})`;
         for (const bg of [...surfaces, "--color-input-bg", "--color-accent-light", "--tint"]) {
           expect(ratio(env, "--color-accent-text", bg), `${id} ${p.name} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
+  it("the focus ring is 3:1 against everything it is drawn on, in every theme and preset", () => {
+    const behind = [...surfaces, "--color-input-bg", "--color-sidebar", "--color-hover-row"];
+    for (const theme of THEMES) {
+      const env = themeEnv(theme);
+      env["--color-accent"] = theme.colors.accent;
+      for (const bg of behind) {
+        expect(ratio(env, "--color-focus-ring", bg), `${theme.id} ${bg}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+    for (const id of ["default-light", "default-dark"]) {
+      for (const p of ACCENT_PRESETS) {
+        const env = { ...themeEnv(getThemeById(id)!), "--color-accent": p.color };
+        for (const bg of behind) {
+          expect(ratio(env, "--color-focus-ring", bg), `${id} ${p.name} ${bg}`).toBeGreaterThanOrEqual(3);
         }
       }
     }

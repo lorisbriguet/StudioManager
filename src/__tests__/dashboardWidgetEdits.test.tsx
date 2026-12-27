@@ -39,7 +39,7 @@ import { useUndoStore } from "../stores/undo-store";
 import { useAppStore } from "../stores/app-store";
 import { DashboardPage } from "../pages/DashboardPage";
 import { notify, TOAST_DURATION } from "../lib/notify";
-import { Toaster } from "../components/ui/Toaster";
+import { Toaster } from "../components/ui";
 
 const saved = JSON.parse(preset.layout_json) as { widgets: DashboardWidget[]; layout: LayoutItem[] };
 const store = () => useDashboardStore.getState();
@@ -72,6 +72,29 @@ describe("removing a dashboard widget", () => {
 
     await act(async () => { await action.redo!(); });
     expect(store().widgets.map((w) => w.id)).toEqual(["w-kpi-balance"]);
+  });
+});
+
+describe("the Add panel", () => {
+  const addButton = () => screen.getAllByRole("button", { name: "Add" })[0];
+  const panelOpen = () => screen.queryByRole("heading", { name: "Add" }) !== null;
+
+  it("closes on Escape and gives focus back to its button", () => {
+    renderPage();
+    fireEvent.click(addButton());
+    expect(panelOpen()).toBe(true);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(panelOpen()).toBe(false);
+    expect(document.activeElement).toBe(addButton());
+  });
+
+  it("stays when a menu above it took the Escape", () => {
+    renderPage();
+    fireEvent.click(addButton());
+    const e = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    e.preventDefault();
+    document.body.dispatchEvent(e);
+    expect(panelOpen()).toBe(true);
   });
 });
 

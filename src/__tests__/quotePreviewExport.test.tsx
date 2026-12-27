@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QuotePreviewPage } from "../pages/QuotePreviewPage";
 import { useAppStore } from "../stores/app-store";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
+import { ConfirmHost } from "../components/ui";
 import { getDb } from "../db";
 import {
   setSelectHandler,

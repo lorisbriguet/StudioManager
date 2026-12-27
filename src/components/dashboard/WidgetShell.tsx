@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Card } from "../ui/Card";
-import type { PanelTitleProps } from "../ui/PanelTitle";
+import { Card, type PanelTitleProps } from "../ui";
 
 /**
  * The content of a list/chart dashboard widget and its title. The frame is a

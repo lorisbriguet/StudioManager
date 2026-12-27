@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Card, EmptyState, ICON_SIZE, renderIcon, type IconProp } from "../ui";
+import { Button, Card, EmptyState, ListRow, type IconProp } from "../ui";
 import { useT } from "../../i18n/useT";
 
 export interface LinkPickerItem {
@@ -31,26 +31,18 @@ export function LinkPicker({
       {items.length === 0 ? (
         <EmptyState size="sm" message={emptyMessage} />
       ) : (
-        <div className="max-h-32 overflow-y-auto space-y-1">
+        <div className="max-h-32 overflow-y-auto">
           {items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={item.onPick}
-              className="w-full text-left px-2 py-1 text-sm hover:bg-[var(--color-hover-row)] rounded-md flex items-center gap-2"
-            >
-              <span className="w-4 h-4 flex items-center justify-center shrink-0 text-muted">
-                {renderIcon(item.icon, ICON_SIZE.menu)}
-              </span>
+            <ListRow key={item.id} icon={item.icon} onClick={item.onPick}>
               {item.label}
               {item.trailing}
-            </button>
+            </ListRow>
           ))}
         </div>
       )}
-      <button type="button" onClick={onCancel} className="text-xs text-muted mt-1 hover:text-[var(--color-text)]">
+      <Button variant="link" onClick={onCancel} className="mt-1 text-muted hover:text-accent-text">
         {t.cancel}
-      </button>
+      </Button>
     </Card>
   );
 }

@@ -9,7 +9,7 @@ import { HEADING_1, HEADING_2 } from "./tokens";
  *
  *   <PageHeader title={t.clients}><Button …>{t.new_client}</Button></PageHeader>
  *   <PageHeader title={client.name} back={() => navigate(-1)} actions={…} />
- *   <PageHeader title={calTitle} leading={<>‹ › Today</>} actions={<SegmentedControl …/>} />
+ *   <PageHeader title={calTitle} actions={<>‹ › Today … <SegmentedControl …/></>} />
  *   <PageHeader title={`${ref} — ${client}`} back={…} compact actions={…} />   preview bar
  *   <PageHeader as="h2" title={project.name} meta={clientLink} />             peek panel
  *
@@ -19,11 +19,14 @@ import { HEADING_1, HEADING_2 } from "./tokens";
  */
 interface PageHeaderProps {
   title: ReactNode;
-  /** Shows one back button before the title. Put an unsaved-changes check in the callback. */
+  /**
+   * Shows one back button before the title. On a page it hangs in the 32px margin, so the
+   * title starts where every other page's does. Put an unsaved-changes check in the callback.
+   */
   back?: () => void;
   /** A muted line under the title (client link, unread count). */
   meta?: ReactNode;
-  /** Content before the title (calendar arrows and Today). */
+  /** Content before the title (a machine's photo). */
   leading?: ReactNode;
   /** Right-aligned content. `children` works the same. */
   actions?: ReactNode;
@@ -46,7 +49,7 @@ export function PageHeader({ title, back, meta, leading, actions, children, comp
       : "mb-6";
   return (
     <div className={`flex items-center gap-3 ${frame} ${className}`}>
-      {back && <IconButton icon={ICONS.back} label={t.back} onClick={back} />}
+      {back && <IconButton icon={ICONS.back} label={t.back} onClick={back} className={level2 ? "" : "-ml-8 -mr-2"} />}
       {leading}
       <div className="min-w-0 flex-1">
         <Tag className={`${level2 ? HEADING_2 : HEADING_1} truncate`}>{title}</Tag>

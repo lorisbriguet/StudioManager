@@ -21,8 +21,23 @@ import { useT } from "../i18n/useT";
 import type { AppLanguage } from "../i18n/ui";
 import { UpdateChecker } from "../components/UpdateChecker";
 import { WorkloadTemplateManager } from "../components/workload/WorkloadTemplateManager";
-import { ICONS, ICON_SIZE, Select, Button, IconButton, SectionLabel, SidebarTitle, SettingRow, SettingsCard, NavItem, Tooltip, FieldError, Spinner } from "../components/ui";
-import { Toggle } from "../components/ui/Toggle";
+import {
+  ICONS,
+  ICON_SIZE,
+  Select,
+  Button,
+  IconButton,
+  SectionLabel,
+  PageHeader,
+  FORM_WIDTH,
+  SettingRow,
+  SettingsCard,
+  NavItem,
+  Tooltip,
+  FieldError,
+  Spinner,
+  Toggle,
+} from "../components/ui";
 import { logError } from "../lib/log";
 import { UpkeepSettingsCard } from "../components/settings/UpkeepSettingsCard";
 import { AgentAccessCard } from "../components/settings/AgentAccessCard";
@@ -371,10 +386,11 @@ export function SettingsPage() {
   }, [activeCategory, categories]);
 
   return (
-    <div className="flex gap-0 flex-1 min-h-0 -m-8">
-      {/* Category sidebar */}
-      <div className="w-48 shrink-0 border-r border-[var(--color-border-divider)] py-5">
-        <SidebarTitle className="px-5 mb-4">{t.settings}</SidebarTitle>
+    <>
+    <PageHeader title={t.settings} />
+    <div className="flex gap-0 flex-1 min-h-0 -mb-8 -mr-8">
+      {/* Category sidebar: 20px left, so its rows line up with the title */}
+      <div className="w-48 shrink-0 border-r border-[var(--color-border-divider)] pb-5 -ml-5">
         <nav aria-label={t.settings} className="space-y-3 px-1">
           {categorySections.map((section) => (
             <div key={section.label}>
@@ -395,13 +411,14 @@ export function SettingsPage() {
           ))}
         </nav>
         {appVersion && (
-          <p className="text-[10px] text-muted px-5 mt-6">v{appVersion}</p>
+          <p className="text-xs text-muted px-5 mt-6">v{appVersion}</p>
         )}
       </div>
 
       {/* Settings content */}
-      <div className="flex-1 overflow-y-auto px-8 py-6">
-        <div className={activeCategory === "time_entries" ? "max-w-4xl" : activeCategory === "categories" ? "max-w-3xl" : "max-w-xl"}>
+      <div className="flex-1 overflow-y-auto px-8 pb-6">
+        {/* One width for every form page; the two pages that are tables take the full width */}
+        <div data-testid="settings-content" className={activeCategory === "time_entries" || activeCategory === "categories" ? "" : FORM_WIDTH}>
           {activeCategory === "general" && (
             <div className="space-y-4">
               <SettingsCard title={t.general}>
@@ -690,7 +707,7 @@ export function SettingsPage() {
               <SettingsCard title={t.backup} desc={t.backup_desc}>
               <SettingRow label={t.backup_directory}>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted truncate max-w-[180px]" title={backupPath}>{backupPath || t.not_set}</span>
+                  <Tooltip content={backupPath} whenCut><span className="text-xs text-muted truncate max-w-45">{backupPath || t.not_set}</span></Tooltip>
                   <Button type="button" variant="outline" icon={ICONS.openFolder} onClick={() => browseBackupDir()}>
                     {t.browse}
                   </Button>
@@ -699,7 +716,7 @@ export function SettingsPage() {
               </SettingRow>
               <SettingRow label={t.backup_directory_2}>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted truncate max-w-[180px]" title={backupPath2}>{backupPath2 || t.not_set}</span>
+                  <Tooltip content={backupPath2} whenCut><span className="text-xs text-muted truncate max-w-45">{backupPath2 || t.not_set}</span></Tooltip>
                   <Button type="button" variant="outline" icon={ICONS.openFolder} onClick={() => browseBackupDir(true)}>
                     {t.browse}
                   </Button>
@@ -731,7 +748,7 @@ export function SettingsPage() {
                 </div>
               </SettingRow>
               <div className="py-3 flex items-center gap-2">
-                <Button type="button" icon={ICONS.disk} onClick={runBackup} disabled={backing || !backupPath || testMode || presentationMode} title={testMode ? t.demo_data_blocked_test : presentationMode ? t.demo_data_blocked_presentation : undefined}>
+                <Button type="button" icon={ICONS.disk} onClick={runBackup} disabled={backing || !backupPath} disabledReason={testMode ? t.demo_data_blocked_test : presentationMode ? t.demo_data_blocked_presentation : undefined}>
                   {backing ? t.backing_up : t.backup_now}
                 </Button>
               </div>
@@ -788,5 +805,6 @@ export function SettingsPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

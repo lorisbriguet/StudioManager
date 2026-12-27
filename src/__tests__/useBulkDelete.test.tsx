@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, renderHook, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import { notify } from "../lib/notify";
-import { ConfirmHost } from "../components/ui/ConfirmDialog";
+import { ConfirmHost } from "../components/ui";
 import { useBulkDelete } from "../hooks/useBulkDelete";
 import { useAppStore } from "../stores/app-store";
 import { useUndoStore } from "../stores/undo-store";

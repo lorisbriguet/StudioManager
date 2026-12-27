@@ -24,12 +24,25 @@ import { useT } from "../i18n/useT";
 import { notify } from "../lib/notify";
 import { useChanged, useChangedOrMount } from "../hooks/useChanged";
 import { scrollBehavior } from "../lib/motion";
-import { ICONS, ICON_SIZE, Badge, Button, Dropdown, EmptyState, FORM_WIDTH, PageHeader, Popover, IconButton, SectionLabel, Input, HEADING_1 } from "../components/ui";
+import {
+  ICONS,
+  Badge,
+  Button,
+  Dropdown,
+  EmptyState,
+  FORM_WIDTH,
+  PageHeader,
+  Popover,
+  IconButton,
+  SectionLabel,
+  Input,
+  HEADING_1,
+  MenuItem,
+  Select,
+  Skeleton,
+} from "../components/ui";
 import { WIKI_HEADER_ROW } from "../components/wiki/wikiLayout";
 import { TagInput } from "../components/shared/TagInput";
-import { MENU_ITEM } from "../components/ui/Dropdown";
-import { Select } from "../components/ui/Select";
-import { Skeleton } from "../components/ui/Skeleton";
 import { undoable } from "../lib/undo";
 import {
   useWikiFolders,
@@ -212,11 +225,6 @@ function LinkInsertPopup({
   };
 
   const optionId = (i: number) => `${listId}-${i}`;
-  const rowClass = (i: number) =>
-    `w-full flex items-center gap-2 px-3 py-1.5 text-sm text-[var(--color-text-secondary)] ${
-      i === selectedIdx ? "bg-[var(--color-hover-row)]" : ""
-    } hover:bg-[var(--color-hover-row)]`;
-
   return (
     <Popover
       // Under the caret: `position.top` is the caret's bottom + 4.
@@ -251,46 +259,46 @@ function LinkInsertPopup({
       {optionCount > 0 && (
         <div className="border-t border-[var(--color-border-divider)] py-1 max-h-64 overflow-y-auto">
           <SectionLabel as="span" className="block px-3 py-1">{t.wiki_link_to_article}</SectionLabel>
-          <div role="listbox" id={listId} aria-label={t.wiki_link_to_article}>
+          <div role="listbox" className="px-1" id={listId} aria-label={t.wiki_link_to_article}>
             {matchedArticles.map((article, i) => (
-              <button
+              <MenuItem
                 key={article.key}
                 id={optionId(i)}
+                icon={article.file ? ICONS.file : ICONS.wikiArticle}
                 role="option"
                 aria-selected={i === selectedIdx}
+                active={i === selectedIdx}
                 tabIndex={-1}
-                className={rowClass(i)}
+                trailing={
+                  article.project_id != null && article.project_id === currentProjectId
+                    ? t.wiki_this_project
+                    : article.project_name
+                }
                 onMouseEnter={() => setSelectedIdx(i)}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   choose(i);
                 }}
               >
-                {article.file ? <ICONS.file size={ICON_SIZE.menu} className="text-muted shrink-0" /> : <ICONS.wikiArticle size={ICON_SIZE.menu} className="text-muted shrink-0" />}
-                <span className="truncate">{article.title}</span>
-                <span className="ml-auto pl-2 text-xs text-muted truncate max-w-32">
-                  {article.project_id != null && article.project_id === currentProjectId
-                    ? t.wiki_this_project
-                    : article.project_name ?? ""}
-                </span>
-              </button>
+                {article.title}
+              </MenuItem>
             ))}
             {canCreate && (
-              <button
+              <MenuItem
                 id={optionId(matchedArticles.length)}
+                icon={ICONS.add}
                 role="option"
                 aria-selected={selectedIdx === matchedArticles.length}
+                active={selectedIdx === matchedArticles.length}
                 tabIndex={-1}
-                className={`${rowClass(matchedArticles.length)} border-t border-[var(--color-border-divider)]`}
                 onMouseEnter={() => setSelectedIdx(matchedArticles.length)}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   choose(matchedArticles.length);
                 }}
               >
-                <ICONS.add size={ICON_SIZE.menu} className="text-muted shrink-0" />
-                <span className="truncate">{t.wiki_new_article_named.replace("{title}", query.trim())}</span>
-              </button>
+                {t.wiki_new_article_named.replace("{title}", query.trim())}
+              </MenuItem>
             )}
           </div>
           <div className="px-3 pt-1 pb-0.5">
@@ -370,27 +378,22 @@ function SlashCommandMenu({
       aria-label={t.wiki_commands}
     >
       {filtered.map((cmd, i) => {
-        const Icon = cmd.icon;
         return (
-          <button
+          <MenuItem
             key={cmd.label}
+            icon={cmd.icon}
             role="option"
             aria-selected={i === selectedIdx}
+            active={i === selectedIdx}
             tabIndex={-1}
-            className={`${MENU_ITEM} cursor-pointer ${
-              i === selectedIdx
-                ? "bg-[var(--color-hover-row)] text-[var(--color-text)]"
-                : "text-[var(--color-text-secondary)]"
-            }`}
             onMouseEnter={() => setSelectedIdx(i)}
             onMouseDown={(e) => {
               e.preventDefault();
               onSelect(cmd);
             }}
           >
-            <Icon size={ICON_SIZE.menu} />
             {cmd.label}
-          </button>
+          </MenuItem>
         );
       })}
     </Popover>
@@ -870,7 +873,7 @@ export function ArticleEditor({
               readOnly={reading}
               placeholder={t.untitled}
               aria-label={t.wiki_article_title}
-              className={`w-full ${HEADING_1} block bg-transparent border-none outline-none text-[var(--color-text)] placeholder:text-muted`}
+              className={`w-full ${HEADING_1} block bg-transparent border-none rounded-md focus-accent text-[var(--color-text)] placeholder:text-muted`}
             />
           </h2>
 
@@ -1263,7 +1266,7 @@ export function WikiPage() {
   // A flat page like Invoices: the PageHeader on the canvas, then three columns
   // (explorer, article, links) split by hairlines, no cards, no tab strip.
   return (
-    <div className="flex flex-col flex-1 min-h-0 page-transition">
+    <div className="flex flex-col flex-1 min-h-0">
       <PageHeader title={t.wiki}>
         <IconButton icon={PanelLeft} label={t.wiki_explorer} aria-pressed={explorerOpen} onClick={toggleExplorer} />
         {/* Always there (greyed when nothing open has a side panel), so the header doesn't shift. */}

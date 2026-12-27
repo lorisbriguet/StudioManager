@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { ICONS, ICON_SIZE } from "./icons";
 import { useT } from "../../i18n/useT";
 import { useTagColor } from "./tagColor";
+import { Tooltip } from "./Tooltip";
 import { PILL, PILL_XS } from "./tokens";
 
 /**
@@ -25,7 +26,6 @@ export interface TagProps {
   onRemove?: () => void;
   /** Makes the whole tag a button. */
   onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
-  title?: string;
   className?: string;
 }
 
@@ -36,7 +36,7 @@ const SIZE = {
   xs: { box: PILL_XS, x: ICON_SIZE.pill },
 };
 
-export function Tag({ name, color, children, size = "sm", onRemove, onClick, title, className = "" }: TagProps) {
+export function Tag({ name, color, children, size = "sm", onRemove, onClick, className = "" }: TagProps) {
   const t = useT();
   const c = useTagColor(name, color);
   const cls = `${SIZE[size].box} max-w-full ${className}`;
@@ -45,13 +45,13 @@ export function Tag({ name, color, children, size = "sm", onRemove, onClick, tit
 
   if (onClick && !onRemove) {
     return (
-      <button type="button" onClick={onClick} title={title} style={style} className={`${cls} focus-accent hover:opacity-80 transition-opacity`}>
+      <button type="button" onClick={onClick} style={style} className={`${cls} focus-accent hover:opacity-80 transition-opacity`}>
         {label}
       </button>
     );
   }
   return (
-    <span title={title} style={style} className={cls}>
+    <span style={style} className={cls}>
       {onClick ? (
         <button type="button" onClick={onClick} className="truncate focus-accent rounded-full">
           {children ?? name}
@@ -60,18 +60,19 @@ export function Tag({ name, color, children, size = "sm", onRemove, onClick, tit
         label
       )}
       {onRemove && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-          aria-label={`${t.remove_tag} ${name}`}
-          title={`${t.remove_tag} ${name}`}
-          className="shrink-0 -mr-1 w-4 h-4 grid place-items-center rounded-full opacity-60 hover:opacity-100 hover:bg-overlay-hover focus-accent transition"
-        >
-          <ICONS.close size={SIZE[size].x} />
-        </button>
+        <Tooltip content={`${t.remove_tag} ${name}`}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove();
+            }}
+            aria-label={`${t.remove_tag} ${name}`}
+            className="relative hit-area shrink-0 -mr-1 w-4 h-4 grid place-items-center rounded-full opacity-60 hover:opacity-100 hover:bg-overlay-hover focus-accent transition"
+          >
+            <ICONS.close size={SIZE[size].x} />
+          </button>
+        </Tooltip>
       )}
     </span>
   );

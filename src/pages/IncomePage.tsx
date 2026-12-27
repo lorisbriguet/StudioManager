@@ -1,6 +1,31 @@
 import { formatMoney } from "../lib/money";
 import React, { useState, useMemo, useCallback } from "react";
-import { ICONS, ICON_SIZE, PageHeader, SearchBar, Button, DatePicker, EmptyState, QueryState, NoResults, FormField, FormGrid, FormModal, Input, Select, Table, TableSkeleton, IconButton, Tag } from "../components/ui";
+import {
+  ICONS,
+  ICON_SIZE,
+  PageHeader,
+  SearchBar,
+  Button,
+  DatePicker,
+  EmptyState,
+  QueryState,
+  NoResults,
+  FormField,
+  FormGrid,
+  FormModal,
+  Input,
+  Select,
+  Table,
+  TableSkeleton,
+  IconButton,
+  Tag,
+  SortHeader,
+  sortRows,
+  type SortState,
+  ContextMenu,
+  type ContextMenuState,
+  BulkActionBar,
+} from "../components/ui";
 import * as v from "../lib/validate";
 import { deleteWithUndo } from "../lib/undo";
 import { notify } from "../lib/notify";
@@ -17,14 +42,12 @@ import {
   useDeleteIncome,
 } from "../db/hooks/useIncome";
 import { nextIncomeReferenceFor } from "../db/queries/income";
-import { SortHeader, sortRows, type SortState } from "../components/ui/SortHeader";
-import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
-import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { useReceiptDrop } from "../hooks/useReceiptDrop";
 import { useNewItem } from "../hooks/useNewItem";
 import { useDetectedFields } from "../hooks/useDetectedFields";
 import { useBulkSelect } from "../hooks/useBulkSelect";
 import { useBulkDelete } from "../hooks/useBulkDelete";
+import { plural } from "../i18n/plural";
 import { useT } from "../i18n/useT";
 import type { Income } from "../types/income";
 import { logError } from "../lib/log";
@@ -268,8 +291,8 @@ export function IncomePage() {
           <SortHeader label={t.source} sortKey="source" current={sort} onSort={setSort} />
           <SortHeader label={t.description} sortKey="category" current={sort} onSort={setSort} />
           <SortHeader label={t.date} sortKey="date" current={sort} onSort={setSort} />
-          <SortHeader label={t.amount} sortKey="amount" current={sort} onSort={setSort} align="right" />
           <Table.Th>{t.receipt}</Table.Th>
+          <SortHeader label={t.amount} sortKey="amount" current={sort} onSort={setSort} align="right" />
           <Table.ActionsTh />
         </Table.Head>
         <Table.Body>
@@ -281,7 +304,7 @@ export function IncomePage() {
                 <Table.Group
                   colSpan={8}
                   label={year}
-                  count={`${yearIncomes.length} ${yearIncomes.length !== 1 ? t.incomes_count_plural : t.incomes_count_singular}`}
+                  count={plural(yearIncomes.length, t.incomes_count_one, t.incomes_count_other)}
                   total={formatMoney(yearTotal, "CHF")}
                   open={isOpen}
                   onToggle={() => toggleYear(year)}
@@ -306,9 +329,6 @@ export function IncomePage() {
                         )}
                       </Table.Td>
                       <Table.Td muted>{formatDisplayDate(inc.date)}</Table.Td>
-                      <Table.Td numeric className="font-medium">
-                        {formatMoney(inc.amount, "CHF")}
-                      </Table.Td>
                       <Table.Td>
                         {inc.receipt_path ? (
                           <div className="flex items-center gap-2">
@@ -332,6 +352,9 @@ export function IncomePage() {
                             {t.attach}
                           </Button>
                         )}
+                      </Table.Td>
+                      <Table.Td numeric className="font-medium">
+                        {formatMoney(inc.amount, "CHF")}
                       </Table.Td>
                       <Table.Actions>
                         <IconButton size="xs"

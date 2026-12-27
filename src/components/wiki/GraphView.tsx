@@ -4,6 +4,7 @@ import { useT } from "../../i18n/useT";
 import { createSim, layoutGraph, placeLabels, type Point, type Sim, type SimNode } from "../../lib/wikiGraph";
 import { colorFor } from "./wikiColors";
 import { IconButton, ICONS } from "../ui";
+import { prefersReducedMotion } from "../../lib/motion";
 import { useKeepCurrent } from "../../hooks/useKeepCurrent";
 
 export interface GraphNodeInput {
@@ -217,9 +218,7 @@ export function GraphView({
     if (!live.current) live.current = { sim: createSim(simNodes, edges, positions), alpha: 0, raf: 0 };
     const l = live.current;
     l.sim.fix(id, p);
-    const calm =
-      typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (calm || typeof requestAnimationFrame !== "function") {
+    if (prefersReducedMotion() || typeof requestAnimationFrame !== "function") {
       l.sim.tick(0);
       const now = l.sim.positions();
       setGraph((g) => ({ ...g, positions: now }));

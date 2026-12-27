@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SearchX } from "lucide-react";
+import { useLoadingHold } from "../../hooks/useLoadingHold";
 import { useT } from "../../i18n/useT";
 import { Button } from "./Button";
 import { Callout } from "./Feedback";
@@ -19,7 +20,8 @@ import { EmptyState, type EmptyStateSize } from "./EmptyState";
  *     {(projects) => <Grid rows={filtered} />}
  *   </QueryState>
  *
- * 1. loading (no data yet)      → `skeleton`. Never the empty text.
+ * 1. loading (no data yet)      → `skeleton`. Never the empty text. It shows after
+ *                                  180 ms and then stays 300 ms, so it never flashes.
  * 2. failed (no data to show)   → a danger Callout, "Couldn't load …" + Retry (refetch).
  *                                  Never "No X yet" + a create button.
  * 3. empty (`isEmpty(data)`)    → `empty`. Default isEmpty: an empty array.
@@ -62,13 +64,13 @@ const defaultIsEmpty = (data: unknown) => Array.isArray(data) && data.length ===
 
 export function QueryState<T>({ query, skeleton, errorMessage, empty, isEmpty = defaultIsEmpty, noResults, children }: QueryStateProps<T>) {
   const { data } = query;
-  if (data === undefined) {
-    if (query.isError) return <QueryError message={errorMessage} onRetry={query.refetch} retrying={query.isFetching} />;
-    return <>{skeleton}</>;
-  }
-  if (empty !== undefined && isEmpty(data)) return <>{empty}</>;
-  if (noResults) return <NoResults {...noResults} />;
-  return <>{children(data)}</>;
+  const { show, seen } = useLoadingHold(data === undefined && !query.isError);
+  if (show) return <>{skeleton}</>;
+  if (data === undefined) return <QueryError message={errorMessage} onRetry={query.refetch} retrying={query.isFetching} />;
+  const content =
+    empty !== undefined && isEmpty(data) ? empty : noResults ? <NoResults {...noResults} /> : children(data);
+  // No box of its own, so the page's layout is the same with or without it.
+  return seen ? <div className="contents content-appear">{content}</div> : <>{content}</>;
 }
 
 /** The failed-load state on its own (a surface that doesn't use QueryState). */

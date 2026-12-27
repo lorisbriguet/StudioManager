@@ -208,6 +208,7 @@ function MenuPanel({
           <Input
             ref={searchRef}
             type="text"
+            verbatim
             variant="bare"
             icon={Search}
             value={search.value}
@@ -320,7 +321,7 @@ interface DropdownSelectCommon {
   searchable?: boolean;
   /** Adds a "Create …" row when the search matches no option. */
   onCreate?: (query: string) => void;
-  /** default: the thin 26px filled trigger (the shared control box). bare: no fill, for table cells. */
+  /** default: the thin 28px filled trigger (the shared control box). bare: no fill, for table cells. */
   variant?: "default" | "bare";
   /** Muted label inside the trigger, before the value ("Status:"). */
   prefix?: string;
@@ -328,7 +329,6 @@ interface DropdownSelectCommon {
   disabled?: boolean;
   id?: string;
   className?: string;
-  title?: string;
   align?: "start" | "end";
   /** Open on mount (inline cell editors). */
   defaultOpen?: boolean;
@@ -358,7 +358,7 @@ export type DropdownSelectProps = DropdownSelectCommon &
 const TRIGGER_BASE =
   "focus-accent inline-flex items-center text-left min-w-0 max-w-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 const TRIGGER_SIZE = {
-  // 26px, the shared control box (tokens.ts), filled instead of framed.
+  // 28px, the shared control box (tokens.ts), filled instead of framed.
   default: `gap-1.5 rounded-md ${CONTROL_BOX} border-transparent bg-[var(--color-input-bg)] text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-row)] aria-expanded:bg-[var(--color-hover-row)]`,
   // No colour of its own: a bare trigger takes its parent's, or a status pill's classes.
   bare: "gap-1 text-xs bg-transparent border-0 p-0",
@@ -376,7 +376,6 @@ export function DropdownSelect(props: DropdownSelectProps) {
     disabled,
     id,
     className = "",
-    title,
     align,
     defaultOpen,
     autoFocus,
@@ -493,7 +492,6 @@ export function DropdownSelect(props: DropdownSelectProps) {
         ref={triggerRef}
         type="button"
         id={triggerId}
-        title={title}
         disabled={disabled}
         role="combobox"
         aria-haspopup="listbox"

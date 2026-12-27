@@ -13,8 +13,7 @@ import {
   Cell,
 } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import { ICONS } from "../ui/icons";
-import { StatTile } from "../ui/StatTile";
+import { ICONS, StatTile, ProgressBar, EmptyState, ListSkeleton } from "../ui";
 import { useMonthlyData, useRevenueByActivity, useRevenueByClient } from "../../db/hooks/useFinance";
 import { useExpenses } from "../../db/hooks/useExpenses";
 import { getExpenseCategories } from "../../db/queries/expenses";
@@ -26,9 +25,6 @@ import { resolveActivityRevenue } from "../../lib/activityResolve";
 import { tagHash } from "../../lib/tagColors";
 import { useDashboardYear } from "./DashboardYearContext";
 import { WidgetShell, WidgetTitle } from "./WidgetShell";
-import { ProgressBar } from "../ui/Feedback";
-import { EmptyState } from "../ui/EmptyState";
-import { ListSkeleton } from "../ui/Skeleton";
 import { formatMoney } from "../../lib/money";
 import { qk } from "../../db/queryKeys";
 import { KPI_TILE, formatCHF } from "./widgetParts";
@@ -56,8 +52,8 @@ export function ChartRevenue() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} barGap={2}>
             <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 10, fill: chart.tickFill }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="name" tick={chart.tick} axisLine={false} tickLine={false} />
+            <YAxis tick={chart.tick} axisLine={false} tickLine={false} />
             <Tooltip
               formatter={(value) => [formatMoney(Number(value ?? 0), "CHF"), ""]}
               contentStyle={chart.tooltipStyle}

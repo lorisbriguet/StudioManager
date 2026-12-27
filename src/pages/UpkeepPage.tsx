@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PageHeader, TabItem } from "../components/ui";
-import { TabList, tabIds } from "../components/ui/TabItem";
+import { PageHeader, TabItem, TabList, tabIds } from "../components/ui";
 import { ConsumablesTab } from "../components/upkeep/ConsumablesTab";
 import { SubscriptionsTab } from "../components/upkeep/SubscriptionsTab";
 import { MachinesTab } from "../components/upkeep/MachinesTab";

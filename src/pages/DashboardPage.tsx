@@ -11,8 +11,22 @@ import { ErrorBoundary } from "react-error-boundary";
 import { WidgetErrorFallback } from "../components/ErrorFallback";
 import { DashboardYearContext } from "../components/dashboard/DashboardYearContext";
 import { VatThresholdCallout } from "../components/dashboard/VatThresholdCallout";
-import { ICONS, ICON_SIZE, MenuItem, PageHeader, Button, EmptyState, Select, Popover, IconButton, SectionLabel, AddRow, Card } from "../components/ui";
-import { MENU_ITEM, MENU_DIVIDER } from "../components/ui/Dropdown";
+import {
+  ICONS,
+  ICON_SIZE,
+  ListRow,
+  MenuItem,
+  PageHeader,
+  Button,
+  EmptyState,
+  Select,
+  Popover,
+  IconButton,
+  SectionLabel,
+  AddRow,
+  Card,
+  MENU_DIVIDER,
+} from "../components/ui";
 import { useT } from "../i18n/useT";
 import { deleteWithUndo, pushUndoable } from "../lib/undo";
 import { useDashboardPresets, useCreateDashboardPreset, useUpdateDashboardPreset, useDeleteDashboardPreset } from "../db/hooks/useDashboardPresets";
@@ -130,23 +144,11 @@ function PresetDropdown() {
           {userPresets.map((preset) => (
             <div
               key={preset.id}
-              className={`flex items-center rounded-md group/item transition-colors ${
-                activePresetId === preset.id
-                  ? "bg-accent-tint"
-                  : "hover:bg-[var(--color-hover-row)]"
-              }`}
+              className="flex items-center group/item"
             >
-              <button
-                type="button"
-                onClick={() => handleLoadPreset(preset)}
-                className={`${MENU_ITEM} flex-1 min-w-0 ${
-                  activePresetId === preset.id
-                    ? "text-accent-text font-medium"
-                    : "text-[var(--color-text-secondary)]"
-                }`}
-              >
-                <span className="truncate">{preset.name}</span>
-              </button>
+              <MenuItem selected={activePresetId === preset.id} onClick={() => handleLoadPreset(preset)} className="flex-1 min-w-0">
+                {preset.name}
+              </MenuItem>
               <IconButton
                 icon={ICONS.delete}
                 label={t.delete_preset}
@@ -196,6 +198,22 @@ function PresetDropdown() {
 export function DashboardPage() {
   const { widgets, layout, setLayout, addWidget, removeWidget, restoreWidget } = useDashboardStore();
   const [showWidgetPanel, setShowWidgetPanel] = useState(false);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const closeWidgetPanel = useCallback(() => {
+    setShowWidgetPanel(false);
+    addRef.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    if (!showWidgetPanel) return;
+    const onKey = (e: KeyboardEvent) => {
+      // A menu or dialog above the panel takes its own Escape first
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      closeWidgetPanel();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showWidgetPanel, closeWidgetPanel]);
   const [year, setYear] = useState(new Date().getFullYear());
   const { width, containerRef, mounted } = useContainerWidth();
   const t = useT();
@@ -258,8 +276,10 @@ export function DashboardPage() {
         </Select>
         <PresetDropdown />
         <Button
+          ref={addRef}
           variant="secondary"
           icon={ICONS.add}
+          aria-expanded={showWidgetPanel}
           onClick={() => setShowWidgetPanel(!showWidgetPanel)}
           className={showWidgetPanel ? "border-accent text-accent-text bg-accent-light" : ""}
         >
@@ -278,7 +298,7 @@ export function DashboardPage() {
         const categories = [...new Set(WIDGET_CATALOG.map((e) => e.category))];
         return (
           <Card className="mb-4 max-h-[60vh] overflow-y-auto">
-            <Card.Header title={t.add} onClose={() => setShowWidgetPanel(false)} />
+            <Card.Header title={t.add} onClose={closeWidgetPanel} />
             {categories.map((cat) => (
               <div key={cat} className="mb-3">
                 <SectionLabel className="mb-1.5">{cat}</SectionLabel>
@@ -287,19 +307,14 @@ export function DashboardPage() {
                     const label = t[entry.labelKey as keyof typeof t] ?? entry.labelKey;
                     const alreadyUsed = widgets.some((w) => w.type === entry.type);
                     return (
-                      <button
+                      <ListRow
                         key={entry.type}
-                        type="button"
+                        fill
                         disabled={alreadyUsed}
                         onClick={() => { addWidget(entry.type as WidgetType); setShowWidgetPanel(false); }}
-                        className={`text-left px-3 py-2 text-sm rounded-lg transition-colors ${
-                          alreadyUsed
-                            ? "text-[var(--color-text-faint)] cursor-not-allowed opacity-40"
-                            : "hover:bg-[var(--color-hover-row)] bg-[var(--color-input-bg)]"
-                        }`}
                       >
-                        <div className="font-medium text-xs">{label}</div>
-                      </button>
+                        <span className="font-medium text-xs">{label}</span>
+                      </ListRow>
                     );
                   })}
                 </div>
@@ -338,6 +353,8 @@ export function DashboardPage() {
           resizeConfig={{ enabled: editable, handles: ["s", "w", "e", "n", "sw", "nw", "se", "ne"] }}
           compactor={verticalCompactor}
           margin={[16, 16] as [number, number]}
+          // The cards start under the title and end under the buttons.
+          containerPadding={[0, 0]}
           autoSize
         >
           {sortedWidgets.map((widget, idx) => (

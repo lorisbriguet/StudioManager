@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { prefersReducedMotion } from "../lib/motion";
 
 /**
  * Animates a number from 0 to `target` over `duration` ms.
@@ -9,9 +10,7 @@ export function useCountUp(target: number, duration = 600): number {
   const prevTarget = useRef(0);
 
   useEffect(() => {
-    const style = getComputedStyle(document.documentElement);
-    const durationFast = style.getPropertyValue("--duration-fast").trim();
-    if (durationFast === "0ms") {
+    if (prefersReducedMotion()) {
       // Reduced motion: jump straight to the target, on the next frame.
       const raf = requestAnimationFrame(() => setValue(target));
       return () => cancelAnimationFrame(raf);

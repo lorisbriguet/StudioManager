@@ -32,7 +32,7 @@ export function FilterChip({ active, children, count, tag, activeIcon, className
     ? c
       ? "font-medium"
       : "bg-accent text-on-accent border-accent"
-    : `border-[var(--color-input-border)] hover:bg-[var(--color-hover-row)] ${MUTED_INTERACTIVE}`;
+    : `border-checkbox-border hover:bg-[var(--color-hover-row)] ${MUTED_INTERACTIVE}`;
   return (
     <button
       type={type}

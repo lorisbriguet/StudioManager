@@ -1,14 +1,10 @@
 import { useState } from "react";
-import { IconButton } from "../ui/IconButton";
-import { ICONS } from "../ui/icons";
-import { InlineRename } from "../ui/InlineRename";
-import { Tooltip } from "../ui/Tooltip";
+import { IconButton, ICONS, InlineRename, Tooltip, SettingsCard } from "../ui";
 import { useOrgStore } from "../../stores/org-store";
 import { renameOrganisation, reorderOrganisations, deleteOrganisation } from "../../lib/orgs";
 import { notify } from "../../lib/notify";
 import { useConfirm } from "../../lib/confirm";
 import { useT } from "../../i18n/useT";
-import { SettingsCard } from "../ui/Settings";
 
 export function OrganisationsCard() {
   const t = useT();

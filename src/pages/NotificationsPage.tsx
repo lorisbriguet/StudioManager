@@ -118,7 +118,7 @@ export function NotificationsPage() {
                   {message && (
                     <p className="text-xs text-muted mt-0.5 truncate">{message}</p>
                   )}
-                  <p className="text-[10px] text-muted mt-1">
+                  <p className="text-xs text-muted mt-1">
                     {formatDisplayDateTime(n.created_at)}
                   </p>
                 </div>

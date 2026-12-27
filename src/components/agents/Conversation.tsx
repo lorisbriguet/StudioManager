@@ -4,6 +4,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ChevronRight } from "lucide-react";
 import { conversation, type Item } from "../../lib/agents";
+import { scrollBehavior } from "../../lib/motion";
 import { settle, unread, useSent } from "../../lib/outbox";
 import { visibleInterval } from "../../lib/visibleInterval";
 import { useT } from "../../i18n/useT";
@@ -165,7 +166,7 @@ export function Conversation({ sessionId, working }: ConversationProps) {
     const scroller = rootRef.current?.parentElement;
     stickRef.current = true;
     setAtBottom(true);
-    scroller?.scrollTo?.({ top: scroller.scrollHeight, behavior: "smooth" });
+    scroller?.scrollTo?.({ top: scroller.scrollHeight, behavior: scrollBehavior() });
   };
 
   const groups = useMemo(() => keyed(groupTools(items)), [items]);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sortRows } from "../components/ui/SortHeader";
+import { sortRows } from "../components/ui";
 
 describe("sortRows", () => {
   const rows = [

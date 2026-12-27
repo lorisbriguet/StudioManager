@@ -3,15 +3,22 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { isValidElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { Download } from "lucide-react";
-import { ICONS, ICON_SIZE, ICON_STROKE, isIconComponent, renderIcon } from "../components/ui/icons";
-import { Button } from "../components/ui/Button";
-import { NavItem, navIcon } from "../components/ui/NavItem";
-import { ContextMenu } from "../components/ui/ContextMenu";
-import { Dropdown } from "../components/ui/Dropdown";
-import { MenuItem } from "../components/ui/MenuItem";
-import { TabItem } from "../components/ui/TabItem";
-import { Card } from "../components/ui/Card";
-import { IconButton } from "../components/ui/IconButton";
+import {
+  ICONS,
+  ICON_SIZE,
+  ICON_STROKE,
+  isIconComponent,
+  renderIcon,
+  Button,
+  NavItem,
+  navIcon,
+  ContextMenu,
+  Dropdown,
+  MenuItem,
+  TabItem,
+  Card,
+  IconButton,
+} from "../components/ui";
 
 afterEach(cleanup);
 

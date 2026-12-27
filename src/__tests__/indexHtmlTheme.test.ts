@@ -58,7 +58,17 @@ describe("index.html startup script", () => {
       runIndexScript();
       expect(document.documentElement.classList.contains("dark"), id).toBe(false);
       expect(document.body.style.color, id).toBe("");
-      expect(document.documentElement.style.backgroundColor, id).toBe("");
+      expect(document.documentElement.style.backgroundColor, id).toBe(THEMES.find((t) => t.id === id)!.colors.bg);
+    }
+  });
+
+  it("the first paint has every theme's own background", () => {
+    macAppearance(false);
+    for (const theme of THEMES) {
+      resetDocument();
+      localStorage.setItem("themeId", theme.id);
+      runIndexScript();
+      expect(document.documentElement.style.backgroundColor, theme.id).toBe(theme.colors.bg);
     }
   });
 

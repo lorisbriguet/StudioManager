@@ -1,6 +1,38 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { CalendarCheck } from "lucide-react";
-import { ICONS, ICON_SIZE, Button, DatePicker, Input, Select, FormField, FormGrid, FormModal, PageHeader, SearchBar, Table, TableSkeleton, EmptyState, QueryState, NoResults, Spinner, Popover, IconButton, Tag, Callout, Tooltip, SegmentedControl, CountBadge } from "../components/ui";
+import {
+  ICONS,
+  ICON_SIZE,
+  Button,
+  DatePicker,
+  Input,
+  Select,
+  FormField,
+  FormGrid,
+  FormModal,
+  PageHeader,
+  SearchBar,
+  Table,
+  TableSkeleton,
+  EmptyState,
+  QueryState,
+  NoResults,
+  Spinner,
+  Popover,
+  IconButton,
+  Tag,
+  Callout,
+  Tooltip,
+  SegmentedControl,
+  CountBadge,
+  ContextMenu,
+  type ContextMenuState,
+  MenuItem,
+  BulkActionBar,
+  SortHeader,
+  sortRows,
+  type SortState,
+} from "../components/ui";
 import * as v from "../lib/validate";
 import { deleteWithUndo } from "../lib/undo";
 import { SavedFilterBar } from "../components/shared/SavedFilterBar";
@@ -20,9 +52,6 @@ import {
   useDeleteExpense,
   useDuplicateCheck,
 } from "../db/hooks/useExpenses";
-import { ContextMenu, type ContextMenuState } from "../components/ui/ContextMenu";
-import { MENU_ITEM } from "../components/ui/Dropdown";
-import { BulkActionBar } from "../components/ui/BulkActionBar";
 import { useReceiptDrop } from "../hooks/useReceiptDrop";
 import { useNewItem } from "../hooks/useNewItem";
 import { useListNavigation } from "../hooks/useListNavigation";
@@ -37,7 +66,7 @@ import { categoryName as categoryLabel } from "../lib/categoryName";
 import { useAppStore } from "../stores/app-store";
 import { useNarrow } from "../hooks/useNarrow";
 import { formatMoney } from "../lib/money";
-import { SortHeader, sortRows, type SortState } from "../components/ui/SortHeader";
+import { plural } from "../i18n/plural";
 import { useT } from "../i18n/useT";
 import { type ExtractedExpenseData } from "../lib/expenseParse";
 import { logError } from "../lib/log";
@@ -392,7 +421,7 @@ export function ExpensesPage() {
                 <Table.Group
                   colSpan={9}
                   label={year}
-                  count={`${yearExpenses.length} ${yearExpenses.length !== 1 ? t.expenses_count_plural : t.expenses_count_singular}`}
+                  count={plural(yearExpenses.length, t.expenses_count_one, t.expenses_count_other)}
                   total={formatMoney(yearTotal, "CHF")}
                   open={isOpen}
                   onToggle={() => toggleYear(year)}
@@ -409,8 +438,10 @@ export function ExpensesPage() {
                     >
                       <Table.Select checked={bulk.selected.has(exp.id)} onToggle={(shift) => bulk.toggleItem(exp.id, shift)} label={t.select_row.replace("{name}", exp.reference || exp.supplier)} />
                       <Table.Td className="font-medium">{exp.reference}</Table.Td>
-                      <Table.Td className={narrow ? "w-full max-w-0 truncate" : ""} title={narrow ? exp.supplier : undefined}>{exp.supplier}</Table.Td>
-                      <Table.Td title={narrow ? categoryName(exp.category_code) : undefined}>
+                      <Tooltip content={exp.supplier} whenCut>
+                        <Table.Td className={narrow ? "w-full max-w-0 truncate" : ""}>{exp.supplier}</Table.Td>
+                      </Tooltip>
+                      <Table.Td>
                         <Tag name={exp.category_code} color={categoryMap.get(exp.category_code)?.color || undefined} />
                         <span className={narrow ? "sr-only" : "ml-1 text-xs text-muted"}>{categoryName(exp.category_code)}</span>
                       </Table.Td>
@@ -855,20 +886,16 @@ export function NewExpenseForm({
               className="max-h-48 overflow-y-auto"
             >
               {suggestions.map((s) => (
-                <button
+                <MenuItem
                   key={s.supplier}
-                  type="button"
                   onMouseDown={() => {
                     pickingSuggestionRef.current = true;
                     selectSupplier(s);
                   }}
-                  className={`${MENU_ITEM} justify-between cursor-pointer hover:bg-[var(--color-hover-row)]`}
+                  trailing={`${s.category_code} / ${formatMoney(lastAmount(s).amount, lastAmount(s).currency)}`}
                 >
-                  <span>{s.supplier}</span>
-                  <span className="text-xs text-muted">
-                    {s.category_code} / {formatMoney(lastAmount(s).amount, lastAmount(s).currency)}
-                  </span>
-                </button>
+                  {s.supplier}
+                </MenuItem>
               ))}
             </Popover>
           )}

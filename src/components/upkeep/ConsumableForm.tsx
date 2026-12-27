@@ -94,7 +94,7 @@ export function ConsumableForm({ onClose, consumable }: Props) {
           <Input value={f.supplier} onChange={(e) => set("supplier")(e.target.value)} />
         </FormField>
         <FormField label={t.upkeep_product_url} span="full">
-          <Input value={f.url} placeholder="https://" onChange={(e) => set("url")(e.target.value)} />
+          <Input verbatim value={f.url} placeholder="https://" onChange={(e) => set("url")(e.target.value)} />
         </FormField>
         <FormField label={t.upkeep_unit_price} span={2}>
           <Input type="number" min={0} step="any" numeric value={f.price} onChange={(e) => set("price")(e.target.value)} />

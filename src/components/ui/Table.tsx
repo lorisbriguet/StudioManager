@@ -1,4 +1,4 @@
-import { createContext, useContext, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
+import { createContext, useContext, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
 import { ChevronRight } from "lucide-react";
 import { ICON_SIZE } from "./icons";
 import { Checkbox } from "./Checkbox";
@@ -81,8 +81,12 @@ function Body({ children, className = "" }: { children: ReactNode; className?: s
 const OWN_CLICK = 'a, button, input, select, textarea, label, [role="button"], [role="checkbox"], [role="switch"], [contenteditable="true"], [data-no-row-click]';
 
 interface RowProps extends HTMLAttributes<HTMLTableRowElement> {
-  /** A single click anywhere on the row (outside its controls) opens it. Gets the click, e.g. to open a menu at the cursor. */
-  onOpen?: (e: MouseEvent<HTMLTableRowElement>) => void;
+  /**
+   * A single click anywhere on the row (outside its controls) opens it. Gets the event, e.g. to open a menu at the cursor.
+   * The row is then a tab stop and Enter opens it, unless the page moves through its rows with the arrow keys
+   * (`data-list-row`, useListNavigation).
+   */
+  onOpen?: (e: MouseEvent<HTMLTableRowElement> | KeyboardEvent<HTMLTableRowElement>) => void;
   selected?: boolean;
   /** Keyboard focus from useListNavigation. */
   focused?: boolean;
@@ -90,7 +94,8 @@ interface RowProps extends HTMLAttributes<HTMLTableRowElement> {
   ref?: Ref<HTMLTableRowElement>;
 }
 
-function Row({ onOpen, selected, focused, className = "", onClick, children, ref, ...rest }: RowProps) {
+function Row({ onOpen, selected, focused, className = "", onClick, onKeyDown, children, ref, ...rest }: RowProps) {
+  const tabStop = !!onOpen && !("data-list-row" in rest);
   const handleClick = (e: MouseEvent<HTMLTableRowElement>) => {
     onClick?.(e);
     if (!onOpen || e.defaultPrevented) return;
@@ -100,12 +105,20 @@ function Row({ onOpen, selected, focused, className = "", onClick, children, ref
     if (window.getSelection()?.toString()) return;
     onOpen(e);
   };
+  const handleKeyDown = (e: KeyboardEvent<HTMLTableRowElement>) => {
+    onKeyDown?.(e);
+    if (!tabStop || e.defaultPrevented || e.key !== "Enter" || e.target !== e.currentTarget) return;
+    e.preventDefault();
+    onOpen(e);
+  };
   return (
     <tr
       ref={ref}
+      tabIndex={tabStop ? 0 : undefined}
       className={`group/row border-b border-[var(--color-border-divider)] transition-colors ${
         selected ? "bg-accent-tint" : "hover:bg-[var(--color-hover-row)]"
-      } ${onOpen ? "cursor-pointer" : ""} ${focused ? "focus-row" : ""} ${className}`}
+      } ${onOpen ? "cursor-pointer" : ""} ${focused ? "focus-row" : ""} ${tabStop ? "outline-none focus-visible:focus-row" : ""} ${className}`}
+      onKeyDown={tabStop || onKeyDown ? handleKeyDown : undefined}
       onClick={onOpen || onClick ? handleClick : undefined}
       {...rest}
     >
@@ -174,7 +187,7 @@ function Actions({ children, always }: { children?: ReactNode; always?: boolean 
   return (
     <td data-no-row-click className={`${TABLE_ROW_H[d]} w-px px-2 align-middle whitespace-nowrap`}>
       <div
-        className={`flex items-center justify-end gap-0.5 ${
+        className={`flex items-center justify-end gap-1 ${
           always ? "" : `${REVEAL_CLASSES.row} group-focus-within/row:opacity-100 has-[[aria-expanded=true]]:opacity-100`
         }`}
       >

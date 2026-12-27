@@ -2,9 +2,18 @@ import { useState, useRef, useEffect, type RefObject } from "react";
 import { Filter } from "lucide-react";
 import { notify } from "../../lib/notify";
 import { deleteWithUndo } from "../../lib/undo";
-import { Button, ICONS, Select, FilterChip, Input, InlineRename } from "../ui";
-import { SegmentedControl, type SegmentedOption } from "../ui/SegmentedControl";
-import { ContextMenu } from "../ui/ContextMenu";
+import {
+  Button,
+  ICONS,
+  Select,
+  FilterChip,
+  Input,
+  InlineRename,
+  SegmentedControl,
+  type SegmentedOption,
+  ContextMenu,
+  IconButton,
+} from "../ui";
 import {
   useSavedFilters,
   useCreateSavedFilter,
@@ -14,7 +23,6 @@ import {
 } from "../../db/hooks/useSavedFilters";
 import { useT } from "../../i18n/useT";
 import type { SavedFilter, SavedFilterData, FilterCondition, FilterableField, FilterOperator, ConditionLogic } from "../../types/saved-filter";
-import { IconButton } from "../ui/IconButton";
 import { useChanged } from "../../hooks/useChanged";
 
 const STRING_OPERATORS: FilterOperator[] = ["eq", "neq", "contains"];
@@ -140,7 +148,7 @@ function ConditionRow({
           onChange({ field: e.target.value, operator: newOp, value: "" });
         }}
         fullWidth={false}
-        className="min-w-[80px]"
+        className="min-w-20"
       >
         {fields.map((f) => (
           <option key={f.key} value={f.key}>{f.label}</option>
@@ -162,7 +170,7 @@ function ConditionRow({
           aria-label={t.value}
           onChange={(e) => onChange({ ...condition, value: e.target.value })}
           fullWidth={false}
-        className="min-w-[80px]"
+        className="min-w-20"
         >
           <option value="">--</option>
           {fieldDef.options.map((opt) => (
@@ -331,7 +339,8 @@ export function SavedFilterBar({ page, currentFilters, onApply, activeFilterId, 
           </div>
         </div>
       ))}
-      <div className="flex items-center gap-2 ml-26.5">
+      <div className="flex items-center gap-1.5">
+        <div className={`${LOGIC_COLUMN} shrink-0`} />
         <Button
           variant="link"
           icon={ICONS.add}

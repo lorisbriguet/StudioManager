@@ -1,9 +1,7 @@
 import type { RefObject } from "react";
-import { Tag } from "../ui/Tag";
-import { Select } from "../ui/Select";
+import { Tag, Select, Checkbox, DatePicker, EditTrigger, Input, PILL_XS } from "../ui";
 import type { TableColumnDef, ProjectTableRow } from "../../types/project-table";
 
-import { Checkbox, DatePicker, Input, PILL_XS } from "../ui";
 interface Props {
   row: ProjectTableRow;
   col: TableColumnDef;
@@ -114,12 +112,13 @@ export function TableCell({
         );
       }
       return (
-        <span
+        <EditTrigger
+          label={row.data[col.id] != null ? `${col.name}: ${row.data[col.id]}` : col.name}
           className="cursor-pointer hover:text-accent-text block truncate"
-          onDoubleClick={onStartEdit}
+          onEdit={onStartEdit}
         >
           {row.data[col.id] != null ? String(row.data[col.id]) : <span className="text-muted">—</span>}
-        </span>
+        </EditTrigger>
       );
   }
 }

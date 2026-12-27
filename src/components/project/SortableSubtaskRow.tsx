@@ -1,6 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { DragHandle } from "../ui/Feedback";
+import { DragHandle } from "../ui";
 
 export function SortableSubtaskRow({
   id,

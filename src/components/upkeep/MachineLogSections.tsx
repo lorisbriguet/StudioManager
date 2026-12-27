@@ -63,7 +63,7 @@ export function FilesSection({ machineId, headingAs = "h2" }: { machineId: numbe
       {adding && (
         <div className="flex items-center gap-2 mb-3">
           <Input placeholder={t.label} aria-label={t.label} value={label} onChange={(e) => setLabel(e.target.value)} />
-          <Input placeholder="https://" aria-label={t.upkeep_add_link} value={url} onChange={(e) => setUrl(e.target.value)} />
+          <Input verbatim placeholder="https://" aria-label={t.upkeep_add_link} value={url} onChange={(e) => setUrl(e.target.value)} />
           <Button onClick={saveLink}>{t.add}</Button>
         </div>
       )}

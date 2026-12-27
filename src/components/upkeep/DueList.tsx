@@ -31,7 +31,7 @@ export function DueList({ rows, compact = false }: { rows: DueRow[]; compact?: b
   const snoozeLabels = { 1: t.upkeep_snooze_1, 3: t.upkeep_snooze_3, 7: t.upkeep_snooze_7 };
 
   return (
-    <Table density={compact ? "compact" : "default"}>
+    <Table singleLine density={compact ? "compact" : "default"}>
       <Table.Head>
         <Table.Th>{t.upkeep_col_task}</Table.Th>
         <Table.Th>{t.upkeep_col_machine}</Table.Th>

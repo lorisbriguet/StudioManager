@@ -1,5 +1,5 @@
 import { Image, Laptop, Monitor, Printer, Wrench, type LucideIcon } from "lucide-react";
-import { ICONS } from "../../components/ui/icons";
+import { ICONS } from "../../components/ui";
 import { uiLabels, type AppLanguage, type UIKey } from "../../i18n/ui";
 import type { IntervalUnit } from "../../types/upkeep";
 

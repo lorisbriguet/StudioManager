@@ -90,7 +90,7 @@ export function HubForm({ hub, onClose }: { hub: HubView | null; onClose: () => 
             </Button>
           }
         >
-          <Input aria-label={t.hubs_folder} aria-invalid={errors.folder ? true : undefined} value={folder} onChange={(ev) => setFolder(ev.target.value)} />
+          <Input verbatim aria-label={t.hubs_folder} aria-invalid={errors.folder ? true : undefined} value={folder} onChange={(ev) => setFolder(ev.target.value)} />
           {errors.folder && <FieldError>{errors.folder}</FieldError>}
         </FormGroup>
         <FormGroup
@@ -101,7 +101,7 @@ export function HubForm({ hub, onClose }: { hub: HubView | null; onClose: () => 
             </Button>
           }
         >
-          <Input aria-label={t.hubs_program} aria-invalid={errors.program ? true : undefined} value={program} onChange={(ev) => setProgram(ev.target.value)} />
+          <Input verbatim aria-label={t.hubs_program} aria-invalid={errors.program ? true : undefined} value={program} onChange={(ev) => setProgram(ev.target.value)} />
           {errors.program && <FieldError>{errors.program}</FieldError>}
         </FormGroup>
         <FormField label={t.hubs_args} hint={t.hubs_args_hint}>
