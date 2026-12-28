@@ -67,6 +67,7 @@ const COMMANDS: &[&str] = &[
     "agents_usage_limits",
     "agents_usage_activity",
     "agents_start_folders",
+    "agents_folder_trusted",
     "agents_trust_folder",
     "agents_start",
     "agents_stop",

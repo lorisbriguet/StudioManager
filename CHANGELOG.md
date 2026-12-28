@@ -59,7 +59,7 @@ Agents that take work from a captured note to a checked pull request, editable e
 - "From receipt" marks only what was read from a receipt.
 - Upkeep: snoozing says until when; shared machines name their owner.
 - Trustee lists have their French accents and are sorted by date; French counts and expense categories follow the language.
-- macOS no longer corrects searches, links, paths and IBANs.
+- macOS no longer corrects searches, links, paths and IBANs. It also leaves alone what goes to an agent or a command (messages, briefs, captures, task titles, arguments): `--force` stays `--force`, and quotes stay straight. These fields show no spelling marks.
 - Agents: routines and limit alerts follow the Agents switch; starting an agent in a repository now needs the repository itself trusted in Claude Code, not only a folder above it.
 - The Time Overview switch is gone from Settings: it had no page.
 
@@ -71,6 +71,7 @@ Agents that take work from a captured note to a checked pull request, editable e
 
 - Security updates: SQLite 3.54 (from 3.46), Tauri 2.13, sqlx 0.9, serde_json, url and cookie on the Rust side; cross-spawn, es-toolkit, minimatch, semver and ws on the npm side. Rust 1.94.1.
 - Agent access gains tools for captures, briefs, results and Needs you ([list](docs/agent-access.md#tools)).
+- The agents the watcher starts get the app's own StudioManager tools: nothing to add to Claude Code by hand.
 - A guard on the agents the watcher starts: they commit and push only to their own branch, and leave the pull request to the app.
 - A development build with its own data folder (`npm run dev:test`).
 

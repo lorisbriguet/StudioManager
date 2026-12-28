@@ -312,16 +312,37 @@ pub fn read_trusted(home: &Path) -> Vec<String> {
     trusted_folders(&read_config(home))
 }
 
+/// Whether Claude Code trusts `folder`. Reads Claude's config and `folder` only, never the other
+/// folders in it: a folder under Documents makes macOS ask, and the call waits for the answer.
+pub fn folder_trusted(home: &Path, folder: &str) -> bool {
+    is_trusted(&read_trusted(home), folder)
+}
+
+#[tauri::command]
+pub async fn agents_folder_trusted(
+    state: tauri::State<'_, super::AgentsState>,
+    folder: String,
+) -> Result<bool, String> {
+    super::actions::switched_on(&state)?;
+    super::pty::blocking(move || Ok(folder_trusted(&super::actions::home_dir(), &folder))).await
+}
+
+/// Looks at every folder Claude knows and every linked one, so it can wait on a macOS question
+/// (Documents, Desktop, a network volume): on the blocking pool, never on the async runtime.
 #[tauri::command]
 pub async fn agents_start_folders(
     state: tauri::State<'_, super::AgentsState>,
 ) -> Result<Vec<StartFolder>, String> {
     super::actions::switched_on(&state)?;
-    let home = std::env::var_os("HOME").map(std::path::PathBuf::from).unwrap_or_default();
-    let home_opt = (!home.as_os_str().is_empty()).then_some(home.as_path());
-    let config = read_config(&home);
-    let index = load_index(&state.app_dir);
-    Ok(start_folders(trusted_folders(&config), used_folders(&config), &index, home_opt))
+    let app_dir = state.app_dir.clone();
+    super::pty::blocking(move || {
+        let home = super::actions::home_dir();
+        let home_opt = (!home.as_os_str().is_empty()).then_some(home.as_path());
+        let config = read_config(&home);
+        let index = load_index(&app_dir);
+        Ok(start_folders(trusted_folders(&config), used_folders(&config), &index, home_opt))
+    })
+    .await
 }
 
 /// Trusts `folder` for Claude Code, after the person confirmed it in the app.
@@ -452,6 +473,27 @@ mod tests {
         )
         .unwrap();
         assert_eq!(read_trusted(&home), vec!["/t".to_string()]);
+    }
+
+    #[test]
+    fn one_folder_is_judged_by_claudes_config() {
+        let home = temp_dir("onetrust");
+        let folder = home.join("app/lead");
+        std::fs::create_dir_all(&folder).unwrap();
+        // Claude's config names real paths, as `prepare_folder` hands them back.
+        let folder = std::fs::canonicalize(&folder).unwrap();
+        let write = |key: &Path| {
+            let v = serde_json::json!({ "projects": { key.to_string_lossy(): { "hasTrustDialogAccepted": true } } });
+            std::fs::write(home.join(".claude.json"), v.to_string()).unwrap();
+        };
+        let f = folder.to_string_lossy().to_string();
+        assert!(!folder_trusted(&home, &f), "no config");
+        write(&folder.join("other"));
+        assert!(!folder_trusted(&home, &f));
+        write(&folder);
+        assert!(folder_trusted(&home, &f));
+        write(folder.parent().unwrap());
+        assert!(folder_trusted(&home, &f), "a folder above covers it");
     }
 
     #[test]

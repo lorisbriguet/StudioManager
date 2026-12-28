@@ -117,6 +117,7 @@ function SectionForm({
               onChange={(e) => setLink(i, { label: e.target.value })}
             />
             <Input
+              verbatim
               aria-label={t.routines_link_target}
               placeholder={t.routines_link_target}
               value={l.target}
@@ -274,6 +275,7 @@ function RoutineForm({
             </FormField>
             <FormField label={t.agents_name}>
               <Input
+                verbatim
                 value={agentName}
                 maxLength={64}
                 placeholder={slugifyName(title)}
@@ -293,9 +295,9 @@ function RoutineForm({
             />
           <FormField label={promptKind === "file" ? t.routines_prompt_path : t.agents_task} required error={errors.prompt}>
             {promptKind === "file" ? (
-              <Input value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+              <Input verbatim value={prompt} onChange={(e) => setPrompt(e.target.value)} />
             ) : (
-              <Textarea rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+              <Textarea verbatim rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
             )}
           </FormField>
         </>
@@ -305,7 +307,7 @@ function RoutineForm({
             <Input verbatim value={program} onChange={(e) => setProgram(e.target.value)} />
           </FormField>
           <FormField label={t.routines_args}>
-            <Textarea rows={3} value={argsText} onChange={(e) => setArgsText(e.target.value)} />
+            <Textarea verbatim rows={3} value={argsText} onChange={(e) => setArgsText(e.target.value)} />
           </FormField>
           <FormField label={t.routines_cwd} required error={errors.cwd}>
             <Input verbatim value={cwd} onChange={(e) => setCwd(e.target.value)} />

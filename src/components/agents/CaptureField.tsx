@@ -107,6 +107,7 @@ export function CaptureField({ source, autoFocus, onSaved, onClose }: CaptureFie
   return (
     <div className="m-2 mb-0">
       <Textarea
+        verbatim
         ref={fieldRef}
         rows={1}
         maxRows={6}
@@ -128,6 +129,7 @@ export function CaptureField({ source, autoFocus, onSaved, onClose }: CaptureFie
       {picking && (
         <div className="mt-1 rounded-md border border-[var(--color-border-divider)]">
           <Input
+            verbatim
             autoFocus
             aria-label={t.capture_file_project}
             placeholder={t.capture_file_project}

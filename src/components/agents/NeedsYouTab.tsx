@@ -170,6 +170,7 @@ function BriefItem({ entry: e }: { entry: BriefEntry }) {
       {!open && e.brief && <p className="mt-1 text-sm whitespace-pre-wrap line-clamp-3">{e.brief}</p>}
       {open && (
         <Textarea
+          verbatim
           className="mt-2"
           aria-label={t.brief_open}
           value={draft}

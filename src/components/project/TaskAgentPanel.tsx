@@ -118,6 +118,7 @@ export function TaskAgentPanel({ kind, item }: { kind: ItemKind; item: Item }) {
       <div>
         <h3 className={SECTION_LABEL}>{t.task_agent_brief}</h3>
         <Textarea
+          verbatim
           className="mt-1"
           aria-label={t.task_agent_brief}
           value={draft}

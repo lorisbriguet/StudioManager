@@ -29,7 +29,7 @@ beforeEach(() => {
     if (cmd === "briefing_status") return status;
     if (cmd === "agents_briefing_folder") return BRIEFING;
     if (cmd === "agents_lead_folder") return LEAD;
-    if (cmd === "agents_start_folders") return folderTrusted ? [{ path: "/data", label: null, trusted: true, home: false }] : [];
+    if (cmd === "agents_folder_trusted") return folderTrusted;
     if (cmd === "agents_trust_folder") return args.folder;
     if (cmd === "agents_set_briefing") {
       info = { ...info, briefing: args.on as boolean };
@@ -181,7 +181,7 @@ describe("AgentsCard", () => {
       await waitFor(() => expect(sw).not.toBeDisabled());
       fireEvent.click(sw);
       fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
-      await waitFor(() => expect(cmds()).toContain("agents_start_folders"));
+      await waitFor(() => expect(cmds()).toContain("agents_folder_trusted"));
       expect(cmds()).not.toContain("agents_trust_folder");
       expect(cmds()).not.toContain("agents_set_briefing");
       expect(sw).not.toBeChecked();
@@ -280,7 +280,7 @@ describe("AgentsCard", () => {
       const sw = await screen.findByRole("switch", { name: "Start work on Ready tasks by itself" });
       fireEvent.click(sw);
       fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
-      await waitFor(() => expect(cmds()).toContain("agents_start_folders"));
+      await waitFor(() => expect(cmds()).toContain("agents_folder_trusted"));
       expect(cmds()).not.toContain("agents_trust_folder");
       expect(cmds()).not.toContain("agents_set_watcher");
       expect(sw).not.toBeChecked();
@@ -294,6 +294,18 @@ describe("AgentsCard", () => {
       await waitFor(() => expect(cmds()).toContain("agents_set_watcher"));
       expect(invokedCommands.find((c) => c.cmd === "agents_trust_folder")?.args).toEqual({ folder: LEAD });
       expect(cmds().indexOf("agents_trust_folder")).toBeLessThan(cmds().indexOf("agents_set_watcher"));
+    });
+
+    // Listing every start folder reads folders under Documents: macOS asks about that, and the
+    // switch showed nothing until the question was answered.
+    it("asks about the lead's folder only, and never lists the start folders", async () => {
+      folderTrusted = true;
+      info = { enabled: true, claudePath: "/bin/claude", menuBar: false, limitAlerts: true, watcher: false, workerCap: 3 };
+      render(<AgentsCard />);
+      fireEvent.click(await screen.findByRole("switch", { name: "Start work on Ready tasks by itself" }));
+      await waitFor(() => expect(cmds()).toContain("agents_set_watcher"));
+      expect(invokedCommands.find((c) => c.cmd === "agents_folder_trusted")?.args).toEqual({ folder: LEAD });
+      expect(cmds()).not.toContain("agents_start_folders");
     });
 
     it("switches on with the cap", async () => {

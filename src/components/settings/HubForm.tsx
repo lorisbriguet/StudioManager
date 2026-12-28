@@ -105,7 +105,7 @@ export function HubForm({ hub, onClose }: { hub: HubView | null; onClose: () => 
           {errors.program && <FieldError>{errors.program}</FieldError>}
         </FormGroup>
         <FormField label={t.hubs_args} hint={t.hubs_args_hint}>
-          <Textarea rows={3} value={argsText} onChange={(ev) => setArgsText(ev.target.value)} />
+          <Textarea verbatim rows={3} value={argsText} onChange={(ev) => setArgsText(ev.target.value)} />
         </FormField>
         {failure && <FieldError>{failure}</FieldError>}
       </FormGrid>

@@ -25,6 +25,7 @@ The program lives inside the app bundle at `StudioManager.app/Contents/MacOS/stu
 
 - **Claude Desktop:** press "Add…". The app shows the change to Claude Desktop's configuration file, backs the file up next to itself, and writes it only after you confirm. Restart Claude Desktop afterwards.
 - **Claude Code:** copy the command shown in Settings and run it in a terminal, for example `claude mcp add studiomanager -- '/Applications/StudioManager.app/Contents/MacOS/studiomanager-mcp'`.
+- **Sessions the app starts by itself** ([workers](agents.md#workers), brief and lead sessions) need none of this: the app gives them its own server, under the switches above.
 - **Other apps:** add a stdio server whose command is the path above, for example `{ "mcpServers": { "studiomanager": { "command": "/Applications/StudioManager.app/Contents/MacOS/studiomanager-mcp" } } }`.
 
 The Demo build registers itself under the name `studiomanager-demo` so both can be connected side by side. Each bundle uses its own data folder.

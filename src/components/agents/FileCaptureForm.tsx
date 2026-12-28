@@ -86,7 +86,7 @@ export function FileCaptureForm({ capture, onDone }: { capture: CaptureRow; onDo
         </Select>
       </FormField>
       <FormField label={t.capture_file_title}>
-        <Input aria-label={t.capture_file_title} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
+        <Input verbatim aria-label={t.capture_file_title} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
       </FormField>
       <FormActions>
         <Button variant="secondary" onClick={onDone}>

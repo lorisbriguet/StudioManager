@@ -68,6 +68,7 @@ function NewTaskForm({ initialProjectId, onClose }: { initialProjectId: number |
       <FormGrid cols={1}>
         <FormField label={t.task_title} required error={error}>
           <Input
+            verbatim
             autoFocus
             value={title}
             onChange={(e) => { setTitle(e.target.value); setError(undefined); }}

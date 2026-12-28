@@ -123,7 +123,7 @@ export function CheckEntry({ entry: e }: { entry: NeedsYouEntry }) {
       </div>
       {noting && (
         <div className="mt-2 flex flex-col items-start gap-2">
-          <Textarea aria-label={t.check_note_label} value={note} onChange={(ev) => setNote(ev.target.value)} />
+          <Textarea verbatim aria-label={t.check_note_label} value={note} onChange={(ev) => setNote(ev.target.value)} />
           <Button disabled={sending || recordFailed || !note.trim()} onClick={() => void onSendBack()}>
             {t.check_send_note}
           </Button>

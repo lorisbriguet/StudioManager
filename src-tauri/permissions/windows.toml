@@ -71,6 +71,7 @@ permissions = [
   "allow-agents-usage-limits",
   "allow-agents-usage-activity",
   "allow-agents-start-folders",
+  "allow-agents-folder-trusted",
   "allow-agents-trust-folder",
   "allow-agents-start",
   "allow-agents-stop",

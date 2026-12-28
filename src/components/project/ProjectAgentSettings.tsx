@@ -29,6 +29,7 @@ export function ProjectAgentSettings({ project }: { project: Project }) {
           {t.project_check_command}
         </label>
         <Input
+          verbatim
           id="project-check-command"
           value={command}
           maxLength={MAX_CHECK_COMMAND}

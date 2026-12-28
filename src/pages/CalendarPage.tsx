@@ -751,6 +751,7 @@ export function QuickCreatePopup({
           </div>
         ) : (
           <Input
+            verbatim
             ref={inputRef}
             data-autofocus
             value={title}
@@ -805,6 +806,7 @@ export function QuickCreatePopup({
       {/* Subtask name when existing task selected */}
       {selectedTask && (
         <Input
+          verbatim
           ref={subtaskRef}
           value={subtaskTitle}
           onChange={(e) => setSubtaskTitle(e.target.value)}

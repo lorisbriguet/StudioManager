@@ -290,6 +290,7 @@ export function AgentDetail({ agent, onOpenTerminal, onDeleted, onSwitched }: Ag
           }}
         />
         <Textarea
+          verbatim
           variant="composer"
           highlight={dragging}
           attachments={
