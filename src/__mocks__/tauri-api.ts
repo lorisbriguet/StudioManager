@@ -77,8 +77,12 @@ export async function check(): Promise<null> {
 }
 export async function relaunch(): Promise<void> {}
 export async function exit(): Promise<void> {}
+export const webviewBackgrounds: (string | null)[] = [];
 export function getCurrentWebview() {
   return {
+    setBackgroundColor: async (color: string | null) => {
+      webviewBackgrounds.push(color);
+    },
     listen: () => () => {},
     onDragDropEvent: async () => () => {},
   };
