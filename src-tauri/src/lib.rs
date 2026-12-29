@@ -925,8 +925,11 @@ async fn open_in_finder(app: tauri::AppHandle, path: String) -> Result<(), Strin
     if crate::host::is_demo(&app) {
         return Ok(());
     }
-    let args = finder::path_open_args(&path)?;
-    finder::run_open(&args).map_err(|e| format!("open failed for {path}: {e}"))
+    run_blocking(move || {
+        let args = finder::path_open_args(&path)?;
+        finder::run_open(&args).map_err(|e| format!("open failed for {path}: {e}"))
+    })
+    .await
 }
 
 /// May a webview of this app load `url`? Only the app's own pages: the
@@ -1756,6 +1759,21 @@ mod tests {
                     "{file}: command `{name}` runs on the main thread; make it async with run_blocking"
                 );
             }
+        }
+    }
+
+    /// `async` alone is not enough: file work inside an async command holds one of the few async
+    /// workers, and a macOS question about a folder can hold it until it is answered.
+    #[test]
+    fn async_commands_do_their_file_work_on_the_blocking_pool() {
+        let lib = include_str!("lib.rs");
+        let body = |name: &str| {
+            let from = lib.find(&format!("async fn {name}(")).unwrap();
+            &lib[from..from + lib[from..].find("\n}\n").unwrap()]
+        };
+        for chunk in lib.split("#[tauri::command]\n").skip(1).filter(|c| c.starts_with("async fn")) {
+            let name = chunk["async fn ".len()..].split('(').next().unwrap();
+            assert!(body(name).contains("run_blocking("), "command `{name}` works on the async runtime; use run_blocking");
         }
     }
 

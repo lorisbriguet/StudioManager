@@ -45,6 +45,13 @@ pub fn is_stopped(agent: &Agent) -> bool {
     agent.state.as_deref() == Some("stopped") || agent.status == "stopped"
 }
 
+/// Listed as needing the owner, but at no prompt: the turn ended, and Claude Code lists the session
+/// as `blocked` because its last message leaves something for the owner. For the watcher that is as
+/// quiet as an idle agent.
+pub fn ended_for_owner(agent: &Agent) -> bool {
+    agent.group == Group::NeedsYou && agent.status != "waiting"
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     /// The worker asked a question: the open `decide` entry.
@@ -85,8 +92,8 @@ pub fn notice(
     }
     let since = link.seen_since.unwrap_or(now);
     // A result is reported and the agent has gone quiet: the work is handed in, whether or not the
-    // agent also ended (what `check` handles for a done agent).
-    if agent.group == Group::Idle && link.reported && now - since >= REPORTED_IDLE_MS {
+    // agent also ended (what `check` handles for a done agent) or left something for the owner.
+    if (agent.group == Group::Idle || ended_for_owner(agent)) && link.reported && now - since >= REPORTED_IDLE_MS {
         return Some(Event::Finished { reported: true });
     }
     match agent.group {
@@ -155,7 +162,7 @@ mod tests {
         let at = T0 + MIN + AT_PROMPT_MS;
         assert_eq!(notice(&l, Some(&a), false, None, at - 1, None), None);
         assert_eq!(notice(&l, Some(&a), false, None, at, None), Some(Event::AtPrompt { since: T0 + MIN }));
-        // Needs you for another reason than a prompt is not a prompt.
+        // Needs you for another reason than a prompt is not a prompt (and nothing is reported here).
         let blocked = agent("idle", Some("blocked"));
         assert_eq!(notice(&l, Some(&blocked), false, None, at + MIN, None), None);
     }
@@ -207,6 +214,26 @@ mod tests {
         assert_eq!(notice(&unreported, Some(&a), false, None, T0 + MIN * 10, None), None);
         assert_eq!(notice(&l, Some(&agent("busy", None)), false, None, T0 + MIN * 10, None), None);
         assert_eq!(notice(&l, Some(&a), false, Some(4), T0 + MIN * 10, None), Some(Event::Asked { entry: 4 }));
+    }
+
+    #[test]
+    fn reported_and_listed_as_blocked_is_finished_after_two_minutes_like_an_idle_one() {
+        // The last message leaves something for the owner: Claude Code lists the session as needing
+        // them ("blocked") although it is at no prompt.
+        let l = WatcherLink { reported: true, seen_since: Some(T0), ..link() };
+        for state in ["blocked", "needs_input"] {
+            let a = agent("idle", Some(state));
+            assert_eq!(a.group, Group::NeedsYou);
+            assert_eq!(notice(&l, Some(&a), false, None, T0 + REPORTED_IDLE_MS - 1, None), None);
+            assert_eq!(notice(&l, Some(&a), false, None, T0 + REPORTED_IDLE_MS, None), Some(Event::Finished { reported: true }));
+            // An open question still wins, and without a result it is not finished.
+            assert_eq!(notice(&l, Some(&a), false, Some(4), T0 + REPORTED_IDLE_MS, None), Some(Event::Asked { entry: 4 }));
+            let unreported = WatcherLink { reported: false, ..l.clone() };
+            assert_eq!(notice(&unreported, Some(&a), false, None, T0 + REPORTED_IDLE_MS, None), None);
+        }
+        // At a real prompt it is the prompt, reported or not.
+        let prompt = agent("waiting", Some("blocked"));
+        assert_eq!(notice(&l, Some(&prompt), false, None, T0 + AT_PROMPT_MS, None), Some(Event::AtPrompt { since: T0 }));
     }
 
     #[test]

@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { WikiPage } from "../pages/WikiPage";
 import { useAppStore } from "../stores/app-store";
+import { useOrgStore } from "../stores/org-store";
 import { getDb } from "../db";
 import { setSelectHandler } from "../__mocks__/tauri-sql";
 import { setInvokeHandler } from "../__mocks__/tauri-api";
@@ -84,6 +85,25 @@ describe("project files in the wiki", () => {
     const linkedFrom = screen.getByRole("region", { name: /linked from/i });
     expect(within(linkedFrom).getByRole("heading", { name: /^Linked from\s*1$/ })).toBeInTheDocument();
     expect(linkedFrom).toHaveTextContent("Structure");
+  });
+});
+
+describe("while macOS waits for an answer about the folder", () => {
+  it("says what to answer once an open file has been loading for a while", async () => {
+    setInvokeHandler((cmd) => (cmd === "list_project_docs" ? new Promise(() => {}) : null));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      // The file that was open last time.
+      const tab = { key: "t1", kind: "article", history: ["file:4:DESIGN-SYSTEM.md"], pos: 0 };
+      localStorage.setItem(useOrgStore.getState().orgKey("wikiTabs"), JSON.stringify({ tabs: [tab], active: "t1" }));
+      renderWiki();
+      await screen.findByRole("complementary", { name: /wiki explorer/i });
+      expect(screen.queryByText(/answer Allow/)).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(3500));
+      expect(screen.getByRole("status")).toHaveTextContent(/if macOS asks .* answer Allow/i);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

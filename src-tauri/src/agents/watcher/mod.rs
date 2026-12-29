@@ -392,7 +392,7 @@ pub struct Memory {
     /// The lock, kept while the watcher is on and not paused by a switch or a mode.
     pub lock: Option<std::fs::File>,
     /// Per (organisation, link id): the group the agent was last seen in and since when.
-    seen: HashMap<(String, i64), (Group, i64)>,
+    seen: HashMap<(String, i64), (Group, bool, i64)>,
     /// `watcher.json` is read on the first pass.
     loaded: bool,
     /// When this watcher began (the first pass).
@@ -606,13 +606,10 @@ fn notice_links(d: &Deps, mem: &mut Memory, links: Vec<(PathBuf, WatcherLink)>) 
     for (db, mut link) in links {
         let agent = check::find_agent(d.agents, &link);
         let key = (link.org.clone(), link.id);
-        match agent.map(|a| a.group) {
-            Some(g @ (Group::NeedsYou | Group::Idle)) => {
-                let since = match mem.seen.get(&key) {
-                    Some((seen, t)) if *seen == g => *t,
-                    _ => d.now,
-                };
-                mem.seen.insert(key, (g, since));
+        match agent {
+            Some(a) if matches!(a.group, Group::NeedsYou | Group::Idle) => {
+                let since = act::since_of(mem, &link, a, d.now);
+                mem.seen.insert(key, (a.group, events::ended_for_owner(a), since));
                 link.seen_since = Some(since);
             }
             _ => {

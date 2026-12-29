@@ -216,14 +216,34 @@ fn encode(rel: &str) -> String {
 
 #[tauri::command]
 pub async fn list_project_docs(folder: String) -> Result<Vec<DocEntry>, String> {
-    let folder = checked_folder(&folder, &crate::doc_roots::allowed_roots())?;
-    Ok(list_docs(&folder))
+    list_in(folder, crate::doc_roots::allowed_roots).await
 }
 
 #[tauri::command]
 pub async fn read_project_doc(folder: String, rel: String, project_id: i64) -> Result<DocContent, String> {
-    let folder = checked_folder(&folder, &crate::doc_roots::allowed_roots())?;
-    let path = inside(&folder, &rel).filter(|p| is_markdown(p)).ok_or("not a Markdown file of this project")?;
+    read_in(folder, rel, project_id, crate::doc_roots::allowed_roots).await
+}
+
+// The file work of both commands, the folder check included, runs on the blocking pool: macOS can
+// hold it until the owner answers its question about Documents, and an async worker that waits
+// there holds back every other page.
+
+async fn list_in(folder: String, roots: impl FnOnce() -> Vec<PathBuf> + Send + 'static) -> Result<Vec<DocEntry>, String> {
+    crate::run_blocking(move || Ok(list_docs(&checked_folder(&folder, &roots())?))).await
+}
+
+async fn read_in(
+    folder: String,
+    rel: String,
+    project_id: i64,
+    roots: impl FnOnce() -> Vec<PathBuf> + Send + 'static,
+) -> Result<DocContent, String> {
+    crate::run_blocking(move || read_doc(&folder, &rel, project_id, &roots())).await
+}
+
+fn read_doc(folder: &str, rel: &str, project_id: i64, roots: &[PathBuf]) -> Result<DocContent, String> {
+    let folder = checked_folder(folder, roots)?;
+    let path = inside(&folder, rel).filter(|p| is_markdown(p)).ok_or("not a Markdown file of this project")?;
     let canonical = std::fs::canonicalize(&path).map_err(|e| format!("file not found: {rel} ({e})"))?;
     if !canonical.starts_with(&folder) {
         return Err("not a Markdown file of this project".into());
@@ -233,7 +253,7 @@ pub async fn read_project_doc(folder: String, rel: String, project_id: i64) -> R
     }
     let text = std::fs::read_to_string(&canonical).map_err(|e| e.to_string())?;
     let name = canonical.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    Ok(DocContent { title: title_of(&text, &name), html: render(&text, project_id, &rel, &folder) })
+    Ok(DocContent { title: title_of(&text, &name), html: render(&text, project_id, rel, &folder) })
 }
 
 #[cfg(test)]
@@ -264,6 +284,29 @@ mod tests {
         assert_eq!(rels, ["DESIGN-SYSTEM.md", "README.md", "docs/x.md"]);
         assert_eq!(list_docs(&d)[0].title, "Design");
         assert_eq!(list_docs(&d)[1].links, ["docs/x.md", "DESIGN-SYSTEM.md"]);
+    }
+
+    /// macOS can hold the first look at a folder until the owner answers its question. The async
+    /// worker that asked must be free meanwhile, or every page waits with it.
+    #[test]
+    fn the_commands_touch_the_disk_off_the_async_thread() {
+        let d = tmp();
+        std::fs::write(d.join("README.md"), "# Read me\n").unwrap();
+        let folder = d.to_str().unwrap().to_string();
+        let caller = std::thread::current().id();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let roots = |tx: std::sync::mpsc::Sender<std::thread::ThreadId>, d: PathBuf| {
+            move || {
+                tx.send(std::thread::current().id()).unwrap();
+                vec![d]
+            }
+        };
+        let listed = tauri::async_runtime::block_on(list_in(folder.clone(), roots(tx.clone(), d.clone()))).unwrap();
+        assert_eq!(listed[0].title, "Read me");
+        assert_ne!(rx.recv().unwrap(), caller, "list_project_docs");
+        let read = tauri::async_runtime::block_on(read_in(folder, "README.md".into(), 4, roots(tx, d))).unwrap();
+        assert_eq!(read.title, "Read me");
+        assert_ne!(rx.recv().unwrap(), caller, "read_project_doc");
     }
 
     #[test]

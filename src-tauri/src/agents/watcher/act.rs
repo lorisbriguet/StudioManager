@@ -10,7 +10,7 @@
 //! written (counter, `wrap_asked_at`) before the message is typed, so a failed send still counts.
 
 use super::budget::Budget;
-use super::events::{is_stopped, notice, stuck_in, Event, STUCK_IDLE_MS};
+use super::events::{ended_for_owner, is_stopped, notice, stuck_in, Event, STUCK_IDLE_MS};
 use super::start::Env;
 use super::store::{self, Counter, LinkEntry, NewCheck, WatcherLink};
 use super::{Deps, Memory};
@@ -34,9 +34,11 @@ pub const WAITING: &str = "Waiting at a prompt";
 pub const WRAPPED_UP: &str = "Wrapped up after a day";
 pub const WRAP_STOPPED: &str = "Stopped after a day without a result";
 
+/// When the agent entered its current state. A prompt and an ended turn are both "needs you", but
+/// two states: the time spent at a prompt does not count as quiet.
 pub(super) fn since_of(mem: &Memory, link: &WatcherLink, agent: &Agent, now: i64) -> i64 {
     match mem.seen.get(&(link.org.clone(), link.id)) {
-        Some((g, t)) if *g == agent.group => *t,
+        Some((g, ended, t)) if (*g, *ended) == (agent.group, ended_for_owner(agent)) => *t,
         _ => now,
     }
 }

@@ -463,6 +463,27 @@ fn go_with(f: &Fx, agents: &str, mem: &mut Memory, minutes: i64, demo: bool) -> 
 }
 
 #[test]
+fn a_lead_that_wrote_its_answer_and_is_listed_as_blocked_frees_the_lead_slot_at_once() {
+    let f = fx("blocked", vec![started(), stopped()]);
+    let id = f.question();
+    let mut mem = Memory::default();
+    go(&f, &list(&[worker("busy")]), &mut mem, 0);
+    assert!(mem.lead.is_some());
+    let blocked = lead_agent(&f, "idle").replace(r#""status":"idle""#, r#""status":"idle","state":"blocked""#);
+    // Not answered yet: it waits as before.
+    go(&f, &list(&[worker("busy"), blocked.clone()]), &mut mem, 1);
+    assert!(mem.lead.is_some());
+    f.lead_resolves(id, "PNG", "The brief says PNG.");
+    // At a prompt it still waits.
+    go(&f, &list(&[worker("busy"), lead_agent(&f, "waiting")]), &mut mem, 2);
+    assert!(mem.lead.is_some());
+    go(&f, &list(&[worker("busy"), blocked]), &mut mem, 2);
+    assert!(mem.lead.is_none());
+    assert_eq!(f.calls().last().map(|c| c[0].clone()), Some("stop".to_string()));
+    assert_eq!(f.state(id), "done");
+}
+
+#[test]
 fn a_waiting_question_starts_one_opus_lead_in_the_lead_folder() {
     let f = fx("start", vec![started()]);
     let id = f.question();

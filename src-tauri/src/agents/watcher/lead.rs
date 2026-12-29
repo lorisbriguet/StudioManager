@@ -20,6 +20,7 @@
 
 use super::budget::Budget;
 use super::check::{diff_facts, find_agent, run_check, LIST_MAX_AGE_MS};
+use super::events::ended_for_owner;
 use super::merge::{self, MergeRules, Refusal};
 use super::start::{same_dir, Env, WatcherState};
 use super::store::{self, Counter, LeadEntry, MergeFacts, WatcherLink};
@@ -374,8 +375,14 @@ fn resolve_pending(d: &Deps, mem: &mut Memory) -> bool {
 fn watch(env: &Env, d: &Deps, mem: &mut Memory) -> bool {
     let Some(run) = mem.lead.clone() else { return false };
     let agent = own_agent(d, &run);
+    // It wrote its answer and its turn ended, but its last message leaves something for the owner:
+    // it is listed as blocked, not idle, and is as finished.
+    let finished = agent.is_some_and(ended_for_owner) && {
+        let _shared = crate::org_shared();
+        matches!(store::lead_state_of(&db_of(d, &run.org), run.entry_id), Ok(Some(s)) if s != "running")
+    };
     match verdict(agent, &run, d.now, d.listed_at, mem.started) {
-        Verdict::Wait => {
+        Verdict::Wait if !finished => {
             let waiting = agent.is_some_and(|a| a.group == crate::agents::model::Group::NeedsYou);
             let since = match (waiting, run.waiting_since) {
                 (true, None) => Some(d.now),

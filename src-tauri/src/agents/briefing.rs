@@ -548,6 +548,8 @@ fn settle(d: &Deps, s: &mut BriefState, run: BriefRun, verdict: Verdict) {
     let (ok, message, remove) = match (verdict, left) {
         (_, Err(e)) => (false, Some(e), false),
         (Verdict::Finished, Ok(0)) => (true, None, true),
+        // Everything is filed, so nothing failed. Kept: its last message is for the owner.
+        (Verdict::Stuck, Ok(0)) => (true, None, false),
         (Verdict::Finished, Ok(n)) => (false, Some(plural(n)), false),
         (Verdict::Stuck, Ok(_)) => (false, Some("The session was waiting for an answer".into()), false),
         (_, Ok(_)) => (false, Some("The session ran longer than 20 minutes".into()), false),
@@ -1322,6 +1324,28 @@ mod tests {
         assert_eq!(h.cli.verbs(), vec!["--bg", "stop"]);
         assert_eq!(count_of(&db_of(&h.dir, "aaa111"), &format!("SELECT brief_tries FROM captures WHERE id={id}")), 1);
         assert!(!st.last.unwrap().ok);
+    }
+
+    #[test]
+    fn a_session_that_filed_everything_and_is_listed_as_blocked_did_not_fail() {
+        let h = Harness::new("blocked");
+        let id = add_capture(&h.dir, "aaa111", "one", "2026-11-01 10:00:00");
+        let mut st = BriefState::default();
+        h.tick(&mut st, T0, &[]);
+        Connection::open(db_of(&h.dir, "aaa111"))
+            .unwrap()
+            .execute("UPDATE captures SET status='filed' WHERE id=?1", [id])
+            .unwrap();
+        let blocked = parse_agents(
+            r#"[{"sessionId":"00000000-1111-2222-3333-444444444444","id":"0a1b2c3d","name":"brief","cwd":"/x","kind":"bg","status":"idle","state":"blocked"}]"#,
+        )
+        .unwrap();
+        h.tick(&mut st, T0 + MIN, &blocked);
+        h.tick(&mut st, T0 + 3 * MIN, &blocked);
+        assert!(st.current.is_none());
+        let last = st.last.unwrap();
+        assert_eq!((last.ok, last.message), (true, None));
+        assert_eq!(h.cli.verbs(), vec!["--bg", "stop"], "kept: its last message has something for the owner");
     }
 
     #[test]
