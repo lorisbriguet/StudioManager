@@ -8,6 +8,7 @@
     "core:default",
     "core:window:allow-set-title",
     "core:window:allow-set-theme",
+    "core:webview:allow-set-webview-background-color",
     "sql:default",
     "sql:allow-execute",
     "sql:allow-select",
