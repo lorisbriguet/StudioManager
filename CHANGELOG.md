@@ -14,7 +14,7 @@ One line for the updater: what this release is about.
 ### Under the hood
 ```
 
-## 3.6.0 (2026-12-27)
+## 3.6.0 (2026-12-29)
 
 Agents that take work from a captured note to a checked pull request, editable expenses, quotes in other currencies, and a full pass over the interface.
 
