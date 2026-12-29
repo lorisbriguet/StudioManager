@@ -1,4 +1,4 @@
-import { useState, useLayoutEffect, useMemo, useCallback, useRef, useEffect, useId } from "react";
+import { useState, useLayoutEffect, useMemo, useCallback, useRef, useEffect, useId, type ReactNode } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -982,6 +982,22 @@ function writeStored(key: string, value: unknown) {
  *  it, so the editor never shrinks to a sliver (window minimum is 900px). */
 const SIDE_PANEL_INLINE_MIN = 1000;
 
+/** After a while of loading, what may hold a project's files back: macOS asks once per folder,
+ *  and the files come only after the answer. */
+function FilesWaitHint() {
+  const t = useT();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShow(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status" className="text-xs text-muted">
+      {show && t.wiki_files_waiting}
+    </p>
+  );
+}
+
 export function WikiPage() {
   const t = useT();
   const tabsKey = useOrgStore((s) => s.orgKey("wikiTabs"));
@@ -1242,12 +1258,13 @@ export function WikiPage() {
       />
     ) : null;
 
-  const editorSkeleton = (
+  const skeleton = (hint?: ReactNode) => (
     <div className="flex-1 py-6">
       <div className={`${FORM_WIDTH} space-y-3`}>
         <Skeleton width="50%" height={20} rounded="md" />
         <Skeleton width="90%" height={14} rounded="md" />
         <Skeleton width="80%" height={14} rounded="md" />
+        {hint}
       </div>
     </div>
   );
@@ -1322,7 +1339,7 @@ export function WikiPage() {
             activeDoc ? (
               <DocView key={activeDoc.key} doc={activeDoc} onOpenRef={openRef} nav={historyNav} />
             ) : docsLoading ? (
-              editorSkeleton
+              skeleton(<FilesWaitHint />)
             ) : (
               <div className="flex-1 flex items-center justify-center">
                 <EmptyState
@@ -1371,7 +1388,7 @@ export function WikiPage() {
               }}
             />
           ) : !articlesLoaded ? (
-            activeTab ? editorSkeleton : <div className="flex-1" />
+            activeTab ? skeleton() : <div className="flex-1" />
           ) : (
             <div className="flex-1 flex items-center justify-center">
               {allArticles.length === 0 ? (

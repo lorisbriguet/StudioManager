@@ -373,7 +373,19 @@ pub fn step(env: &Env, d: &Deps, mem: &mut Memory, links: &[(PathBuf, WatcherLin
             seen_since: agent.map(|a| super::act::since_of(mem, link, a, d.now)),
             ..link.clone()
         };
-        let reported = match notice(&seen, agent, false, None, d.now, d.listed_at) {
+        // An open question keeps the check from running, whatever the worker reported.
+        let ask = {
+            let _shared = crate::org_shared();
+            store::open_ask(db, link.id)
+        };
+        let ask = match ask {
+            Ok(a) => a,
+            Err(e) => {
+                log::warn!("[watcher] could not read the questions of link {}: {e}", link.id);
+                continue;
+            }
+        };
+        let reported = match notice(&seen, agent, false, ask, d.now, d.listed_at) {
             Some(Event::Finished { reported }) => {
                 mem.misses.remove(&key);
                 if !trusted {
@@ -1052,6 +1064,58 @@ mod tests {
         });
         let facts = diff_facts(&g, "/x", "origin/main").unwrap();
         assert_eq!((facts.complete, facts.lines), (false, None));
+    }
+
+    const BLOCKED: &str = r#"[{"sessionId":"00000000-1111-2222-3333-444444444444","id":"abc12345","name":"sm-w-task-1","cwd":"/x","kind":"bg","status":"idle","state":"blocked"}]"#;
+    const PROMPT: &str = r#"[{"sessionId":"00000000-1111-2222-3333-444444444444","id":"abc12345","name":"sm-w-task-1","cwd":"/x","kind":"bg","status":"waiting","waitingFor":"Allow the tool to run?"}]"#;
+
+    #[test]
+    fn a_reported_worker_listed_as_blocked_gets_its_check_entry_and_frees_its_slot() {
+        let f = fx("blocked", Some("true"));
+        let mut mem = Memory::default();
+        let r = go(&f, BLOCKED, &mut mem, 10);
+        assert_eq!((entries(&f), r.outlook.running), (0, 1), "not before it has been quiet a while");
+        let r = go(&f, BLOCKED, &mut mem, 12);
+        assert_eq!(entries(&f), 1);
+        assert_eq!(one::<String>(&f.db, "SELECT check_state FROM task_agents"), "passed");
+        assert_eq!(r.outlook.running, 0, "it waits for the owner under Check and holds no slot");
+        go(&f, BLOCKED, &mut mem, 15);
+        assert_eq!(entries(&f), 1, "one entry only");
+    }
+
+    #[test]
+    fn a_reported_worker_at_a_real_prompt_keeps_its_decide_entry_and_its_slot() {
+        let f = fx("prompt", Some("true"));
+        let mut mem = Memory::default();
+        go(&f, PROMPT, &mut mem, 10);
+        let r = go(&f, PROMPT, &mut mem, 13);
+        assert_eq!((entries(&f), r.outlook.running), (0, 1));
+        let open = "SELECT COUNT(*) FROM needs_you WHERE kind = 'decide' AND lead_state = 'prompt' AND status = 'open'";
+        assert_eq!(one::<i64>(&f.db, open), 1);
+        // The prompt is answered and the turn ends: the time at the prompt does not count as quiet,
+        // so the prompt's entry is closed before the Check entry is written.
+        go(&f, BLOCKED, &mut mem, 14);
+        assert_eq!((entries(&f), one::<i64>(&f.db, open)), (0, 0));
+        go(&f, BLOCKED, &mut mem, 16);
+        assert_eq!((entries(&f), one::<i64>(&f.db, open)), (1, 0));
+    }
+
+    #[test]
+    fn an_open_question_of_a_reported_worker_keeps_the_check_from_running() {
+        const IDLE: &str = r#"[{"sessionId":"00000000-1111-2222-3333-444444444444","id":"abc12345","name":"sm-w-task-1","cwd":"/x","kind":"bg","status":"idle"}]"#;
+        for (name, list) in [("ask-idle", IDLE), ("ask-blocked", BLOCKED)] {
+            let f = fx(name, Some("true"));
+            let c = Connection::open(&f.db).unwrap();
+            c.execute("INSERT INTO needs_you (kind, task_id, link_id, title, lead_state) VALUES ('decide', 1, 1, 'PNG or SVG?', 'skipped')", []).unwrap();
+            let mut mem = Memory::default();
+            go(&f, list, &mut mem, 10);
+            go(&f, list, &mut mem, 13);
+            assert_eq!(entries(&f), 0, "{name}");
+            // Answered: the result is checked.
+            c.execute("UPDATE needs_you SET status = 'answered'", []).unwrap();
+            go(&f, list, &mut mem, 16);
+            assert_eq!(entries(&f), 1, "{name}");
+        }
     }
 
     #[test]

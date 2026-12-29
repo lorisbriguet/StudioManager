@@ -52,6 +52,7 @@ Agents that take work from a captured note to a checked pull request, editable e
 - Shared equipment: Upkeep no longer fails after the setting changes.
 - Calendar: with sync off, upkeep changes no longer open Apple Calendar; month view headers are weekday names only.
 - Tabs opened in the background show their own page, with its title or the record's name; the arrow keys change page only from the sidebar.
+- Wiki: while macOS waits for an answer about your Documents folder, the other pages load. A project file that waits for that answer says so.
 - Command palette: it opens empty and finds machines. Cmd+N works on Resources.
 - Dashboard: Undo brings back a removed widget, a changed preset keeps its name, and Unpaid Invoices is tall enough.
 - PDF and CSV downloads ask where to save.

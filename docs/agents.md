@@ -183,7 +183,7 @@ Off by default. In Settings › Agents, switch on **Brief new captures with an a
 - **What it may do.** It starts with only the StudioManager server and seven tools: read captures, projects, tasks and wiki articles, and file a capture with its brief. The server itself lists and allows only those seven for this session (the `STUDIOMANAGER_TOOLS` setting in the folder's config), and the session may not read files, search, start other agents, use skills or the browser, run a shell, edit files or use the web. It never creates projects or clients.
 - **What it writes.** For each capture it finds the project, reads the wiki, decisions and open tasks, then files the capture as a task, or as a subtask of an open task that already covers it. It writes a short brief (what to do, done when, unclear) and sets an outcome: a note, ready, or needs your word. With no clear project it leaves the capture in the Inbox with a reason.
 - **Limits.** It starts only while [the budget](#the-budget) allows: it pauses while the 5-hour plan limit is at 80% or more, while the week is ahead of its pace, and when there is no usage reading from the last 30 minutes. A session that runs over 20 minutes, or waits for an answer for over 2 minutes, is stopped. The app gives a session 60 seconds to appear in the list before it counts it as ended.
-- **After it.** When everything is filed, the session is stopped and removed. Each capture sent gets one try counted when the session starts (a start that fails before it began counts none and is shown as the last failure; the next slot tries again). After 3 tries a capture that is still waiting shows **Briefing failed** in the Inbox. Settings shows the last failure, the next session time and why a session is paused. The app only trusts "not in the list" after the Agents list has been read again following the start. Switching Agents off stops a running brief session.
+- **After it.** When everything is filed, the session is stopped and removed; one whose last message leaves something for you is stopped and kept. Each capture sent gets one try counted when the session starts (a start that fails before it began counts none and is shown as the last failure; the next slot tries again). After 3 tries a capture that is still waiting shows **Briefing failed** in the Inbox. Settings shows the last failure, the next session time and why a session is paused. The app only trusts "not in the list" after the Agents list has been read again following the start. Switching Agents off stops a running brief session.
 
 ### Needs you
 
@@ -254,7 +254,9 @@ A worker gets a Stop hook (`studiomanager-mcp --stop-hook`, passed in a settings
 
 ### The check command
 
-A project can have one **check command** (its test command, for example `npm test`, 500 characters at most), in the **Agents** section of the project's page, shown while Agents is on. Only you can set it, in the app: no tool writes it. When a worker has reported its result, the app runs the command in the worker's worktree, through `/bin/sh`, for 10 minutes at most.
+A project can have one **check command** (its test command, for example `npm test`, 500 characters at most), in the **Agents** section of the project's page, shown while Agents is on. Only you can set it, in the app: no tool writes it. When a worker has reported its result and its session has ended or been quiet for 2 minutes, the app runs the command in the worker's worktree, through `/bin/sh`, for 10 minutes at most.
+
+Quiet also covers a worker that Claude Code lists as needing you because its last message leaves something for you. A worker at a permission prompt is not quiet, and an open question of the worker keeps the check from running until it is answered.
 
 - **Passed, or no command set:** a Check entry is written.
 - **Failed the first time:** the end of the output (8 KB at most) is typed back to the worker with the command, once.
@@ -279,7 +281,7 @@ One lead session runs at a time, on Opus, for 20 minutes at most, in a `lead` fo
 - **A question:** it answers from what is written and says where, or hands the question to you with a recommendation. The answer is typed into the worker by the app.
 - **Finished work:** it reads the result and the diff, then accepts, sends the work back once with a note, or hands it to you with a summary.
 
-When the lead accepts, the entry comes back to you as "The lead would accept: …" unless [merging alone](#merging-alone) is on for the project. A finished lead session is stopped and kept in the agent list (`sm-lead-…`) until you remove it: the watcher never deletes an agent.
+When the lead accepts, the entry comes back to you as "The lead would accept: …" unless [merging alone](#merging-alone) is on for the project. A finished lead session, also one that Claude Code lists as needing you after it wrote its answer, is stopped and kept in the agent list (`sm-lead-…`) until you remove it: the watcher never deletes an agent.
 
 ### Merging alone
 
