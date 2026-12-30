@@ -172,6 +172,49 @@ describe("useCountUp", () => {
     act(() => vi.advanceTimersToNextFrame());
     expect(screen.getByRole("status")).toHaveTextContent(/^100$/);
   });
+
+  const Amount = ({ to }: { to: number }) => <output>{useCountUp(to, 600)}</output>;
+  const shown = () => Number(screen.getByRole("status").textContent);
+  const fakeFrames = () =>
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+  const run = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  it("goes back to the number it came from when the target returns to it mid-way", () => {
+    fakeFrames();
+    const { rerender } = render(<Amount to={0} />);
+    rerender(<Amount to={1000} />);
+    run(200);
+    const partial = shown();
+    expect(partial).toBeGreaterThan(0);
+    expect(partial).toBeLessThan(1000);
+    rerender(<Amount to={0} />);
+    run(1000);
+    expect(shown()).toBe(0);
+  });
+
+  it("starts from the number on screen when the target changes mid-way", () => {
+    fakeFrames();
+    const { rerender } = render(<Amount to={1000} />);
+    run(300);
+    const partial = shown();
+    rerender(<Amount to={2000} />);
+    run(20);
+    expect(shown()).toBeGreaterThanOrEqual(partial);
+    run(1000);
+    expect(shown()).toBe(2000);
+  });
+
+  it("ends on the target after Reduce motion was on, then off", () => {
+    fakeFrames();
+    document.documentElement.classList.add("reduce-motion");
+    const { rerender } = render(<Amount to={500} />);
+    run(50);
+    expect(shown()).toBe(500);
+    document.documentElement.classList.remove("reduce-motion");
+    rerender(<Amount to={0} />);
+    run(1000);
+    expect(shown()).toBe(0);
+  });
 });
 
 describe("tooltips", () => {

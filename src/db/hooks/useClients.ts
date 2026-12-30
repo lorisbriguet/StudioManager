@@ -107,6 +107,11 @@ export function useUpdateClient() {
 /** Archive or restore a client, with undo. */
 export function useSetClientArchived() {
   const qc = useQueryClient();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: qk.clients.all });
+    // Restoring moves its recurring invoices to their next date.
+    qc.invalidateQueries({ queryKey: qk.recurring.all });
+  };
   return useMutation({
     meta: { errorLabel: "error_save_client" },
     mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => {
@@ -119,17 +124,18 @@ export function useSetClientArchived() {
           // Undo puts back the exact previous state (an already archived
           // client keeps its original date)
           execute: async () => {
-            await q.updateClient(id, { archived_at: prev.archived_at ?? null });
-            qc.invalidateQueries({ queryKey: qk.clients.all });
+            if (prev.archived_at) await q.updateClient(id, { archived_at: prev.archived_at });
+            else await q.setClientArchived(id, false);
+            refresh();
           },
           redo: async () => {
             await q.setClientArchived(id, archived);
-            qc.invalidateQueries({ queryKey: qk.clients.all });
+            refresh();
           },
         });
       }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.clients.all }),
+    onSuccess: refresh,
   });
 }
 

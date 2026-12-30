@@ -31,6 +31,7 @@ DELETE FROM income;
 DELETE FROM expenses;
 DELETE FROM quote_line_items;
 DELETE FROM quotes;
+DELETE FROM reference_numbers;
 DELETE FROM invoice_line_items;
 DELETE FROM invoices;
 DELETE FROM subtasks;

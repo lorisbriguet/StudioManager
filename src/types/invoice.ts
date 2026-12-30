@@ -2,6 +2,13 @@ import type { LineItemFields } from "./document";
 
 export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "cancelled";
 
+/** The statuses of an invoice that went out: only these count as revenue. */
+export const COUNTED_INVOICE_STATUSES: readonly InvoiceStatus[] = ["sent", "paid", "overdue"];
+
+export function isCountedInvoice(inv: { status: InvoiceStatus }): boolean {
+  return COUNTED_INVOICE_STATUSES.includes(inv.status);
+}
+
 /**
  * True when the reference is a DRAFT- placeholder (real references like
  * "2026-001" are assigned when the invoice is sent). Only such invoices

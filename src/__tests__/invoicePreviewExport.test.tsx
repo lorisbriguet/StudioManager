@@ -121,6 +121,8 @@ describe("mark as sent and export", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /download pdf/i }));
     fireEvent.click(await screen.findByRole("button", { name: /mark as sent/i }));
+    // Its date has passed: the date question comes next.
+    fireEvent.click(await screen.findByRole("button", { name: "Keep the date" }));
 
     await waitFor(() => {
       // The other write is the app's own stored copy.

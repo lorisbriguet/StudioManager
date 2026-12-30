@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ICONS, Button, PageHeader, EmptyState, QueryError, DetailSkeleton } from "../components/ui";
 import { confirmDraftExport } from "../lib/confirmDraftExport";
+import { sendDataFor } from "../lib/sendDate";
 import { useTabName } from "../hooks/useTabName";
 import { documentLabel, isDraftDocument } from "../lib/draftDocument";
 import { PDFViewer, pdf } from "@react-pdf/renderer";
@@ -201,12 +202,14 @@ export function InvoicePreviewPage() {
     if (!isDraftDocument(invoice)) return doDownload();
     const choice = await confirmDraftExport();
     if (choice === "draft") await doDownload();
-    if (choice === "sent") handleMarkSentAndExport();
+    if (choice === "sent") await handleMarkSentAndExport();
   };
 
-  const handleMarkSentAndExport = () => {
+  const handleMarkSentAndExport = async () => {
+    const dataFor = await sendDataFor([invoice]);
+    if (!dataFor) return;
     updateInvoice.mutate(
-      { id: invoiceId, data: { status: "sent" } },
+      { id: invoiceId, data: await dataFor(invoice) },
       {
         onSuccess: async () => {
           const fresh = await getInvoice(invoiceId);

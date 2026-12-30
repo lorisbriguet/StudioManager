@@ -63,6 +63,8 @@ describe("TABLES", () => {
     "wiki_folders",
     "custom_lists",
     "notifications",
+    // Before quotes: inserting a quote raises its counter
+    "reference_numbers",
     // Children of clients
     "client_contacts",
     "client_addresses",

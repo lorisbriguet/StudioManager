@@ -18,6 +18,9 @@ export interface CategoryTotal {
 }
 
 export interface DashboardKPIs {
+  /** Invoices only. */
+  invoice_revenue: number;
+  /** Invoices and other income. */
   total_invoiced: number;
   open_balance: number;
   overdue_count: number;

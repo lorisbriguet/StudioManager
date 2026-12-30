@@ -1,5 +1,6 @@
 import { getDb, validateFields } from "../index";
-import { todayLocalISO } from "../../utils/localDate";
+import { parseLocalDate, todayLocalISO } from "../../utils/localDate";
+import { advanceDate } from "../../utils/recurringDates";
 import type { RecurringInvoiceTemplate } from "../../types/recurring";
 
 export async function getRecurringTemplates(): Promise<RecurringInvoiceTemplate[]> {
@@ -50,12 +51,38 @@ export async function deleteRecurringTemplate(id: number): Promise<void> {
   await db.execute("DELETE FROM recurring_invoice_templates WHERE id = $1", [id]);
 }
 
-/** Get all active templates whose next_due is today or in the past. */
+/** Active templates whose next_due is today or in the past, except those of archived clients. */
 export async function getDueTemplates(): Promise<RecurringInvoiceTemplate[]> {
   const db = await getDb();
   const today = todayLocalISO();
   return db.select<RecurringInvoiceTemplate[]>(
-    "SELECT * FROM recurring_invoice_templates WHERE active = 1 AND next_due <= $1",
+    `SELECT * FROM recurring_invoice_templates
+     WHERE active = 1 AND next_due <= $1
+       AND client_id NOT IN (SELECT id FROM clients WHERE archived_at IS NOT NULL)`,
     [today]
   );
+}
+
+/**
+ * Move a client's templates past the dates missed while it was archived, to
+ * the first one from today on: restoring a client must not create a draft for
+ * each period it was away.
+ */
+export async function skipMissedDates(clientId: string): Promise<void> {
+  const db = await getDb();
+  const today = todayLocalISO();
+  const rows = await db.select<(Pick<RecurringInvoiceTemplate, "id" | "frequency" | "next_due"> & { invoice_date: string })[]>(
+    `SELECT r.id, r.frequency, r.next_due, i.invoice_date
+     FROM recurring_invoice_templates r JOIN invoices i ON i.id = r.base_invoice_id
+     WHERE r.client_id = $1 AND r.next_due < $2`,
+    [clientId, today]
+  );
+  for (const row of rows) {
+    // An unreadable date is left for the recurring check, which reports it.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(row.next_due)) continue;
+    const anchorDay = parseLocalDate(row.invoice_date).getDate();
+    let next = row.next_due;
+    while (next < today) next = advanceDate(next, row.frequency, anchorDay);
+    await updateRecurringTemplate(row.id, { next_due: next });
+  }
 }
