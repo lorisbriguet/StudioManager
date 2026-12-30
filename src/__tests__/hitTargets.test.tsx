@@ -49,6 +49,13 @@ describe("24px targets", () => {
     expect(cls).not.toMatch(/(^| )relative( |$)/);
   });
 
+  // `relative` comes after `absolute` in the stylesheet, so with both the
+  // button stays in the flow: a 24px band at the top of every dashboard card.
+  it.each(["absolute top-1 right-1", "fixed top-0"])("a caller's own position wins (%s)", (className) => {
+    render(<IconButton icon={Pencil} label="x" size="xs" className={className} />);
+    expect(screen.getByRole("button").className).not.toMatch(/(^| )relative( |$)/);
+  });
+
   it("row actions sit 4px apart, so their 24px areas don't overlap", () => {
     render(<Table><Table.Body><Table.Row><Table.Actions><IconButton icon={Pencil} label="x" size="xs" /></Table.Actions></Table.Row></Table.Body></Table>);
     expect(screen.getByRole("button").parentElement!.className).toMatch(/(^| )gap-1( |$)/);

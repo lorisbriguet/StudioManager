@@ -94,6 +94,9 @@ export function revealClass(reveal: RevealGroup | false | undefined): string {
   return `${REVEAL_CLASSES[reveal === true ? "group" : reveal]} focus-visible:opacity-100`;
 }
 
+/** The caller places the button itself: `relative` would win over its `absolute` and put it back in the flow. */
+const PLACED = /(^| )(absolute|fixed|sticky)( |$)/;
+
 const TONE: Record<Tone, string> = {
   default: "hover:text-[var(--color-text)] hover:bg-[var(--color-hover-row)] active:bg-overlay-hover",
   danger: "hover:text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)] active:bg-overlay-hover",
@@ -119,7 +122,7 @@ export function IconButton(allProps: IconButtonProps) {
   const active = activeProp || pressed === true;
   const cls = `inline-flex items-center justify-center shrink-0 transition-colors focus-accent disabled:opacity-50 disabled:pointer-events-none ${
         SIZE[size].box
-      } ${floating ? FLOATING : `relative ${SIZE[size].radius}`} ${size === "xs" ? "hit-area" : ""} ${
+      } ${floating ? FLOATING : `${PLACED.test(className) ? "" : "relative "}${SIZE[size].radius}`} ${size === "xs" ? "hit-area" : ""} ${
         active
           ? "text-[var(--color-text)] bg-[var(--color-hover-row)]"
           : color === "danger"

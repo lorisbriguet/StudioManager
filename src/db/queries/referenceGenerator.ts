@@ -5,6 +5,8 @@ const SAFE_NAME = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
 /**
  * Generate the next sequential reference for any entity table.
+ * Never below the last number recorded for the prefix in reference_numbers
+ * (quotes, migration 020), so a deleted quote's number is not given again.
  * Pattern: prefix + zero-padded number (e.g., "2026-001", "D-2026-001", "F-26-001")
  */
 export async function getNextReference(
@@ -18,8 +20,12 @@ export async function getNextReference(
   }
   const db = await getDb();
   const rows = await db.select<{ max_num: number | null }[]>(
-    `SELECT MAX(CAST(SUBSTR(${column}, $1) AS INTEGER)) as max_num FROM ${table} WHERE ${column} LIKE $2 ESCAPE '\\'`,
-    [prefix.length + 1, `${escapeLike(prefix)}%`]
+    `SELECT MAX(n) as max_num FROM (
+       SELECT MAX(CAST(SUBSTR(${column}, $1) AS INTEGER)) as n FROM ${table} WHERE ${column} LIKE $2 ESCAPE '\\'
+       UNION ALL
+       SELECT last_number FROM reference_numbers WHERE prefix = $3
+     )`,
+    [prefix.length + 1, `${escapeLike(prefix)}%`, prefix]
   );
   const next = (rows[0]?.max_num ?? 0) + 1;
   return `${prefix}${String(next).padStart(padLength, "0")}`;

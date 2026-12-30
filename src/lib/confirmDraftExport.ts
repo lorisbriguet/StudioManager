@@ -23,7 +23,8 @@ export async function confirmDraftExport(): Promise<DraftExportChoice> {
 /**
  * For the list pages' download and email actions: true when the export may
  * go ahead. A draft (see isDraftDocument) asks first; "Mark as sent & export"
- * runs `markSent` (the document gets its real reference) before resolving.
+ * runs `markSent` (the document gets its real reference) before resolving;
+ * `markSent` resolves to false when the user cancelled the send there.
  * The generator then reads the document fresh from the database.
  */
 export async function settleDraftBeforeExport(
@@ -35,7 +36,7 @@ export async function settleDraftBeforeExport(
   if (choice === "cancel") return false;
   if (choice === "sent") {
     try {
-      await markSent();
+      if ((await markSent()) === false) return false;
     } catch {
       return false; // the mutation's onError reported it
     }

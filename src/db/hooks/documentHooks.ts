@@ -194,7 +194,8 @@ export function documentHooks<Doc extends DocumentRow, Item extends LineItemFiel
           // Assign the real reference on any move out of draft (sent, or
           // straight to paid or overdue): no issued document keeps DRAFT-<uuid>.
           if (leavesDraft && prev?.reference.startsWith("DRAFT")) {
-            const date = prev[dateField] as unknown as string | null;
+            // The date being saved, when the send also re-dates the document.
+            const date = ((data as Partial<Doc>)[dateField] ?? prev[dateField]) as unknown as string | null;
             const year = date ? parseInt(date.substring(0, 4)) : new Date().getFullYear();
             fields.reference = await q.nextReference(year);
             numbered = true;

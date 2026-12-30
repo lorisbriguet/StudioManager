@@ -28,6 +28,7 @@ vi.mock("../lib/invoicePdfStore", () => ({
 }));
 
 import { notify } from "../lib/notify";
+import { ConfirmHost } from "../components/ui";
 import { InvoicesPage } from "../pages/InvoicesPage";
 import { QuotesPage } from "../pages/QuotesPage";
 
@@ -91,6 +92,7 @@ function renderPage(page: ReactElement) {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>{page}</MemoryRouter>
+      <ConfirmHost />
     </QueryClientProvider>
   );
 }
@@ -118,6 +120,8 @@ describe.each([
     await waitFor(() => expect(screen.getAllByText("ACME")).toHaveLength(3));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
     fireEvent.click(await screen.findByRole("button", { name: "Mark as sent" }));
+    // Invoices only: their dates have passed, so one question for the three.
+    if (name === "invoices") fireEvent.click(await screen.findByRole("button", { name: "Keep the dates" }));
 
     await waitFor(() => expect(rows().map((r) => r.status)).toEqual(["sent", "sent", "sent"]));
     expect(rows().map((r) => r.reference).sort()).toEqual(refs);

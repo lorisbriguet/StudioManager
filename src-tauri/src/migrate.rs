@@ -35,13 +35,14 @@ pub const MIGRATIONS: &[SqlMigration] = &[
     SqlMigration { version: 17, sql: include_str!("../migrations/017_task_agents.sql"), columns_if_missing: true },
     SqlMigration { version: 18, sql: include_str!("../migrations/018_watcher.sql"), columns_if_missing: true },
     SqlMigration { version: 19, sql: include_str!("../migrations/019_quote_currency.sql"), columns_if_missing: true },
+    SqlMigration { version: 20, sql: include_str!("../migrations/020_reference_numbers.sql"), columns_if_missing: false },
 ];
 
 // Only referenced from this module's own tests (as the expected "fully
 // migrated" version); nothing in the production path needs it, since
 // `migrate_db` derives what to apply from `MIGRATIONS` itself.
 #[allow(dead_code)]
-pub const LATEST_VERSION: i64 = 19;
+pub const LATEST_VERSION: i64 = 20;
 
 pub(crate) fn table_exists(conn: &rusqlite::Connection, name: &str) -> Result<bool, String> {
     conn.query_row(
@@ -692,6 +693,8 @@ mod tests {
                     && !["projects.check_command ", "projects.merge_alone ", "projects.hub_project "].iter().any(|p| c.starts_with(p))
                     // 019: the quote currency.
                     && !c.starts_with("quotes.currency ")
+                    // 020: the last quote numbers.
+                    && !c.starts_with("reference_numbers.")
                     && !["tasks.result ", "subtasks.result "].iter().any(|p| c.starts_with(p))
                     && !["tasks.brief ", "tasks.stage ", "subtasks.brief ", "subtasks.stage "].iter().any(|p| c.starts_with(p))
             })
@@ -1012,6 +1015,44 @@ mod tests {
         assert_eq!(currency, "CHF", "a quote from before keeps its CHF amount");
         let sql = MIGRATIONS.iter().find(|m| m.version == 19).expect("019 listed").sql;
         assert!(run_skipping_existing_columns(&conn, sql).is_ok(), "runs twice");
+        drop(conn);
+        cleanup(&db);
+    }
+
+    #[test]
+    fn m020_remembers_the_last_quote_number_of_each_year() {
+        // A file as 3.6.0 left it.
+        let db = db_at("m020", 19);
+        let conn = Connection::open(&db).unwrap();
+        conn.execute("INSERT INTO clients (id, name) VALUES ('c1', 'Studio A')", []).unwrap();
+        let add = |conn: &Connection, r: &str| {
+            conn.execute("INSERT INTO quotes (reference, client_id, quote_date, total) VALUES (?1, 'c1', '2026-01-01', 10)", [r]).unwrap()
+        };
+        for r in ["D-2025-004", "D-2026-002", "D-2026-010", "D-2026-009", "DRAFT-1a", "OLD-7"] {
+            add(&conn, r);
+        }
+        drop(conn);
+        assert_eq!(migrate_db(&db).unwrap(), 1);
+        let conn = Connection::open(&db).unwrap();
+        let counters = |conn: &Connection| -> Vec<(String, i64)> {
+            conn.prepare("SELECT prefix, last_number FROM reference_numbers ORDER BY prefix")
+                .unwrap()
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                .unwrap()
+                .map(Result::unwrap)
+                .collect()
+        };
+        let pair = |p: &str, n: i64| (p.to_string(), n);
+        assert_eq!(counters(&conn), vec![pair("D-2025-", 4), pair("D-2026-", 10)]);
+
+        // Deleting keeps the number used; sending (an update) and inserting count on.
+        conn.execute("DELETE FROM quotes WHERE reference = 'D-2026-010'", []).unwrap();
+        assert_eq!(counters(&conn)[1], pair("D-2026-", 10));
+        conn.execute("UPDATE quotes SET reference = 'D-2026-011' WHERE reference = 'DRAFT-1a'", []).unwrap();
+        assert_eq!(counters(&conn)[1], pair("D-2026-", 11));
+        add(&conn, "D-2026-010");
+        add(&conn, "D-2027-001");
+        assert_eq!(counters(&conn), vec![pair("D-2025-", 4), pair("D-2026-", 11), pair("D-2027-", 1)]);
         drop(conn);
         cleanup(&db);
     }

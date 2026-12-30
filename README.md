@@ -69,11 +69,11 @@ Built with **Tauri v2** (Rust backend) and **React** (TypeScript frontend), it d
 - Status tracking: draft, sent, paid, overdue, cancelled
 - Automatic overdue detection on app startup with notifications
 - Late payment reminders with numbered reminder PDFs
-- Recurring invoice templates (monthly, quarterly, biannual, annual) — create from any invoice via "Make recurring...", manage templates with pause/resume
+- Recurring invoice templates (monthly, quarterly, biannual, annual) — create from any invoice via "Make recurring...", manage templates with pause/resume; an archived client's templates stop until the client is restored
 - Due recurring drafts generate at launch, daily while the app stays open, or on demand via "Generate now"
 - Bulk PDF export — select multiple invoices and export all PDFs to a chosen folder
 - Editable PO number field, VOID stamp (in the invoice's language) on cancelled invoices, without a payment part
-- Draft reference deferral — reference generated only on send
+- Draft reference deferral — reference generated only on send, and a draft dated before today can be dated today at that moment
 - Configurable footer text, bank details, and payment terms in PDF
 - Customizable templates — accent color, font, logo position, margins, field visibility, column order
 - Live template editor with real-time PDF preview

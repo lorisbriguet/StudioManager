@@ -1,3 +1,4 @@
+import { skipMissedDates } from "./recurring";
 import { getDb, validateFields, TransactionBatch } from "../index";
 import { sameAddress, type Client, type ClientContact, type ClientAddress } from "../../types/client";
 import { AppError } from "../../lib/errors";
@@ -95,8 +96,13 @@ export async function countIssuedInvoices(clientId: string): Promise<number> {
   return Number(rows[0]?.n ?? 0);
 }
 
-/** Archive (a timestamp) or restore (null) a client. */
+/**
+ * Archive (a timestamp) or restore (null) a client. Its recurring invoices stop
+ * while it is archived, and go on from their next date once it is restored.
+ */
 export async function setClientArchived(id: string, archived: boolean): Promise<void> {
+  // Before the restore, so a recurring check in between finds nothing due.
+  if (!archived) await skipMissedDates(id);
   const db = await getDb();
   await db.execute(
     archived

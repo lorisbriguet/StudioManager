@@ -10,6 +10,8 @@ import { writeFile } from "@tauri-apps/plugin-fs";
 import { undoable, undoableAction, batchUndo, deleteWithUndo } from "../lib/undo";
 import { useConfirm } from "../lib/confirm";
 import { settleDraftBeforeExport } from "../lib/confirmDraftExport";
+import { sendDataFor } from "../lib/sendDate";
+import { invoiceChfAmount } from "../lib/chfEquivalent";
 import { useBulkDelete } from "../hooks/useBulkDelete";
 import { useInvoices, useUpdateInvoice, useDeleteInvoice } from "../db/hooks/useInvoices";
 import { pdfFileName } from "../lib/pdfFilename";
@@ -57,7 +59,7 @@ import { useOpenTab } from "../hooks/useOpenTab";
 import { useYearGrouping } from "../hooks/useYearGrouping";
 import { useListNavigation } from "../hooks/useListNavigation";
 import { invoiceStatusVariant, statusClasses } from "../lib/statusColors";
-import { isDraftReference } from "../types/invoice";
+import { isCountedInvoice, isDraftReference } from "../types/invoice";
 import { sortDocuments } from "../lib/documentSort";
 import type { Invoice, InvoiceStatus } from "../types/invoice";
 import type { RecurringFrequency } from "../types/recurring";
@@ -174,20 +176,22 @@ export function InvoicesPage() {
 
   // Only drafts can be marked sent: anything later would go back to "sent".
   const selectedDrafts = useMemo(
-    () => enriched.filter((d) => bulk.selected.has(d.id) && d.status === "draft").map((d) => d.id),
+    () => enriched.filter((d) => bulk.selected.has(d.id) && d.status === "draft"),
     [bulk.selected, enriched]
   );
   const bulkMarkSent = useCallback(async () => {
-    const ids = selectedDrafts;
+    const drafts = selectedDrafts;
+    const dataFor = await sendDataFor(drafts);
+    if (!dataFor) return;
     bulk.clearSelection();
     // One at a time, each numbered after the previous one is saved. A send
     // that assigns a number adds no undo step and clears the history (undo
     // would free the number), so there is usually no Undo toast; any other
     // undo steps fold into one.
     const action = await batchUndo(t.bulk_updated, async () => {
-      for (const id of ids) {
+      for (const inv of drafts) {
         try {
-          await updateInvoice.mutateAsync({ id, data: { status: "sent" as InvoiceStatus } });
+          await updateInvoice.mutateAsync({ id: inv.id, data: await dataFor(inv) });
         } catch {
           // the mutation's error toast already told the user
         }
@@ -261,8 +265,17 @@ export function InvoicesPage() {
     }
   };
 
-  const settleDraft = (inv: Invoice) =>
-    settleDraftBeforeExport(inv, () => updateInvoice.mutateAsync({ id: inv.id, data: { status: "sent" } }));
+  /** Sends one draft, after asking for its date. False when the user cancels. */
+  const sendInvoice = async (inv: Invoice): Promise<boolean> => {
+    const dataFor = await sendDataFor([inv]);
+    if (!dataFor) return false;
+    await updateInvoice.mutateAsync({ id: inv.id, data: await dataFor(inv) });
+    return true;
+  };
+  // A failed send is reported by the mutation's own error toast.
+  const markSent = (inv: Invoice) => void sendInvoice(inv).catch(() => {});
+
+  const settleDraft = (inv: Invoice) => settleDraftBeforeExport(inv, () => sendInvoice(inv));
 
   const doDownloadPdf = async (inv: Invoice & { client_name: string }) => {
     if (!(await settleDraft(inv))) return;
@@ -569,7 +582,8 @@ export function InvoicesPage() {
         <Table.Body>
             {groupedByYear.map(([year, yearInvoices]) => {
               const isOpen = expandedYears.has(year);
-              const yearTotal = yearInvoices.reduce((s, i) => i.status === "cancelled" ? s : s + (i.chf_equivalent ?? i.total), 0);
+              // What the P&L counts: no drafts, no cancelled invoices.
+              const yearTotal = yearInvoices.reduce((s, i) => isCountedInvoice(i) ? s + invoiceChfAmount(i) : s, 0);
               return (
                 <React.Fragment key={year}>
                   <Table.Group
@@ -601,6 +615,7 @@ export function InvoicesPage() {
                             onChange={async (e) => {
                               const status = e.target.value as InvoiceStatus;
                               if (status === "cancelled" && !(await confirmCancel(inv.reference))) return;
+                              if (status === "sent" && inv.status === "draft") return markSent(inv);
                               const prevStatus = inv.status;
                               const prevPaidDate = inv.paid_date;
                               const data: Record<string, unknown> = { status };
@@ -685,7 +700,7 @@ export function InvoicesPage() {
             { label: t.email_pdf, icon: ICONS.email, onClick: () => handleEmailPdf(ctxMenu.item) },
             { label: t.open_in_new_tab, icon: ICONS.newTab, onClick: () => void openTab(`/invoices/${ctxMenu.item.id}/edit`, ctxMenu.item.reference.startsWith("DRAFT") ? t.draft : ctxMenu.item.reference) },
             { label: "", divider: true, onClick: () => {} },
-            ...(ctxMenu.item.status === "draft" ? [{ label: t.mark_sent, icon: ICONS.send, onClick: () => updateInvoice.mutate({ id: ctxMenu.item.id, data: { status: "sent" } }) }] : []),
+            ...(ctxMenu.item.status === "draft" ? [{ label: t.mark_sent, icon: ICONS.send, onClick: () => markSent(ctxMenu.item) }] : []),
             ...(ctxMenu.item.status !== "paid" && ctxMenu.item.status !== "cancelled" ? [{ label: t.mark_paid, icon: ICONS.markPaid, onClick: () => markPaidToday(ctxMenu.item) }] : []),
             ...(ctxMenu.item.status !== "draft" && ctxMenu.item.status !== "cancelled" ? [{ label: t.make_recurring, icon: ICONS.recurring, onClick: () => openMakeRecurring(ctxMenu.item) }] : []),
             ...(ctxMenu.item.status === "overdue" ? [{ label: t.generate_reminder, icon: ICONS.reminder, onClick: () => handleGenerateReminder(ctxMenu.item) }] : []),

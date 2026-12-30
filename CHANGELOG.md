@@ -14,6 +14,25 @@ One line for the updater: what this release is about.
 ### Under the hood
 ```
 
+## 3.6.1 (unreleased)
+
+Fixes for the dashboard, and for the dates, numbers and totals of invoices and quotes.
+
+### Before updating
+
+- **Back up first** (Settings › Backup › Back up now). The first start upgrades every organisation's database.
+- **If you use Agent access,** open the app once with each organisation: the agent tools refuse a database the app has not upgraded yet.
+
+### Fixes
+
+- **Dashboard amounts** no longer stop on a partial figure when you switch organisation while they count up.
+- **Dashboard cards** lose the empty band at the top that cut off their last line. The edit button of a client's contact card is back in its corner too.
+- **Recurring invoices of an archived client** stop creating drafts. When you restore the client they go on from the next date; the dates missed meanwhile are skipped.
+- **Sending a draft invoice dated before today** asks whether to date it today. If you do, the due date is counted from today and the number is this year's. A selection gets one question.
+- **The year total of the invoice list** counts sent, paid and overdue invoices only, in CHF, like the profit and loss view.
+- **A deleted quote's number** is not given to another quote, so undoing the delete always works.
+- **The VAT threshold warning** counts invoices only, not other income.
+
 ## 3.6.0 (2026-12-30)
 
 Agents that take work from a captured note to a checked pull request, editable expenses, quotes in other currencies, and a full pass over the interface.
