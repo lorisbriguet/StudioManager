@@ -70,6 +70,9 @@ const projectA = {
 const projectB = { ...projectA, id: 2, name: "Brand Refresh" };
 
 beforeEach(async () => {
+  // Income and expenses open the running year only: a day in the year of the rows.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 15, 12));
   await getDb();
   useAppStore.setState({ language: "EN" });
   clearExecutedStatements();
@@ -78,6 +81,7 @@ beforeEach(async () => {
 afterEach(() => {
   setSelectHandler(null);
   cleanup();
+  vi.useRealTimers();
 });
 
 describe("ClientsPage arrow-key navigation", () => {
