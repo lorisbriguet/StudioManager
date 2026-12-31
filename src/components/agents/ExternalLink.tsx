@@ -1,12 +1,17 @@
 import type { AnchorHTMLAttributes, MouseEvent } from "react";
 import type { ExtraProps } from "react-markdown";
 import { openExternal } from "../../lib/openExternal";
-import { useT } from "../../i18n/useT";
-import { notify } from "../../lib/notify";
+import { getLabels, notify } from "../../lib/notify";
 
 /** What the shell plugin's default `open` scope accepts; anything else is not opened. */
 export function isExternalUrl(href: string): boolean {
   return /^(https?:\/\/|mailto:)/i.test(href.trim());
+}
+
+/** Opens a link an agent wrote: http(s) and mailto in the browser or mail app, nothing else. */
+export function followLink(href: string): void {
+  if (!isExternalUrl(href)) return;
+  openExternal(href.trim()).catch((err) => notify.error(getLabels().failed_to_open_url, err));
 }
 
 /**
@@ -16,11 +21,9 @@ export function isExternalUrl(href: string): boolean {
  * src-tauri's navigation guard backs this up for anything that slips past.
  */
 export function ExternalLink({ href, children, node: _node, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & ExtraProps) {
-  const t = useT();
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    if (!href || !isExternalUrl(href)) return;
-    openExternal(href.trim()).catch((err) => notify.error(t.failed_to_open_url, err));
+    if (href) followLink(href);
   };
   return (
     <a

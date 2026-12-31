@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { WebLinksAddon } from "@xterm/addon-web-links";
 import "@xterm/xterm/css/xterm.css";
 import { listen } from "@tauri-apps/api/event";
 import { useT } from "../../i18n/useT";
@@ -15,6 +16,7 @@ import {
   type TermData,
   type TermExit,
 } from "../../lib/agents";
+import { followLink } from "./ExternalLink";
 
 interface TerminalPanelProps {
   shortId: string;
@@ -47,6 +49,11 @@ export function TerminalPanel({ shortId, onClose }: TerminalPanelProps) {
   useEffect(() => {
     const el = host.current;
     if (!el) return;
+    // Not a right click, nor a drag or double click that selects the address to
+    // copy it. A click can select one character when the mouse moves a little.
+    const openLink = (e: MouseEvent, uri: string) => {
+      if (e.button === 0 && term.getSelection().length <= 1) followLink(uri);
+    };
     const term = new Terminal({
       cursorBlink: true,
       fontSize: 12,
@@ -56,7 +63,15 @@ export function TerminalPanel({ shortId, onClose }: TerminalPanelProps) {
         foreground: cssVar("--color-text", "#e5e5e5"),
         cursor: cssVar("--color-accent", "#2563eb"),
       },
+      // Links whose text is not their address. By itself xterm asks first, then
+      // opens a new window, which this app has none of. The address shows on hover.
+      linkHandler: {
+        activate: openLink,
+        hover: (_e, uri) => { el.title = uri; },
+        leave: () => el.removeAttribute("title"),
+      },
     });
+    term.loadAddon(new WebLinksAddon(openLink)); // addresses printed as plain text
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(el);

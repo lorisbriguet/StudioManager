@@ -118,6 +118,8 @@ Agents started in a terminal are listed and you can read their conversation. Sto
 
 The terminal attaches to the agent only. You can use `!` commands inside Claude, but there is no free shell. Up to 8 terminals can be open.
 
+A click on a web address opens it in your browser. When a link shows other text than its address, rest the mouse on it to see where it goes.
+
 ## Notifications
 
 You get a Mac notification when an agent has been waiting for you for a few seconds, so a prompt that resolves at once stays silent. Each agent notifies at most once every three minutes, however often it goes back to waiting. It only works while StudioManager is open.
