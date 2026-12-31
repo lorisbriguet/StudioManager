@@ -87,4 +87,4 @@ Three tools are for the lead session only: `get_needs_you` (one entry with its t
 ## Known limits
 
 - **A project you both edit.** If an agent edits a project at the same moment you are editing the same one in the app, your next change overwrites the agent's edit. The app does not merge the two.
-- **A wiki article you both edit.** An open article takes in what an agent writes and keeps what you typed; where you both changed the same paragraph you find both versions, the agent's first. The other way round is not covered: `put_wiki_article` replaces the whole text, so it overwrites what you typed after the agent read the article.
+- **A wiki article you both edit.** An open article takes in what an agent writes and keeps what you typed; where you both changed the same paragraph you find both versions, yours first. The other way round is not covered: `put_wiki_article` replaces the whole text, so it overwrites what you typed after the agent read the article.
