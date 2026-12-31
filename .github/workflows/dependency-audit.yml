@@ -67,3 +67,11 @@ jobs:
           seed=$(date +%s)
           echo "shuffle seed: $seed"
           npx vitest run --sequence.shuffle --sequence.seed="$seed"
+      # The same tests with the clock on 1 January of next year: a test with this
+      # year's dates written in would turn CI red on that day and stop every
+      # merge and release (five did, found on 31 December 2026).
+      - name: vitest (clock on 1 January of next year)
+        if: ${{ !cancelled() }}
+        run: npx vitest run
+        env:
+          NODE_OPTIONS: --import ./scripts/next-year-clock.mjs

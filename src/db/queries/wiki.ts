@@ -136,8 +136,12 @@ export async function updateWikiArticle(
     title?: string;
     content?: string;
     sort_order?: number;
-  }
-): Promise<void> {
+  },
+  /** The database the article was opened from: refuses to write in any other (see getDb). */
+  openedOn?: string,
+  /** Writes only while this is the stored text (see saveWikiText). */
+  over?: string
+): Promise<boolean> {
   const fields: string[] = [];
   const fieldNames: string[] = [];
   const values: unknown[] = [];
@@ -168,17 +172,53 @@ export async function updateWikiArticle(
     fields.push(`sort_order = $${idx++}`);
     values.push(data.sort_order);
   }
-  if (fields.length === 0) return;
+  if (fields.length === 0) return true;
   validateFields(fieldNames);
 
   fields.push(`updated_at = datetime('now')`);
   values.push(id);
+  let where = `id = $${idx++}`;
+  if (over !== undefined) {
+    where += ` AND content IS $${idx}`;
+    values.push(over);
+  }
 
-  const db = await getDb();
-  await db.execute(
-    `UPDATE wiki_articles SET ${fields.join(", ")} WHERE id = $${idx}`,
-    values
-  );
+  const db = await getDb(openedOn);
+  const { rowsAffected } = await db.execute(`UPDATE wiki_articles SET ${fields.join(", ")} WHERE ${where}`, values);
+  return rowsAffected > 0;
+}
+
+/** A change to an article's text. */
+export interface WikiTextEdit {
+  /** The stored text it was made from. */
+  base: string;
+  /** Makes the change again, in the text stored now. */
+  redo: (stored: string) => string;
+}
+
+/**
+ * Stores a changed text without writing over anyone else's: when the stored
+ * text is no longer the one the change was made from (an agent wrote the
+ * article meanwhile), the change is made again in that one. Returns the text
+ * stored.
+ */
+export async function saveWikiText(
+  id: number,
+  data: { title?: string; content: string },
+  { base, redo }: WikiTextEdit,
+  openedOn?: string
+): Promise<string> {
+  let { content } = data;
+  let over = base;
+  for (let tries = 0; tries < 5; tries++) {
+    if (await updateWikiArticle(id, { ...data, content }, openedOn, over)) return content;
+    const db = await getDb(openedOn);
+    const rows = await db.select<{ content: string }[]>("SELECT content FROM wiki_articles WHERE id = $1", [id]);
+    if (!rows[0]) return content; // deleted: nothing left to write
+    over = rows[0].content;
+    content = redo(over);
+  }
+  throw new Error("The article kept changing while it was being saved.");
 }
 
 export async function deleteWikiArticle(id: number): Promise<void> {

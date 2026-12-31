@@ -38,6 +38,7 @@ export function useAddDecision() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: qk.wiki.allArticles });
       qc.invalidateQueries({ queryKey: qk.wiki.allByProject });
+      qc.invalidateQueries({ queryKey: qk.wiki.anyArticle });
     },
   });
 }

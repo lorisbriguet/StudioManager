@@ -1,13 +1,15 @@
 /**
  * Saves that wait on a timer (the wiki autosave) are written before the app
- * quits or the window goes away. Each editor registers a flush; on quit the
- * app emits "app-will-quit", every flush runs, then "quit_ready" tells the
+ * quits, the window goes away or another database opens (organisation switch,
+ * leaving test or presentation mode). Each editor registers a flush; on quit
+ * the app emits "app-will-quit", every flush runs, then "quit_ready" tells the
  * app it can exit (it exits anyway after a short wait).
  */
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 
-type Flush = () => Promise<void> | void;
+/** Writes what waits; false when it could not. */
+type Flush = () => Promise<boolean | void> | boolean | void;
 
 const flushes = new Set<Flush>();
 
@@ -19,9 +21,10 @@ export function registerFlush(flush: Flush): () => void {
   };
 }
 
-/** Runs every registered flush; never rejects. */
-export async function flushAll(): Promise<void> {
-  await Promise.allSettled(Array.from(flushes, (f) => Promise.resolve().then(f)));
+/** Runs every registered flush; never rejects. False when something could not be written. */
+export async function flushAll(): Promise<boolean> {
+  const results = await Promise.allSettled(Array.from(flushes, (f) => Promise.resolve().then(f)));
+  return results.every((r) => r.status === "fulfilled" && r.value !== false);
 }
 
 /**

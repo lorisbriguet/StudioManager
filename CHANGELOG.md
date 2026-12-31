@@ -16,7 +16,7 @@ One line for the updater: what this release is about.
 
 ## 3.6.1 (unreleased)
 
-Fixes for the dashboard, and for the dates, numbers and totals of invoices and quotes.
+Keeps wiki text and project notes from being overwritten, and fixes the dashboard, links in the agent terminal, and the dates, numbers and totals of invoices and quotes.
 
 ### Before updating
 
@@ -25,6 +25,11 @@ Fixes for the dashboard, and for the dates, numbers and totals of invoices and q
 
 ### Fixes
 
+- **A wiki article an agent changes while you have it open** shows the new text, and what you typed stays. Your next keystroke used to save the old text over the agent's. Where you both changed the same paragraph, you find both versions. Undo takes back your own typing only.
+- **Wiki text typed just before you switch organisation** is saved where it belongs. It could land in an article of the other organisation, or in your real wiki when you left test or presentation mode.
+- **Project notes in the calendar's side panel** stay with their project. After you opened another project, the panel could show the first one's notes and save them in the second.
+- **Links in an agent's terminal** open in your browser with one click, plain addresses too. The terminal asked whether to open them, then did nothing.
+- **Without a network connection** the app keeps loading and saving. If the connection dropped while the app was open, both could wait until it came back, without an error.
 - **Dashboard amounts** no longer stop on a partial figure when you switch organisation while they count up.
 - **Dashboard cards** lose the empty band at the top that cut off their last line. The edit button of a client's contact card is back in its corner too.
 - **Recurring invoices of an archived client** stop creating drafts. When you restore the client they go on from the next date; the dates missed meanwhile are skipped.

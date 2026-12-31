@@ -11,6 +11,7 @@ function deps(overrides: Partial<SwitchDeps> = {}) {
   const mk = <T,>(name: string, ret: T) => vi.fn(async () => { calls.push(name); return ret; });
   const d: SwitchDeps = {
     confirmIfDirty: mk("confirm", true),
+    flushSaves: mk("flush", true),
     stopTimer: mk("stopTimer", true),
     exitTestMode: mk("exitTest", undefined),
     exitPresentationMode: mk("exitPres", undefined),
@@ -50,7 +51,7 @@ describe("switchOrganisation", () => {
     // No closeAllTabs — applyRegistry already loaded the destination
     // organisation's own saved tabs, and closing them would persist a lone
     // Dashboard tab over them.
-    expect(calls).toEqual(["confirm", "closeDb", "switch:o2", "apply", "openDb", "clear", "nav:/"]);
+    expect(calls).toEqual(["confirm", "flush", "closeDb", "switch:o2", "apply", "openDb", "clear", "nav:/"]);
   });
 
   it("stops early when the dirty guard declines", async () => {
@@ -59,11 +60,18 @@ describe("switchOrganisation", () => {
     expect(calls).toEqual([]);
   });
 
+  it("stays when open text could not be saved, before anything is closed", async () => {
+    useAppStore.setState({ testMode: true, presentationMode: false, activeTimer: { taskId: 1, projectId: 1, startedAt: Date.now() } as never });
+    const { d, calls } = deps({ flushSaves: vi.fn(async () => false) });
+    expect(await switchOrganisation("o2", d)).toBe(false);
+    expect(calls).toEqual(["confirm"]);
+  });
+
   it("exits an active mode and stops a running timer before switching", async () => {
     useAppStore.setState({ testMode: true, presentationMode: false, activeTimer: { taskId: 1, projectId: 1, startedAt: Date.now() } as never });
     const { d, calls } = deps();
     await switchOrganisation("o2", d);
-    expect(calls.slice(0, 4)).toEqual(["confirm", "exitTest", "stopTimer", "closeDb"]);
+    expect(calls.slice(0, 5)).toEqual(["confirm", "flush", "exitTest", "stopTimer", "closeDb"]);
   });
 
   it("aborts if the timer could not be saved", async () => {
@@ -100,6 +108,6 @@ describe("switchOrganisation", () => {
       openDb: vi.fn(async () => { calls.push("openDb"); throw new Error("db reopen failed"); }),
     });
     await expect(switchOrganisation("o2", d)).rejects.toThrow("db reopen failed");
-    expect(calls).toEqual(["confirm", "closeDb", "switch:o2", "apply", "openDb", "clear", "nav:/"]);
+    expect(calls).toEqual(["confirm", "flush", "closeDb", "switch:o2", "apply", "openDb", "clear", "nav:/"]);
   });
 });

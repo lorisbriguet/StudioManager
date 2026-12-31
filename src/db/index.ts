@@ -147,6 +147,9 @@ export function dbUrlFor(name: string): string {
   return id ? `sqlite:orgs/${id}/${name}` : `sqlite:${name}`;
 }
 
+/** The database file that is open, for a change that may be written late: see getDb(). */
+export const currentDbUrl = (): string => dbUrlFor(currentDbName);
+
 /**
  * The organisation whose machines and consumables the open one uses, or null
  * when it keeps its own. Never set in test or presentation mode, which stay
@@ -189,7 +192,28 @@ export async function closeEquipmentDb(): Promise<void> {
   } catch { /* ignore close errors */ }
 }
 
-export async function getDb(): Promise<Database> {
+/**
+ * The open database; opens it when there is none yet.
+ *
+ * `openedOn` (a currentDbUrl() taken when the record was opened) refuses any
+ * other database. Ids start at 1 in every organisation, and test mode works on
+ * a copy: a change written late, from a timer or an unmount, would otherwise
+ * land on another record with the same id.
+ */
+export async function getDb(openedOn?: string): Promise<Database> {
+  if (openedOn !== undefined && openedOn !== currentDbUrl()) {
+    throw new Error("Not saved: this change belongs to another database than the open one");
+  }
+  // No database is open in the middle of an organisation switch. Opening one
+  // here would reopen the old organisation's, and the switch would keep it.
+  if (!dbPromise && useOrgStore.getState().switching) {
+    throw new Error("No database is open: the organisation is being switched");
+  }
+  return openDb();
+}
+
+/** getDb() without its checks: only the organisation switch itself opens a database this way. */
+export async function openDb(): Promise<Database> {
   if (!dbPromise) {
     const opening = (async () => {
       // Dev only: a hot reload can re-run the organisation store behind OrgGate,
@@ -245,7 +269,7 @@ export async function switchDb(dbName: string): Promise<void> {
 /**
  * Close the connection without reopening it. The organisation switch closes
  * here BEFORE asking Rust to move the active organisation (spec §4), so the
- * old database is never held open across the swap; it reopens with getDb()
+ * old database is never held open across the swap; it reopens with openDb()
  * once the new organisation is live.
  */
 export async function closeDb(): Promise<void> {

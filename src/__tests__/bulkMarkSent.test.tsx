@@ -98,6 +98,9 @@ function renderPage(page: ReactElement) {
 }
 
 beforeEach(async () => {
+  // The lists open the running year only: a day in the year of the rows.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(YEAR, 11, 15, 12));
   await getDb();
   vi.clearAllMocks();
   useAppStore.setState({ language: "EN" });
@@ -108,6 +111,7 @@ beforeEach(async () => {
 afterEach(() => {
   setSelectHandler(null);
   cleanup();
+  vi.useRealTimers();
 });
 
 describe.each([

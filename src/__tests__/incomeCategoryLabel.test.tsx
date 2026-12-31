@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IncomePage } from "../pages/IncomePage";
@@ -36,6 +36,9 @@ function renderPage() {
 }
 
 beforeEach(async () => {
+  // The list opens the running year only: a day in the year of the row.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 15, 12));
   await getDb();
   setSelectHandler((sql) => (sql.replace(/\s+/g, " ").includes("FROM income") ? [income] : []));
   clearExecutedStatements();
@@ -44,6 +47,7 @@ beforeEach(async () => {
 afterEach(() => {
   setSelectHandler(null);
   cleanup();
+  vi.useRealTimers();
 });
 
 describe("Income category labels", () => {

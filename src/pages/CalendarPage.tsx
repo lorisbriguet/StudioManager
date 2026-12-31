@@ -53,6 +53,15 @@ import { StageWord } from "../components/project/StageChip";
 import { useKeepCurrent } from "../hooks/useKeepCurrent";
 import { usePeek } from "../hooks/usePeek";
 
+/**
+ * Leaves the side panel's field being edited, so it saves. FullCalendar keeps the
+ * mouse press on an event for dragging, so the browser doesn't do it by itself.
+ */
+function leavePanelField() {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.closest("[data-side-peek]")) active.blur();
+}
+
 function pad2(n: number) { return String(n).padStart(2, "0"); }
 function toDateStr(d: Date) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
 
@@ -572,7 +581,7 @@ export function CalendarPage() {
             {t.first_run_calendar}
           </Callout>
         )}
-        <div className="fc-studio">
+        <div className="fc-studio" onMouseDown={leavePanelField}>
           <FullCalendar
             ref={calRef}
             plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
@@ -639,7 +648,7 @@ export function CalendarPage() {
           onClose={peek.close}
           onOpenFull={() => navigate(`/projects/${peekId}`)}
         >
-          <ProjectDetailContent projectId={peekId} compact />
+          <ProjectDetailContent key={peekId} projectId={peekId} compact />
         </SidePeek>
       )}
     </div>

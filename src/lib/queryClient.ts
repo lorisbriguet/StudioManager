@@ -30,7 +30,9 @@ export const queryClient = new QueryClient({
       notify.error(key ? t[key] : t.operation_failed, error);
     },
   }),
+  // "always": the database is on this Mac. By default loads and saves wait for a network.
   defaultOptions: {
-    queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 5 * 60 * 1000 },
+    queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 5 * 60 * 1000, networkMode: "always" },
+    mutations: { networkMode: "always" },
   },
 });
