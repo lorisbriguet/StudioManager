@@ -34,13 +34,21 @@ const save = () => act(async () => { await flushAll(); await wait(20); });
 
 const editor = () => (document.querySelector(".ProseMirror") as unknown as { editor: Editor }).editor;
 const text = () => editor().getHTML();
+/** Where the text of the paragraph that holds `words` ends. */
+function endOf(words: string) {
+  let at = -1;
+  editor().state.doc.descendants((n, pos) => { if (n.isTextblock && n.textContent === words) at = pos + 1 + n.content.size; });
+  return at;
+}
 /** Types at the end of the paragraph that holds `after`. */
 const type = (added: string, after: string) =>
-  act(() => {
-    let at = -1;
-    editor().state.doc.descendants((n, pos) => { if (n.isTextblock && n.textContent === after) at = pos + 1 + n.content.size; });
-    editor().chain().setTextSelection(at).insertContent(added).run();
-  });
+  act(() => { editor().chain().setTextSelection(endOf(after)).insertContent(added).run(); });
+/** Types on, where the caret is. */
+const typeOn = (added: string) => act(() => { editor().commands.insertContent(added); });
+/** Presses Enter at the end of the paragraph that holds `after`. */
+const enter = (after: string) => act(() => { editor().commands.setTextSelection(endOf(after)); editor().commands.enter(); });
+const undo = () => act(() => { editor().commands.undo(); });
+const redo = () => act(() => { editor().commands.redo(); });
 const caretIn = () => editor().state.selection.$head.parent.textContent;
 
 let decide: ReturnType<typeof useAddDecision>;
@@ -165,7 +173,7 @@ describe("an agent changes the article while you type in it", () => {
     type(", typed", "Second paragraph");
     agentWrites("<h2>Plan</h2><p>First paragraph</p><p>Second paragraph, reworded</p>");
     await save();
-    expect(stored()).toBe("<h2>Plan</h2><p>First paragraph</p><p>Second paragraph, reworded</p><p>Second paragraph, typed</p>");
+    expect(stored()).toBe("<h2>Plan</h2><p>First paragraph</p><p>Second paragraph, typed</p><p>Second paragraph, reworded</p>");
   });
 
   it("does not go back to an older text that was read before your save and arrives after it", async () => {
@@ -215,6 +223,16 @@ describe("an agent changes the article while you type in it", () => {
     expect(text()).toContain("Budget</a>");
   });
 
+  it("stores what you see when the agent deletes the list you type in", async () => {
+    agentWrites("<p>Before</p><ul><li><p>One</p></li></ul>");
+    await open();
+    type(", typed", "One");
+    agentWrites("<p>Before</p>");
+    await save();
+    expect(stored()).toBe(text());
+    expect(stored()).toContain("One, typed");
+  });
+
   it("undoes your own typing only", async () => {
     await open();
     type(", typed", "Second paragraph");
@@ -224,6 +242,170 @@ describe("an agent changes the article while you type in it", () => {
     expect(text()).toBe(`${TEXT}<p>Added by an agent</p>`);
     await save();
     expect(stored()).toBe(`${TEXT}<p>Added by an agent</p>`);
+  });
+});
+
+describe("Undo and Redo after an agent's change", () => {
+  const THEIRS = "<p>Added by an agent</p>";
+
+  it("take back a new line of yours, not the agent's next to it", async () => {
+    await open();
+    enter("Second paragraph");
+    typeOn("My new line");
+    agentWrites(`${TEXT}${THEIRS}`);
+    await tell();
+    expect(text()).toBe(`${TEXT}<p>My new line</p>${THEIRS}`);
+    undo();
+    expect(text()).toBe(`${TEXT}${THEIRS}`);
+    await save();
+    expect(stored()).toBe(`${TEXT}${THEIRS}`);
+    redo();
+    expect(text()).toBe(`${TEXT}<p>My new line</p>${THEIRS}`);
+  });
+
+  it("the same when you typed slowly", async () => {
+    await open();
+    enter("Second paragraph");
+    await act(async () => { await wait(520); }); // a step of its own for Undo
+    typeOn("My new line");
+    agentWrites(`${TEXT}${THEIRS}`);
+    await tell();
+    undo();
+    undo();
+    expect(text()).toBe(`${TEXT}${THEIRS}`);
+  });
+
+  it("the same in a list, where a decision is added", async () => {
+    const list = (...items: string[]) => `<ul>${items.map((i) => `<li><p>${i}</p></li>`).join("")}</ul>`;
+    agentWrites(list("One", "Two"));
+    await open();
+    enter("Two");
+    typeOn("Mine");
+    agentWrites(list("One", "Two", "A decision"));
+    await tell();
+    expect(text()).toBe(`${list("One", "Two", "Mine", "A decision")}<p></p>`); // the editor ends a text with a paragraph
+    undo();
+    expect(text()).toBe(`${list("One", "Two", "A decision")}<p></p>`);
+  });
+
+  it("keep the agent's version of a paragraph you both changed", async () => {
+    await open();
+    type(", typed", "Second paragraph");
+    agentWrites(TEXT.replace("Second paragraph", "Second paragraph, reworded"));
+    await tell();
+    undo();
+    expect(text()).toContain("<p>Second paragraph, reworded</p>");
+    expect(text()).not.toContain("typed");
+  });
+
+  it("take back your typing between two changes of the agent's", async () => {
+    await open();
+    type(", typed", "First paragraph");
+    agentWrites(`<p>Above</p>${TEXT}<p>Below</p>`);
+    await tell();
+    undo();
+    expect(text()).toBe(`<p>Above</p>${TEXT}<p>Below</p>`);
+  });
+
+  it("start afresh when they would take the agent's text along", async () => {
+    await open();
+    enter("Second paragraph");
+    typeOn("One");
+    act(() => { editor().commands.enter(); });
+    typeOn("Two");
+    await save();
+    const theirs = `${TEXT}<p>One</p>${THEIRS}<p>Two</p>`; // between two lines typed in one go
+    agentWrites(theirs);
+    await tell();
+    undo();
+    expect(text()).toBe(theirs);
+    type("!", "Two");
+    undo();
+    expect(text()).toBe(theirs);
+  });
+
+  it("start afresh when Redo would take it along", async () => {
+    await open();
+    act(() => { editor().chain().setTextSelection({ from: 8, to: editor().state.doc.content.size - 1 }).deleteSelection().run(); });
+    undo();
+    expect(text()).toBe(TEXT);
+    const theirs = TEXT.replace("<p>Second", `${THEIRS}<p>Second`);
+    agentWrites(theirs);
+    await tell();
+    redo();
+    expect(text()).toBe(theirs);
+  });
+});
+
+describe("the caret after an agent's change", () => {
+  it("stays behind a space you typed", async () => {
+    await open();
+    type(" and more ", "Second paragraph");
+    agentWrites(`<p>Above</p>${TEXT}<p>Added by an agent</p>`);
+    await tell();
+    typeOn("words");
+    expect(text()).toBe(`<p>Above</p><h2>Plan</h2><p>First paragraph</p><p>Second paragraph and more words</p><p>Added by an agent</p>`);
+  });
+
+  it("does not bring back a line that was saved with a space at its end", async () => {
+    await open();
+    type(" and more ", "Second paragraph");
+    await save();
+    const theirs = "<h2>Plan</h2><p>First paragraph</p><p>Reworded</p>";
+    agentWrites(theirs);
+    await tell();
+    expect(text()).toBe(theirs);
+  });
+
+  it("stays at its word when the agent rewords the paragraph", async () => {
+    await open();
+    act(() => { editor().commands.setTextSelection(endOf("First paragraph") - "paragraph".length); });
+    agentWrites(`<p>Above</p>${TEXT.replace("First paragraph", "First paragraph, reworded")}<p>Below</p>`);
+    await tell();
+    typeOn("long ");
+    expect(text()).toContain("<p>First long paragraph, reworded</p>");
+  });
+
+  it("stays in your list item when the agent changes that list and the line above it, and Undo works", async () => {
+    const list = (...items: string[]) => `<ul>${items.map((i) => `<li><p>${i}</p></li>`).join("")}</ul>`;
+    agentWrites(`<p>As of Monday</p>${list("One", "Two")}<p>End</p>`);
+    await open();
+    type(", typed", "One");
+    agentWrites(`<p>As of Tuesday</p><p>New</p>${list("One", "Two, done", "Three")}<p>End</p>`);
+    await tell();
+    typeOn("!");
+    expect(text()).toBe(`<p>As of Tuesday</p><p>New</p>${list("One, typed!", "Two, done", "Three")}<p>End</p>`);
+    undo();
+    expect(text()).toBe(`<p>As of Tuesday</p><p>New</p>${list("One", "Two, done", "Three")}<p>End</p>`);
+  });
+
+  it("stays in your line when the agent makes the list around it a numbered one", async () => {
+    agentWrites("<ul><li><p>One</p></li><li><p>Two</p></li></ul><p>End</p>");
+    await open();
+    type(", typed", "One");
+    agentWrites("<p>Above</p><ol><li><p>One</p></li><li><p>Two</p></li></ol><p>End</p>");
+    await tell();
+    typeOn("!");
+    expect(text()).toContain("<p>One, typed!</p>");
+  });
+
+  it("goes along, to the same letter, when the agent moves your line", async () => {
+    agentWrites("<ul><li><p>One</p><ul><li><p>Deep</p></li><li><p>Mine</p></li></ul></li></ul><p>End</p>");
+    await open();
+    act(() => { editor().commands.setTextSelection(endOf("Mine") - 1); });
+    agentWrites("<ul><li><p>One</p><ul><li><p>Deep</p></li></ul></li><li><p>Mine</p></li></ul><p>End</p>");
+    await tell();
+    typeOn("!");
+    expect(text()).toContain("<p>Min!e</p>");
+  });
+
+  it("keeps the words you selected", async () => {
+    await open();
+    act(() => { editor().commands.setTextSelection({ from: endOf("First paragraph") - "paragraph".length, to: endOf("First paragraph") }); });
+    agentWrites(`<p>Above</p>${TEXT}<p>Below</p>`);
+    await tell();
+    typeOn("line");
+    expect(text()).toBe(`<p>Above</p>${TEXT.replace("First paragraph", "First line")}<p>Below</p>`);
   });
 });
 
