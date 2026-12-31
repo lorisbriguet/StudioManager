@@ -557,10 +557,18 @@ export function ArticleEditor({
         if (savedTitleRef.current !== undefined && name !== savedTitleRef.current) data.title = name;
         if (withText) data.content = editorHtml(editorRef.current!);
         if (data.title === undefined && data.content === undefined) return true;
+        let told = false;
         const stored = await updateRef.current.mutateAsync({
           id,
           data,
-          edit: { base: baseRef.current, redo: (now) => takeIn(now, true) },
+          edit: {
+            base: baseRef.current,
+            redo: (now) => {
+              const html = takeIn(now, !told);
+              told = true;
+              return html;
+            },
+          },
         });
         if (stored !== undefined) {
           baseRef.current = stored;
@@ -1224,11 +1232,13 @@ export function WikiPage() {
       updateArticle.mutate(
         { id: sourceId, data: { content: html }, edit: { base: before, redo: link } },
         {
-          onSuccess: (linked = html) =>
+          onSuccess: (linked = html) => {
+            if (linked === before) return; // the mention is gone meanwhile
             undoable(t.wiki_linked_in.replace("{title}", source.title), async () => {
               const redo = () => { throw new Error("The article changed after the link was added."); };
               await updateArticle.mutateAsync({ id: sourceId, data: { content: before }, edit: { base: linked, redo } });
-            }),
+            });
+          },
         }
       );
     },

@@ -195,6 +195,27 @@ describe("an agent changes the article while you type in it", () => {
     expect(stored()).toBe(both);
   });
 
+  it("reads the agent's text again once your own save is written", async () => {
+    await open();
+    const { execute, select } = RealDatabase.prototype;
+    vi.spyOn(RealDatabase.prototype, "execute").mockImplementation(async function (this: RealDatabase, sql, params) {
+      await wait(60);
+      return execute.call(this, sql, params);
+    });
+    let reads = 0;
+    vi.spyOn(RealDatabase.prototype, "select").mockImplementation(async function (this: RealDatabase, sql, params) {
+      const rows = await select.call(this, sql, params);
+      if (sql.includes("a.id = $1") && ++reads === 2) await wait(200); // after the save, if it didn't wait for it
+      return rows as never;
+    });
+    type(", typed", "Second paragraph");
+    agentWrites(`${TEXT}<p>Added by an agent</p>`);
+    await act(async () => { emit("db-changed", ["put_wiki_article"]); await Promise.all([flushAll(), wait(450)]); });
+    expect(reads).toBeGreaterThan(1);
+    expect(text()).toBe(both);
+    expect(stored()).toBe(both);
+  });
+
   it("puts a link you are picking where you typed [[, although the text moved", async () => {
     rawDb().exec("INSERT INTO wiki_articles (id, title, content) VALUES (502, 'Budget', '<p>x</p>')");
     await open();
@@ -463,8 +484,9 @@ describe("your own saves", () => {
     expect(stored()).toContain("Second paragraph, typed");
   });
 
-  it("give up, and say so, when the article changes at every try", async () => {
+  it("give up, and say so once, when the article changes at every try", async () => {
     const error = vi.spyOn(notify, "error").mockImplementation(() => {});
+    const info = vi.spyOn(notify, "info");
     await open();
     type(", typed", "Second paragraph");
     const { execute } = RealDatabase.prototype;
@@ -477,7 +499,8 @@ describe("your own saves", () => {
     await act(async () => { ok = await flushAll(); });
     expect(ok).toBe(false);
     expect(writes).toBe(5);
-    expect(error).toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledTimes(1);
     expect(text()).toContain("Second paragraph, typed"); // still there, for the next try
     expect(text()).toContain("Agent 5");
   });
@@ -558,6 +581,16 @@ describe("Link it, on another article that mentions this one", () => {
     expect(stored(NOTES)).toBe(`${linked}<p>Added by an agent</p>`);
     await act(async () => { await undo(); });
     expect(stored(NOTES)).toBe("<p>See Decisions</p><p>Added by an agent</p>");
+  });
+
+  it("does not say it is linked when the mention is gone by then", async () => {
+    openPage();
+    await screen.findByRole("button", { name: "Link it" });
+    agentWrites("<p>Reworded by an agent</p>", NOTES);
+    await linkIt();
+    expect(notify.undo).not.toHaveBeenCalled();
+    expect(stored(NOTES)).toBe("<p>Reworded by an agent</p>");
+    expect(screen.queryByRole("button", { name: "Link it" })).toBeNull();
   });
 
   it("does not undo over a later change", async () => {
