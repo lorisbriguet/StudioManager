@@ -1345,11 +1345,12 @@ Always `layout/SidePeek` (Projects, Calendar, Machines), never a hand-built pane
 {peekId !== null && (
   <SidePeek resizable focusKey={openCount} onClose={() => setPeekId(null)}
     onOpenFull={() => navigate(`/projects/${peekId}`)} returnFocus={() => cardOf(peekId)}>
-    <ProjectDetailContent projectId={peekId} compact />
+    <ProjectDetailContent key={peekId} projectId={peekId} compact />
   </SidePeek>
 )}
 ```
 
+- Give the content a `key` per record. Without it the fields keep the text of the record shown before, and leaving a field saves that text in the wrong record.
 - Width: half of the content area. `resizable` adds a divider (drag, or Tab to it and use Left/Right, Shift for bigger steps, Home/End) between 20% and 70%, remembered across launches. The panel is never narrower than 420px and leaves at least 340px to the list; the list wins when both don't fit. The divider is a focusable `role="separator"`.
 - Border: the divider, or `border-l border-[var(--color-border-divider)]` through `className` when it isn't resizable.
 - No shadow (flat, consistent with borders approach)

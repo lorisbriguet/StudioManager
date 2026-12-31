@@ -49,10 +49,12 @@ const OPEN_LAYERS = '[role="dialog"][aria-modal="true"], [role="menu"], [role="l
  *   {peekId !== null && (
  *     <SidePeek resizable focusKey={openCount} onClose={() => setPeekId(null)}
  *       onOpenFull={() => navigate(`/projects/${peekId}`)} returnFocus={() => cardOf(peekId)}>
- *       <ProjectDetailContent projectId={peekId} compact />
+ *       <ProjectDetailContent key={peekId} projectId={peekId} compact />
  *     </SidePeek>
  *   )}
  *
+ * - Give the content a `key` per record: its fields keep what they show otherwise,
+ *   and would save one record's text in the next one.
  * - Render it as the last child of the page's flex row; it slides in and out by itself.
  *   `onClose` runs once the exit animation ends: unmount it there.
  * - Escape closes it, unless a field, menu or dialog takes the key first.

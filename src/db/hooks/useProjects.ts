@@ -81,7 +81,10 @@ export function useUpdateProject() {
         });
       }
     },
-    onSuccess: (_result, { data }) => {
+    onSuccess: (_result, { id, data }) => {
+      // Opened again before it is read again, the project shows what was just
+      // saved: its notes field keeps the text it opens with.
+      qc.setQueryData<Project | null>(qk.projects.detail(id), (project) => project && { ...project, ...data });
       qc.invalidateQueries({ queryKey: qk.projects.all });
       // V1.11 C1: project status drives task/subtask visibility queries
       // (cancelled/completed projects' tasks are hidden), so status changes
