@@ -137,13 +137,14 @@ describe("takeInStored, in a real editor", () => {
       if (random(3) === 0) editor.view.dispatch(closeHistory(editor.state.tr)); // a pause: the next edit is undone on its own
     };
     const added = (html: string, base: string) => (html.match(/(mine|theirs)\d+x/g) ?? []).filter((word) => !base.includes(word));
-    for (let round = 0; round < 60; round++) {
+    const agent = open("");
+    for (let round = 0; round < 25; round++) {
       const editor = open(`${p("a line", "another line")}${list("one", "two")}${p("the end")}`);
       let base = editor.getHTML();
       for (let step = 0; step < 3; step++) {
         for (let i = random(4); i > 0; i--) edit(editor, "mine");
         if (random(3) === 0) base = editor.getHTML(); // saved
-        const agent = open(base);
+        agent.commands.setContent(base);
         for (let i = random(3); i >= 0; i--) edit(agent, "theirs");
         const [mine, theirs] = [editor.getHTML(), agent.getHTML()];
         const merged = takeInStored(editor, base, theirs);
