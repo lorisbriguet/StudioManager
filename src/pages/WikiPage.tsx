@@ -21,7 +21,9 @@ import {
 } from "lucide-react";
 import { deleteWithUndo } from "../lib/undo";
 import { useT } from "../i18n/useT";
-import { notify } from "../lib/notify";
+import { getLabels, notify } from "../lib/notify";
+import { logError } from "../lib/log";
+import { editorHtml, takeInStored } from "../lib/wikiMerge";
 import { useChanged, useChangedOrMount } from "../hooks/useChanged";
 import { scrollBehavior } from "../lib/motion";
 import {
@@ -445,7 +447,7 @@ export function ArticleEditor({
   useKeepCurrent(onContentChangeRef, onContentChange);
   const onSaveStateRef = useRef(onSaveStateChange);
   useKeepCurrent(onSaveStateRef, onSaveStateChange);
-  const { data: article } = useWikiArticle(articleId);
+  const { data: article, refetch: refetchArticle } = useWikiArticle(articleId);
   const { data: articleTags = [] } = useWikiArticleTags(articleId);
   const { data: allTags = [] } = useAllWikiTags();
   const { data: projects = [] } = useProjects();
@@ -459,22 +461,26 @@ export function ArticleEditor({
   const [projectId, setProjectId] = useState<number | null>(null);
   const [slashMenu, setSlashMenu] = useState<CaretPos | null>(null);
   const [slashFilter, setSlashFilter] = useState("");
-  // `bracketFrom` is set when the picker was opened by typing [[: that text
-  // is replaced by the link.
+  // `bracket` is set when the picker was opened by typing [[: that text, just
+  // before the caret, is replaced by the link.
   const [linkPopup, setLinkPopup] = useState<{
     top: number;
     left: number;
     flipTop: number;
-    bracketFrom?: number;
+    bracket?: string;
     query?: string;
   } | null>(null);
   const createArticle = useCreateWikiArticle();
   const reading = mode === "reading";
 
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Tracks which article the currently-pending debounced save belongs to,
-  // so the unmount flush below can apply the exact same id check.
-  const pendingSaveArticleIdRef = useRef<number | null>(null);
+  // The article whose typed text isn't stored yet: its id, because that text
+  // must never be written to another article the editor moved to.
+  const unsavedRef = useRef<number | null>(null);
+  // The stored text the editor's own started from.
+  const baseRef = useRef("");
+  // Saves and changes from outside take turns.
+  const turnRef = useRef<Promise<unknown>>(Promise.resolve());
 
   const articleIdRef = useRef(articleId);
   useEffect(() => { articleIdRef.current = articleId; }, [articleId]);
@@ -515,75 +521,72 @@ export function ArticleEditor({
   const updateRef = useRef(updateArticle);
   useKeepCurrent(updateRef, updateArticle);
 
-  // The one save path: the title (when it was edited) and the text go
-  // together, so saving one can never undo the other. Callers make sure `id`
-  // is the article open now (the title and text belong to it).
-  const saveArticle = useCallback((id: number, content?: string): Promise<void> => {
-    const data: { title?: string; content?: string } = {};
-    if (content !== undefined) data.content = content;
-    const typed = titleRef.current || untitledRef.current;
-    if (savedTitleRef.current !== undefined && typed !== savedTitleRef.current) data.title = typed;
-    if (data.title === undefined && data.content === undefined) return Promise.resolve();
-    return updateRef.current.mutateAsync({ id, data }).then(() => {});
-  }, []);
-
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
 
-  // Writes now what is waiting for the autosave (and an edited title). Runs on
-  // title blur, on unmount, when the window is hidden, and before the app quits
-  // or opens another database. False when it could not be written.
-  const flushSave = useCallback((): Promise<boolean> => {
-    const id = articleIdRef.current;
-    let content: string | undefined;
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-      saveTimeoutRef.current = null;
-      const pendingId = pendingSaveArticleIdRef.current;
-      pendingSaveArticleIdRef.current = null;
-      // Same id check as the debounce: the editor's HTML belongs to the
-      // article open when the edit happened only if it is still open.
-      const ed = editorRef.current;
-      if (ed && pendingId === id) content = ed.getHTML();
+  // The article was changed outside this editor (an agent, a decision recorded
+  // in Needs you): that text comes in, and what was typed here since stays.
+  const takeIn = useCallback((stored: string, typed: boolean): string => {
+    const html = takeInStored(editorRef.current!, baseRef.current, stored);
+    baseRef.current = stored;
+    setSlashMenu(null); // it points at a place in the text as it was
+    onContentChangeRef.current?.(html);
+    if (typed) {
+      const name = titleRef.current || untitledRef.current;
+      notify.info(getLabels().wiki_changed_elsewhere.replace("{title}", name));
     }
-    const saving = saveArticle(id, content);
-    if (content === undefined) return saving.then(() => true, () => false);
-    return saving.then(
-      () => {
-        if (articleIdRef.current === id && !saveTimeoutRef.current) onSaveStateRef.current?.("saved");
+    return html;
+  }, []);
+
+  // The one save path: stores what was typed and isn't stored yet, the text
+  // and the title together, so saving one can never undo the other. Runs from
+  // the autosave, on title blur, on unmount, when the window is hidden, and
+  // before the app quits or opens another database. False when it could not be
+  // written: it stays unsaved, and the next call tries again.
+  const flushSave = useCallback((): Promise<boolean> => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = null;
+    const id = articleIdRef.current;
+    const saving = turnRef.current.then(async () => {
+      // The title and the text belong to the article open now.
+      if (articleIdRef.current !== id) return true;
+      const withText = unsavedRef.current === id;
+      if (withText) unsavedRef.current = null;
+      try {
+        const data: { title?: string; content?: string } = {};
+        const name = titleRef.current || untitledRef.current;
+        if (savedTitleRef.current !== undefined && name !== savedTitleRef.current) data.title = name;
+        if (withText) data.content = editorHtml(editorRef.current!);
+        if (data.title === undefined && data.content === undefined) return true;
+        const stored = await updateRef.current.mutateAsync({
+          id,
+          data,
+          edit: { base: baseRef.current, redo: (now) => takeIn(now, true) },
+        });
+        if (stored !== undefined) {
+          baseRef.current = stored;
+          // Not if more was typed meanwhile: that waits for the next save.
+          if (unsavedRef.current === null) onSaveStateRef.current?.("saved");
+        }
         return true;
-      },
-      () => {
-        onSaveStateRef.current?.("idle");
+      } catch {
+        // The mutation's own error toast (error_save_article) says it.
+        if (withText) {
+          unsavedRef.current = id;
+          onSaveStateRef.current?.("idle");
+        }
         return false;
       }
-    );
-  }, [saveArticle]);
+    });
+    turnRef.current = saving;
+    return saving;
+  }, [takeIn]);
 
-  const debouncedSave = useCallback(
-    (content: string) => {
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-      const scheduledFor = articleId;
-      pendingSaveArticleIdRef.current = scheduledFor;
-      onSaveStateRef.current?.("saving");
-      saveTimeoutRef.current = setTimeout(() => {
-        // The editor may have moved to another article inside the debounce
-        // window; this content belongs to the one that was open when it was
-        // typed, and writing it anywhere else would corrupt that article.
-        saveTimeoutRef.current = null;
-        pendingSaveArticleIdRef.current = null;
-        if (articleIdRef.current !== scheduledFor) return;
-        saveArticle(scheduledFor, content).then(
-          () => {
-            // Not if more typing is already waiting for the next save.
-            if (articleIdRef.current === scheduledFor && !saveTimeoutRef.current) onSaveStateRef.current?.("saved");
-          },
-          // The mutation's own error toast (error_save_article) says it.
-          () => onSaveStateRef.current?.("idle")
-        );
-      }, 2000);
-    },
-    [articleId, saveArticle]
-  );
+  const debouncedSave = useCallback(() => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    unsavedRef.current = articleId;
+    onSaveStateRef.current?.("saving");
+    saveTimeoutRef.current = setTimeout(() => void flushSave(), 2000);
+  }, [articleId, flushSave]);
 
   const editor = useEditor(
     {
@@ -603,13 +606,16 @@ export function ArticleEditor({
       ],
       content: article?.content ?? "",
       editable: mode === "editing",
+      // `content` as it is when the editor is made: later ones come in below.
+      onBeforeCreate: ({ editor: ed }) => {
+        baseRef.current = ed.options.content as string;
+      },
       onUpdate: ({ editor: ed, transaction }) => {
         // Only a change to the text saves: Tiptap also sends "update" for
         // things like setEditable, and opening an article must not save it.
         if (!transaction.docChanged) return;
-        const html = ed.getHTML();
-        debouncedSave(html);
-        onContentChangeRef.current?.(html);
+        debouncedSave();
+        onContentChangeRef.current?.(ed.getHTML());
 
         // Slash command detection: a "/" at the start of the line or after a
         // space, so "km/h" or "and/or" never open the menu.
@@ -622,11 +628,10 @@ export function ArticleEditor({
         // "[[" opens the link picker; what follows becomes its search.
         const bracketMatch = textInLine.match(/\[\[([^[\]\0]*)$/);
         if (bracketMatch) {
-          const bracketFrom = from - bracketMatch[0].length;
-          const coords = ed.view.coordsAtPos(bracketFrom);
+          const coords = ed.view.coordsAtPos(from - bracketMatch[0].length);
           setSlashMenu(null);
           setSlashFilter("");
-          setLinkPopup({ top: coords.bottom + 4, left: coords.left, flipTop: coords.top, bracketFrom, query: bracketMatch[1] });
+          setLinkPopup({ top: coords.bottom + 4, left: coords.left, flipTop: coords.top, bracket: bracketMatch[0], query: bracketMatch[1] });
           return;
         }
         const slashQuery = slashCommandQuery(textInLine);
@@ -691,14 +696,25 @@ export function ArticleEditor({
     editorRef.current = editor;
   });
 
-  // Write what is pending on unmount, when the window is hidden and before
-  // the app quits or opens another database (see lib/quitFlush). flushSave reads live values via refs.
+  // The stored text changed, by our own save or from outside. Read again when
+  // its turn comes: a save of ours may have stored a newer text since.
+  const storedText = article?.content;
   useEffect(() => {
-    const unregister = registerFlush(flushSave);
-    return () => {
-      unregister();
-      void flushSave();
-    };
+    if (storedText === undefined || storedText === baseRef.current) return;
+    turnRef.current = turnRef.current
+      .then(async () => {
+        const { data, isSuccess } = await refetchArticle();
+        if (isSuccess && data && data.content !== baseRef.current) takeIn(data.content, unsavedRef.current !== null);
+      })
+      .catch((e) => logError("Wiki: could not take in a change made outside the editor", e));
+  }, [storedText, refetchArticle, takeIn]);
+
+  // Write what is pending on unmount, when the window is hidden and before
+  // the app quits or opens another database (see lib/quitFlush), which also
+  // wait for the last save of an article just left. flushSave reads live values via refs.
+  useEffect(() => {
+    const unregister = registerFlush(() => flushSave());
+    return () => void flushSave().finally(unregister);
   }, [flushSave]);
 
   const handleSlashSelect = useCallback(
@@ -733,20 +749,23 @@ export function ArticleEditor({
   const handleLinkInsert = useCallback(
     (href: string, text: string) => {
       if (!editor) return;
-      if (linkPopup?.bracketFrom !== undefined) {
+      const { from, to } = editor.state.selection;
+      const bracket = linkPopup?.bracket ?? "";
+      const start = Math.max(0, from - bracket.length);
+      // Not if an agent rewrote that line meanwhile: then the link goes in at the caret.
+      if (bracket && editor.state.doc.textBetween(start, from) === bracket) {
         // Replace the typed "[[query" with the link, then stop the link
         // mark so the next characters are plain text.
         editor
           .chain()
           .focus()
-          .deleteRange({ from: linkPopup.bracketFrom, to: editor.state.selection.from })
+          .deleteRange({ from: start, to: from })
           .insertContent({ type: "text", text, marks: [{ type: "link", attrs: { href } }] })
           .unsetMark("link")
           .run();
         setLinkPopup(null);
         return;
       }
-      const { from, to } = editor.state.selection;
       if (from === to) {
         editor
           .chain()
@@ -779,7 +798,7 @@ export function ArticleEditor({
   );
 
   const closeLinkPopup = useCallback(() => {
-    const fromBracket = linkPopup?.bracketFrom !== undefined;
+    const fromBracket = linkPopup?.bracket !== undefined;
     setLinkPopup(null);
     if (fromBracket) editor?.commands.focus();
   }, [linkPopup, editor]);
@@ -952,7 +971,7 @@ export function ArticleEditor({
                 ]}
                 currentArticleId={articleId}
                 currentProjectId={article.project_id}
-                initialQuery={linkPopup.bracketFrom !== undefined ? linkPopup.query ?? "" : undefined}
+                initialQuery={linkPopup.bracket !== undefined ? linkPopup.query ?? "" : undefined}
                 onInsert={handleLinkInsert}
                 onCreate={handleLinkCreate}
                 onClose={closeLinkPopup}
@@ -1195,16 +1214,21 @@ export function WikiPage() {
     (sourceId: number) => {
       const source = byId.get(sourceId);
       if (!source || !activeArticle) return;
-      const before = source.content;
-      const html = linkFirstMention(before, activeArticle.title, activeArticle.id);
-      if (!html) return;
+      let before = source.content;
+      const link = (text: string) => {
+        before = text;
+        return linkFirstMention(text, activeArticle.title, activeArticle.id) ?? text;
+      };
+      const html = link(before);
+      if (html === before) return;
       updateArticle.mutate(
-        { id: sourceId, data: { content: html } },
+        { id: sourceId, data: { content: html }, edit: { base: before, redo: link } },
         {
-          onSuccess: () =>
-            undoable(t.wiki_linked_in.replace("{title}", source.title), () =>
-              updateArticle.mutateAsync({ id: sourceId, data: { content: before } }).then(() => undefined)
-            ),
+          onSuccess: (linked = html) =>
+            undoable(t.wiki_linked_in.replace("{title}", source.title), async () => {
+              const redo = () => { throw new Error("The article changed after the link was added."); };
+              await updateArticle.mutateAsync({ id: sourceId, data: { content: before }, edit: { base: linked, redo } });
+            }),
         }
       );
     },

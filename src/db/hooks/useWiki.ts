@@ -10,6 +10,8 @@ import {
   getWikiArticle,
   createWikiArticle,
   updateWikiArticle,
+  saveWikiText,
+  type WikiTextEdit,
   deleteWikiArticle,
   getWikiArticleTags,
   setWikiArticleTags,
@@ -98,9 +100,11 @@ export function useUpdateWikiArticle() {
   const [openedOn] = useState(currentDbUrl);
   return useMutation({
     meta: { errorLabel: "error_save_article" },
-    mutationFn: ({
+    // Resolves with the text stored, when the text was saved.
+    mutationFn: async ({
       id,
       data,
+      edit,
     }: {
       id: number;
       data: {
@@ -110,8 +114,15 @@ export function useUpdateWikiArticle() {
         content?: string;
         sort_order?: number;
       };
-    }) => updateWikiArticle(id, data, openedOn),
-    onSuccess: (_result, { id, data }) => {
+      /** Comes with `content`, so it never lands on a text the change wasn't made from. */
+      edit?: WikiTextEdit;
+    }) => {
+      const { content } = data;
+      if (content !== undefined && edit) return saveWikiText(id, { ...data, content }, edit, openedOn);
+      await updateWikiArticle(id, data, openedOn);
+      return content;
+    },
+    onSuccess: (content, { id, data }) => {
       // A move (folder, project, order) changes which lists hold the article
       // and its project name: read them again.
       if (data.folder_id !== undefined || data.project_id !== undefined || data.sort_order !== undefined) {
@@ -124,7 +135,7 @@ export function useUpdateWikiArticle() {
       // reading the whole wiki again on every autosave.
       const patch: Partial<WikiArticleWithTags> = { updated_at: sqliteNow() };
       if (data.title !== undefined) patch.title = data.title;
-      if (data.content !== undefined) patch.content = data.content;
+      if (content !== undefined) patch.content = content;
       const patchList = (list: WikiArticleWithTags[] | undefined) =>
         list?.map((a) => (a.id === id ? { ...a, ...patch } : a));
       qc.setQueriesData<WikiArticleWithTags[]>({ queryKey: qk.wiki.allArticles }, patchList);

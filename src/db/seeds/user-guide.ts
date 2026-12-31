@@ -639,7 +639,7 @@ const articles: ArticleSeed[] = [
 <h2>Good to know</h2>
 <ul>
   <li>The agent sees an organisation's data only through the tools above. That's 40 tools, 5 of them for money.</li>
-  <li>If an agent edits a project or wiki article while you are editing the same one in the app, your next save overwrites the agent's change.</li>
+  <li>If an agent edits a project while you are editing the same one in the app, your next save overwrites the agent's change. An open wiki article takes in the agent's text and keeps what you typed.</li>
   <li>A task due date or status changed by an agent reaches Apple Calendar the next time you edit that task in the app.</li>
   <li>The Demo build registers as <code>studiomanager-demo</code>, so both can be connected side by side.</li>
 </ul>`,

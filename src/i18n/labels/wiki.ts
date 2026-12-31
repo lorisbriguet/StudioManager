@@ -156,6 +156,7 @@ export const wiki = {
     wiki_code_block: "Code block",
     wiki_delete_confirm: "Delete \"{title}\"?",
     wiki_linked_in: "Linked in \"{title}\"",
+    wiki_changed_elsewhere: "\"{title}\" was changed elsewhere while you were typing. Both changes are kept.",
     wiki_graph_reset_filters: "Reset filters",
     wiki_explorer_no_results: "Nothing matches this search.",
     // Resource duplicate warning
@@ -316,6 +317,7 @@ export const wiki = {
     wiki_code_block: "Bloc de code",
     wiki_delete_confirm: "Supprimer \"{title}\" ?",
     wiki_linked_in: "Lien ajouté dans \"{title}\"",
+    wiki_changed_elsewhere: "\"{title}\" a été modifié ailleurs pendant que vous écriviez. Les deux modifications sont conservées.",
     wiki_graph_reset_filters: "Réinitialiser les filtres",
     wiki_explorer_no_results: "Rien ne correspond à cette recherche.",
     // Resource duplicate warning
