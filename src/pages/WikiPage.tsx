@@ -530,8 +530,9 @@ export function ArticleEditor({
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
 
   // Writes now what is waiting for the autosave (and an edited title). Runs on
-  // title blur, on unmount, when the window is hidden and before the app quits.
-  const flushSave = useCallback((): Promise<void> => {
+  // title blur, on unmount, when the window is hidden, and before the app quits
+  // or opens another database. False when it could not be written.
+  const flushSave = useCallback((): Promise<boolean> => {
     const id = articleIdRef.current;
     let content: string | undefined;
     if (saveTimeoutRef.current) {
@@ -545,12 +546,16 @@ export function ArticleEditor({
       if (ed && pendingId === id) content = ed.getHTML();
     }
     const saving = saveArticle(id, content);
-    if (content === undefined) return saving.catch(() => {});
+    if (content === undefined) return saving.then(() => true, () => false);
     return saving.then(
       () => {
         if (articleIdRef.current === id && !saveTimeoutRef.current) onSaveStateRef.current?.("saved");
+        return true;
       },
-      () => onSaveStateRef.current?.("idle")
+      () => {
+        onSaveStateRef.current?.("idle");
+        return false;
+      }
     );
   }, [saveArticle]);
 
@@ -687,7 +692,7 @@ export function ArticleEditor({
   });
 
   // Write what is pending on unmount, when the window is hidden and before
-  // the app quits (see lib/quitFlush). flushSave reads live values via refs.
+  // the app quits or opens another database (see lib/quitFlush). flushSave reads live values via refs.
   useEffect(() => {
     const unregister = registerFlush(flushSave);
     return () => {

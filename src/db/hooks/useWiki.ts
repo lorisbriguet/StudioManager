@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { currentDbUrl } from "../index";
 import {
   getWikiFolders,
   createWikiFolder,
@@ -91,6 +93,9 @@ export function useCreateWikiArticle() {
 
 export function useUpdateWikiArticle() {
   const qc = useQueryClient();
+  // The editor saves from a timer and when it closes: never in a database that
+  // opened after it (see getDb).
+  const [openedOn] = useState(currentDbUrl);
   return useMutation({
     meta: { errorLabel: "error_save_article" },
     mutationFn: ({
@@ -105,7 +110,7 @@ export function useUpdateWikiArticle() {
         content?: string;
         sort_order?: number;
       };
-    }) => updateWikiArticle(id, data),
+    }) => updateWikiArticle(id, data, openedOn),
     onSuccess: (_result, { id, data }) => {
       // A move (folder, project, order) changes which lists hold the article
       // and its project name: read them again.

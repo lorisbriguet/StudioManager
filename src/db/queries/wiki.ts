@@ -136,7 +136,9 @@ export async function updateWikiArticle(
     title?: string;
     content?: string;
     sort_order?: number;
-  }
+  },
+  /** The database the article was opened from: refuses to write in any other (see getDb). */
+  openedOn?: string
 ): Promise<void> {
   const fields: string[] = [];
   const fieldNames: string[] = [];
@@ -174,7 +176,7 @@ export async function updateWikiArticle(
   fields.push(`updated_at = datetime('now')`);
   values.push(id);
 
-  const db = await getDb();
+  const db = await getDb(openedOn);
   await db.execute(
     `UPDATE wiki_articles SET ${fields.join(", ")} WHERE id = $${idx}`,
     values
