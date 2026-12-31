@@ -49,10 +49,15 @@ export function TerminalPanel({ shortId, onClose }: TerminalPanelProps) {
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    // Not a right click, nor a drag or double click that selects the address to
-    // copy it. A click can select one character when the mouse moves a little.
+    // A click, or Cmd and a click. Not a right click, nor a drag or double click that selects
+    // the address to copy it: here, or in Claude, whose full screen view reads the mouse itself.
+    let pressed = { x: 0, y: 0 };
+    const onPress = (e: MouseEvent) => { pressed = { x: e.clientX, y: e.clientY }; };
+    el.addEventListener("mousedown", onPress, true);
     const openLink = (e: MouseEvent, uri: string) => {
-      if (e.button === 0 && term.getSelection().length <= 1) followLink(uri);
+      const moved = Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y);
+      const plain = e.button === 0 && e.detail <= 1 && !e.ctrlKey && !e.altKey && !e.shiftKey;
+      if (plain && moved < 5) followLink(uri); // 5 px: less than a letter
     };
     const term = new Terminal({
       cursorBlink: true,
@@ -185,6 +190,7 @@ export function TerminalPanel({ shortId, onClose }: TerminalPanelProps) {
 
     return () => {
       disposed = true;
+      el.removeEventListener("mousedown", onPress, true);
       resizeObserver?.disconnect();
       unlisten.forEach((u) => u());
       onData.dispose();

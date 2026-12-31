@@ -26,6 +26,8 @@ const PR = "https://example.com/pull/12";
 const link = (text: string, url: string) => `\x1b]8;;${url}\x07${text}\x1b]8;;\x07`;
 
 const CHAR = { width: 10, height: 20 };
+/** Claude's full screen view reads the mouse itself: the terminal then selects nothing. */
+const READS_MOUSE = "\x1b[?1002h\x1b[?1006h";
 const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 const screenEl = () => document.querySelector<HTMLElement>(".xterm-screen")!;
 
@@ -94,8 +96,11 @@ describe("a link in the agent terminal", () => {
     expect(screenEl().closest("[title]")).toBeNull();
   });
 
-  it("does not open when you select it to copy it, nor twice on a double click", async () => {
-    await show(`See ${PR}`);
+  it.each([
+    ["the terminal selects", ""],
+    ["the program reads the mouse", READS_MOUSE],
+  ])("does not open when you select it to copy it, nor twice on a double click: %s", async (_name, mode) => {
+    await show(`${mode}See ${PR}`);
     mouse("mousemove", 5);
     mouse("mousedown", 5);
     mouse("mousemove", 20);
@@ -117,10 +122,13 @@ describe("a link in the agent terminal", () => {
     expect(shellOpen).toHaveBeenCalledExactlyOnceWith(PR);
   });
 
-  it("does not open on a right click", async () => {
+  it("opens on a click with Cmd, not on a right click or with another key", async () => {
     await show(`See ${PR}`);
     click(8, 1, { button: 2 });
+    for (const key of ["ctrlKey", "altKey", "shiftKey"]) click(8, 1, { [key]: true });
     expect(shellOpen).not.toHaveBeenCalled();
+    click(8, 1, { metaKey: true });
+    expect(shellOpen).toHaveBeenCalledExactlyOnceWith(PR);
   });
 
   it("says so when it can't be opened", async () => {
